@@ -14,9 +14,19 @@ export async function signInAsNewUser(page: Page): Promise<User> {
   const opened = page.waitForEvent("popup");
   await page.getByRole("button", { name: "Continue with Google" }).click();
   const google = await opened;
-  await google.getByRole("button", { name: "Add new account" }).click();
-  await google.locator("#email-input").fill(email);
-  await google.getByRole("button", { name: /sign in with google/i }).click();
+  // The window shows its buttons before its script has attached to them, so a
+  // click can do nothing. Repeat until it has an effect.
+  const field = google.locator("#email-input");
+  await expect(async () => {
+    if (!(await field.isVisible())) {
+      await google.getByRole("button", { name: "Add new account" }).click({ timeout: 500 });
+    }
+    await expect(field).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await field.fill(email);
+  const submit = google.getByRole("button", { name: /sign in with google/i });
+  await expect(submit).toBeEnabled();
+  await submit.click();
   await expect(page).toHaveURL(/\/welcome$/);
   return { id: await userIdOf(email), email };
 }
