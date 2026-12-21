@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { AccountGuard } from "@/features/account/components/account-guard";
 import { THEME_SCRIPT } from "@/features/account/components/theme";
@@ -9,6 +9,17 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Thanal",
   description: "A personal migraine tracker that stays usable during a migraine.",
+  appleWebApp: { capable: true, title: "Thanal", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f7f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#121816" },
+  ],
+  // Text enlargement must keep working (NFR-2).
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

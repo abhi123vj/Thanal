@@ -1,4 +1,7 @@
-import { expect, type Page } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
+
+/** Every spec imports `test` from here, so shared setup has one place. */
+export const test = base;
 
 const PROJECT = "demo-thanal";
 const AUTH = `http://localhost:${process.env.AUTH_EMULATOR_PORT ?? 59099}`;
@@ -11,24 +14,43 @@ export type User = { id: string; email: string };
 export async function signInAsNewUser(page: Page): Promise<User> {
   const email = `e2e-${crypto.randomUUID()}@example.com`;
   await page.goto("/login");
-  const opened = page.waitForEvent("popup");
-  await page.getByRole("button", { name: "Continue with Google" }).click();
-  const google = await opened;
-  // The window shows its buttons before its script has attached to them, so a
-  // click can do nothing. Repeat until it has an effect.
-  const field = google.locator("#email-input");
-  await expect(async () => {
-    if (!(await field.isVisible())) {
-      await google.getByRole("button", { name: "Add new account" }).click({ timeout: 500 });
-    }
+  await chooseGoogleAccount(page, async (google) => {
+    await google.getByRole("button", { name: "Add new account" }).click({ timeout: 500 });
+    const field = google.locator("#email-input");
     await expect(field).toBeVisible({ timeout: 500 });
-  }).toPass();
-  await field.fill(email);
-  const submit = google.getByRole("button", { name: /sign in with google/i });
-  await expect(submit).toBeEnabled();
-  await submit.click();
+    await field.fill(email);
+    await google.getByRole("button", { name: /sign in with google/i }).click({ timeout: 1000 });
+  });
   await expect(page).toHaveURL(/\/welcome$/);
   return { id: await userIdOf(email), email };
+}
+
+/**
+ * Opens the emulator's Google window and runs `choose` in it. The window can
+ * show its buttons before its script is attached, and under load it sometimes
+ * never becomes usable, so a stuck window is closed and opened again.
+ */
+export async function chooseGoogleAccount(
+  page: Page,
+  choose: (google: Page) => Promise<void>,
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    const opened = page.waitForEvent("popup", { timeout: 8000 });
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    let google: Page | undefined;
+    try {
+      google = await opened;
+      const window = google;
+      await expect(async () => {
+        if (!window.isClosed()) await choose(window);
+      }).toPass({ timeout: 6000 });
+      await window.waitForEvent("close", { timeout: 5000 }).catch(() => undefined);
+      return;
+    } catch (error) {
+      if (attempt === 3) throw error;
+      await google?.close().catch(() => undefined);
+    }
+  }
 }
 
 /** Signs in and agrees, ending on Home. */

@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { expectNoSidewaysScroll, seed, startAsNewUser } from "./helpers";
+import { expect } from "@playwright/test";
+import { expectNoSidewaysScroll, seed, startAsNewUser, test } from "./helpers";
 
 const episode = (id: string, symptomIds: string[]) => ({
   id,

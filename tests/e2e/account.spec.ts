@@ -1,14 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { type Browser, expect, type Page, test } from "@playwright/test";
-import {
-  expectNoSidewaysScroll,
-  recordsLeft,
-  seed,
-  signInAsNewUser,
-  startAsNewUser,
-  type User,
-  userIdOf,
-} from "./helpers";
+import { type Browser, expect, type Page } from "@playwright/test";
+import { expectNoSidewaysScroll, recordsLeft, seed, signInAsNewUser, startAsNewUser, test, type User, userIdOf } from "./helpers";
 
 const AUTH = `http://localhost:${process.env.AUTH_EMULATOR_PORT ?? 59099}`;
 const PASSWORD = "correct-horse";

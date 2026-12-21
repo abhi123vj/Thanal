@@ -1,5 +1,5 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
-import { expectNoSidewaysScroll, recordsLeft, seed, startAsNewUser, type User } from "./helpers";
+import { type Browser, expect, type Page } from "@playwright/test";
+import { chooseGoogleAccount, expectNoSidewaysScroll, recordsLeft, seed, startAsNewUser, test, type User } from "./helpers";
 
 const zone = "Asia/Kolkata";
 test.use({ timezoneId: zone });
@@ -22,15 +22,9 @@ const record = (startAt: Date) => ({
 async function openSecondDevice(browser: Browser, user: User): Promise<Page> {
   const page = await (await browser.newContext({ timezoneId: zone })).newPage();
   await page.goto("/login");
-  const opened = page.waitForEvent("popup");
-  await page.getByRole("button", { name: "Continue with Google" }).click();
-  const google = await opened;
-  const account = google.getByText(user.email);
-  // Shown before its script has attached, as in signInAsNewUser.
-  await expect(async () => {
-    if (!google.isClosed()) await account.click({ timeout: 500 });
-    await expect(page).toHaveURL(/\/home$/, { timeout: 1000 });
-  }).toPass();
+  // The emulator's window lists accounts already used in this test run.
+  await chooseGoogleAccount(page, (google) => google.getByText(user.email).click({ timeout: 500 }));
+  await expect(page).toHaveURL(/\/home$/);
   return page;
 }
 

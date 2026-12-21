@@ -148,6 +148,32 @@ The owner chose Firebase after M0, knowing the trade-offs below. Firebase Authen
 ### D-34 Google sign-in uses a pop-up (Accepted)
 Redirect sign-in needs the auth pages on our own domain in Safari and Firefox. Recheck pop-ups in an installed iOS app before F-10.
 
+## Decisions from building v1.0, 21 December 2026
+
+### D-35 The emulators run on Java 25 (Accepted)
+`firebase-tools` 16 refuses older Java, so the emulator image installs `openjdk25-jre-headless`.
+
+### D-36 Each change is kept in localStorage until Firestore has stored it (Accepted)
+Firestore stores a change on the device a few milliseconds after it is made. A tab closed or reloaded in that time lost it in about one test run in six, including the one-tap episode. Asking before leaving did not help, because the page's scripts are paused while the browser asks. So the write layer first copies each change into localStorage, which is written at once, and removes the copy when Firestore has stored it. Copies left by a closed page are sent again when the app next opens; a creation Firestore did store is skipped. The copies are health data on the device, like Firestore's own copy, and sign-out removes them with the other `thanal:` keys.
+
+### D-37 Supporting packages added in v1.0 (Accepted)
+`recharts` and `lucide-react`, as D-19 planned. Development only: Testing Library and `jsdom` for component tests, `@axe-core/playwright` for accessibility checks.
+
+### D-38 Content Security Policy (Accepted)
+Scripts need a nonce made per request in `proxy.ts`; the browser may connect only to this site and Firebase. Styles allow inline attributes, because the dialog and chart components position themselves with them, and styles cannot run code.
+
+### D-39 Behaviour chosen while building (Accepted)
+- A past episode defaults to "Ended, not sure when", which claims nothing.
+- History keeps its view, month and filters in memory only while the app is open, never in the URL. Its date filter includes episodes that overlap the range.
+- Search needs every word, and ignores case, accents and variant Malayalam spellings.
+- Insights ranges are whole calendar months ending today. Medications are grouped by the name logged with each dose and sorted by name, never ranked.
+- A medication typed in the dose sheet takes the typed dose as its usual dose.
+- "Add details" is not offered while an episode is ongoing.
+- The theme is also kept on the device (`thanal-theme`), so the page never flashes the wrong theme. It contains no health data and is kept at sign-out.
+
+### D-40 Google sign-in and unverified accounts (Proposed, decide before M9)
+SEC-12 is not fully met by Firebase's defaults. With one account per address, a Google sign-in with a Gmail address takes over an unverified password account of the same address and removes its password; the owner then sees any records the other person made. Options: require verification before logging for password accounts, or accept the risk for a private beta.
+
 ## Open questions
 
 | ID | Question | Working default | Needed by |

@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { expectNoSidewaysScroll, seed, startAsNewUser } from "./helpers";
+import { expect, type Page } from "@playwright/test";
+import { expectNoSidewaysScroll, seed, startAsNewUser, test } from "./helpers";
 
 const ZONE = "Asia/Kolkata";
 test.use({ timezoneId: ZONE });
@@ -218,8 +218,6 @@ test("a note typed just before a reload is kept", async ({ page }) => {
   await page.goto("/episodes/one");
   await toggle(page, "Notes");
   await page.getByRole("textbox", { name: "Notes" }).pressSequentially("Reloaded at once");
-  // The browser asks before leaving; the person agrees.
-  page.once("dialog", (dialog) => dialog.accept());
   await page.reload();
   await expect(section(page, "Notes")).toContainText("Reloaded at once");
 });

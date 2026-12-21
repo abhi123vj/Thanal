@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { startAsNewUser } from "./helpers";
+import { expect } from "@playwright/test";
+import { startAsNewUser, test } from "./helpers";
 
 const background = { light: "rgb(246, 247, 244)", dark: "rgb(18, 24, 22)" };
 

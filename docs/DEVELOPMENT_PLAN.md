@@ -19,15 +19,15 @@ For each milestone:
 
 | Milestone | Status |
 |---|---|
-| M0 Foundation | Rebuilt on Firebase (D-33). Open: rules and end-to-end tests not yet run on the emulators; CI has not run, because there is no remote; permanent location (Q-09) |
-| M1 Accounts and consent | In progress. Google sign-in, sign-out and the auth gate are built |
-| M2 Quick logging and sync | Not started |
-| M3 Episode detail and symptoms | Not started |
-| M4 Medication | Not started |
-| M5 Calendar and history | Not started |
-| M6 Statistics | Not started |
-| M7 Reports and export | Not started |
-| M8 Hardening | Not started |
+| M0 Foundation | Done. Open: CI has not run, because there is no remote; permanent location (Q-09) |
+| M1 Accounts and consent | Done on the emulators. Open: Google sign-in on real iOS and Android; SEC-12 (D-40) |
+| M2 Quick logging and sync | Done on the emulators. Open: the timing trial with 3 people |
+| M3 Episode detail and symptoms | Done |
+| M4 Medication | Done |
+| M5 Calendar and history | Done. Open: screen reader check |
+| M6 Statistics | Done. Open: comprehension check with 3 people |
+| M7 Reports and export | Done. The PDF spike passed in Chromium; iOS Safari and Android are unverified |
+| M8 Hardening | In progress. Security headers and install manifest built |
 | M9 Release | Not started |
 
 Until M9 there is no production environment, so use invented data only.

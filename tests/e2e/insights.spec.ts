@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { DOSES, episode, EPISODES } from "@/features/insights/domain/fixtures";
-import { expectNoSidewaysScroll, seed, startAsNewUser } from "./helpers";
+import { expectNoSidewaysScroll, seed, startAsNewUser, test } from "./helpers";
 
 // Expected figures are worked out by hand in insights/domain/stats.test.ts.
 test.use({ timezoneId: "Asia/Kolkata" });

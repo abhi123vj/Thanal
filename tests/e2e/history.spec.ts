@@ -1,6 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { deviceTimeZone, addDays, addMonths, formatDate, formatMonth, localDateOf, monthOf, startOfMonth, toInstant } from "../../src/lib/dates";
-import { expectNoSidewaysScroll, seed, startAsNewUser, type User } from "./helpers";
+import { expectNoSidewaysScroll, seed, startAsNewUser, test, type User } from "./helpers";
 
 // Playwright's browser uses this machine's zone.
 const zone = deviceTimeZone();

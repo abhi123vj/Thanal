@@ -3,6 +3,7 @@ import {
   type FailedWrite,
   getFailures,
   type RawRecord,
+  replayKeptChanges,
   retryFailures,
   watchCollection,
   watchDocument,
@@ -123,6 +124,7 @@ export function buildRecords(
 /** Follows everything the user has. Statistics need all of it anyway (D-16). */
 export function watchRecords(userId: string, onChange: (records: Records) => void): () => void {
   const state: State = { lists: {}, failed: false };
+  void replayKeptChanges(userId);
   const publish = () => onChange(buildRecords(userId, state, getFailures()));
   const onError = () => {
     state.failed = true;

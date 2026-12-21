@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type { Episode } from "@/features/episodes/domain/episode";
 import { DOSES, dose, episode, EPISODES } from "@/features/insights/domain/fixtures";
 import { addDays } from "@/lib/dates";
-import { expectNoSidewaysScroll, seed, startAsNewUser, type User } from "./helpers";
+import { expectNoSidewaysScroll, seed, startAsNewUser, test, type User } from "./helpers";
 
 test.use({ timezoneId: "Asia/Kolkata" });
 
