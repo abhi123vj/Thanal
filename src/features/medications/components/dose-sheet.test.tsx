@@ -24,9 +24,6 @@ const records = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("@/features/records/components/records-provider", () => ({
   useRecords: () => records.current,
 }));
-vi.mock("@/features/records/components/sync-status", () => ({
-  useSavedText: (id: string | null) => (id ? "Saved." : ""),
-}));
 
 const first: Medication = {
   id: "first",
@@ -83,7 +80,7 @@ const click = (name: string | RegExp) => userEvent.click(screen.getByRole("butto
 const lastDose = () => writes.createDose.mock.lastCall?.[1];
 
 describe("a new dose", () => {
-  it("takes three taps, copies the medication and says it was saved", async () => {
+  it("takes three taps, copies the medication and says it was logged", async () => {
     render(<Opener />);
     await click("Open");
     await click("First medication");
@@ -100,7 +97,7 @@ describe("a new dose", () => {
       notes: null,
     });
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("status").textContent).toMatch(/^First medication, .+ Saved\.$/);
+    expect(screen.getByRole("status").textContent).toMatch(/^First medication logged, .+\.$/);
   });
 
   it("logs one dose for a double tap", async () => {
@@ -197,6 +194,15 @@ describe("a new dose", () => {
     expect(lastDose()).toMatchObject({ takenPrecision: "dateOnly" });
   });
 
+  it("closes from its button without saving", async () => {
+    render(<Opener />);
+    await click("Open");
+    await click("First medication");
+    await click("Close");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(writes.createDose).not.toHaveBeenCalled();
+  });
+
   it("starts afresh each time it opens", async () => {
     render(<Opener />);
     await click("Open");
@@ -222,8 +228,8 @@ describe("editing", () => {
     render(<Opener dose={logged} />);
     await click("Open");
     // 02:30 on the 11th in Kolkata, whatever zone this device is in.
-    expect(screen.getByLabelText<HTMLInputElement>("Date").value).toBe("2026-12-11");
-    expect(screen.getByLabelText<HTMLInputElement>("Time").value).toBe("02:30");
+    expect(screen.getByLabelText<HTMLInputElement>("Date").value).toBe("11 Dec 2026");
+    expect(screen.getByLabelText<HTMLInputElement>("Time").value).toBe("2:30\u00a0AM");
     await click("A little"); // Tapping the selected answer clears it.
     await userEvent.clear(screen.getByLabelText("Notes"));
     await click("Save");
@@ -259,7 +265,7 @@ describe("editing", () => {
     await click("Open");
     await click("Delete dose");
     const dialog = screen.getByRole("alertdialog", {
-      name: "Delete this dose of Old name, 11 December 2026, 02:30?",
+      name: "Delete this dose of Old name, 11 December 2026, 2:30\u00a0AM?",
     });
     expect(writes.deleteDose).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));

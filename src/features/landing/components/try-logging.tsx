@@ -71,7 +71,7 @@ export function TryLogging() {
         )}
         {step === "during" && (
           <>
-            {title(t("quickLog.started", { when: started }))}
+            {title(t("quickLog.started", { when: text.time(started) }))}
             <p className="mt-1 mb-4 text-text-muted">{t("landing.try.complete")}</p>
             <SeverityPicker value={severity} onChange={setSeverity} />
             <div role="group" aria-label={t("episode.symptoms")} className="mt-4 mb-5 flex flex-wrap gap-2">
@@ -90,7 +90,7 @@ export function TryLogging() {
           <>
             {title(t("landing.try.keep"))}
             <dl className="mt-5 divide-y divide-border">
-              <Row name={t("insights.started")} value={started} />
+              <Row name={t("insights.started")} value={text.time(started)} />
               <Row
                 name={t("episode.severity")}
                 value={severity === null ? t("common.notRecorded") : severityText(text, severity)}

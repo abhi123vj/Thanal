@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { type Episode, newEpisode } from "../../episodes/domain/episode";
 import { groupByMonth, loggedNames } from "./doses";
-import { describeFilters, filterEpisodes, type Filters, NO_FILTERS, searchIndex } from "./filter";
+import {
+  describeFilters, dosesByEpisode, filterEpisodes, type Filters, NO_FILTERS, searchIndex, sortEpisodes,
+} from "./filter";
 import { getText } from "@/lib/i18n";
 
 const en = getText("en");
@@ -22,9 +24,10 @@ const doses = [
   { episodeId: "d", medicationName: "Another" },
   { episodeId: null, medicationName: "Loose dose" },
 ];
-const index = searchIndex(episodes, doses, custom);
+const linked = dosesByEpisode(doses);
+const index = searchIndex(episodes, linked, custom);
 const found = (change: Partial<Filters>) =>
-  filterEpisodes(episodes, { ...NO_FILTERS, ...change }, index).map((e) => e.id).join("");
+  filterEpisodes(episodes, { ...NO_FILTERS, ...change }, index, linked).map((e) => e.id).join("");
 
 describe("filters", () => {
   it("shows everything, in order, without any", () => expect(found({})).toBe("dcba"));
@@ -39,6 +42,17 @@ describe("filters", () => {
     expect(found({ from: "2026-12-01", to: "2026-12-05" })).toBe("ba");
     expect(found({ to: "2026-11-30" })).toBe("a");
     expect(found({ from: "2026-12-10" })).toBe("dc");
+  });
+  it("finds by status, linked medication and symptom", () => {
+    const open = [episode("o", "2026-12-21", { status: "ongoing", endDate: null, endPrecision: null }), ...episodes];
+    const by = (change: Partial<Filters>) =>
+      filterEpisodes(open, { ...NO_FILTERS, ...change }, index, linked).map((e) => e.id).join("");
+    expect(by({ status: "ongoing" })).toBe("o");
+    expect(by({ status: "ended" })).toBe("dcba");
+    expect(by({ medication: "Another" })).toBe("d");
+    expect(by({ medication: "Loose dose" })).toBe("");
+    expect(by({ symptom: "c1" })).toBe("c");
+    expect(by({ symptom: "c1", status: "ongoing" })).toBe("");
   });
   it("combines all of them", () => {
     expect(found({ from: "2026-12-01", type: "migraine" })).toBe("db");
@@ -73,8 +87,43 @@ describe("search", () => {
 it("describes the filters in use", () => {
   expect(describeFilters(en, NO_FILTERS)).toEqual([]);
   expect(
-    describeFilters(en, { from: "2026-12-01", to: null, severity: "no_pain", type: "unsure", search: " x " }),
-  ).toEqual(["Not sure", "No pain (0)", "From 1 December 2026", "“x”"]);
+    describeFilters(
+      en,
+      { ...NO_FILTERS, from: "2026-12-01", severity: "no_pain", type: "unsure", search: " x ", symptom: "c1", status: "ongoing" },
+      custom,
+    ),
+  ).toEqual([
+    { filter: "type", words: "Not sure" },
+    { filter: "status", words: "Ongoing" },
+    { filter: "severity", words: "No pain (0)" },
+    { filter: "symptom", words: "Ringing Ears" },
+    { filter: "from", words: "From 1 December 2026" },
+    { filter: "search", words: "“x”" },
+  ]);
+});
+
+describe("sorting", () => {
+  const hours = (id: string, day: string, length: number | null, painPeak: number | null) =>
+    episode(id, day, {
+      painPeak,
+      ...(length === null
+        ? { status: "ongoing", endDate: null, endPrecision: null }
+        : { endAt: new Date(Date.parse(`${day}T06:00:00Z`) + length * 3_600_000), endPrecision: "exact" }),
+    });
+  const list = [
+    hours("d", "2026-12-20", null, 0),
+    hours("c", "2026-12-10", 2, null),
+    hours("b", "2026-12-05", 9, 7),
+    hours("a", "2026-11-28", 2, 7),
+  ];
+  const by = (sort: Parameters<typeof sortEpisodes>[1]) => sortEpisodes(list, sort).map((e) => e.id).join("");
+  it("puts an ongoing or unmeasured episode last, and ties newest first", () => {
+    expect(by("newest")).toBe("dcba");
+    expect(by("oldest")).toBe("abcd");
+    expect(by("longest")).toBe("bcad");
+    // No pain is an answer, so it comes before not recorded.
+    expect(by("severest")).toBe("badc");
+  });
 });
 
 it("groups doses by month and lists the logged names once", () => {

@@ -6,9 +6,11 @@ import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRecords } from "@/features/records/components/records-provider";
-import { useOnline } from "@/features/records/components/sync-status";
+import { setBackToHistory } from "@/features/episodes/components/back-link";
+import { useOnline } from "@/features/records/components/use-sync";
 import { CalendarView } from "./calendar-view";
 import { type HistoryState, useHistoryState } from "./history-state";
+import { HistorySummary } from "./history-summary";
 import { ListView } from "./list-view";
 import { MedicationView } from "./medication-view";
 
@@ -26,6 +28,7 @@ export function HistoryPage() {
   return (
     <Page
       title={t("nav.history")}
+      wide
       actions={
         <Button asChild variant="outline">
           <Link href="/episodes/new" onNavigate={keep}>
@@ -34,14 +37,17 @@ export function HistoryPage() {
         </Button>
       }
     >
+      <HistorySummary state={state} update={update} onLeave={keep} />
       <Tabs
         value={state.view}
         onValueChange={(view) => update({ view: view as HistoryState["view"] })}
         onClickCapture={(event) => {
-          if ((event.target as Element).closest('a[href^="/episodes/"]')) keep();
+          if (!(event.target as Element).closest('a[href^="/episodes/"]')) return;
+          keep();
+          setBackToHistory();
         }}
       >
-        <TabsList aria-label={t("history.view")} className="mb-4">
+        <TabsList aria-label={t("history.view")} className="mb-4 lg:max-w-md">
           {VIEWS.map(({ value }) => (
             <TabsTrigger key={value} value={value}>
               {t(`history.${value}`)}

@@ -85,7 +85,7 @@ test("sign up with email, agree, and log in on another device", async ({ page, b
   await logIn(other, email);
   await expect(other).toHaveURL(/\/home$/);
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=account");
   await button(page, "Send the email again").click();
   await expect(page.getByText("Sent. It may take")).toBeVisible();
   expect(await mailTo(email)).toHaveLength(2);
@@ -164,7 +164,7 @@ test("the theme is kept, before the first paint and on another device", async ({
   const user = await signUp(page);
   const { email } = user;
   await agree(page);
-  await page.goto("/settings");
+  await page.goto("/settings?section=appearance");
   const [name, colour] = colorScheme === "dark" ? ["Light", LIGHT] : ["Dark", DARK];
   await page.getByRole("radio", { name }).check();
   await expect(page.locator("body")).toHaveCSS("background-color", colour);
@@ -174,7 +174,7 @@ test("the theme is kept, before the first paint and on another device", async ({
 
   // Without the app's scripts, only the inline one can have set it.
   await page.route("**/_next/static/**/*.js*", (route) => route.abort());
-  await page.goto("/settings");
+  await page.goto("/settings?section=appearance");
   await expect(page.locator("html")).toHaveAttribute("data-theme", name.toLowerCase());
   await expect(page.locator("body")).toHaveCSS("background-color", colour);
   await page.unroute("**/_next/static/**/*.js*");
@@ -184,7 +184,7 @@ test("the theme is kept, before the first paint and on another device", async ({
   await expect(other.locator("html")).toHaveAttribute("data-theme", name.toLowerCase());
   await other.context().close();
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=appearance");
   await page.getByRole("radio", { name: "Same as this device" }).check();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme");
 });
@@ -193,7 +193,7 @@ test("the downloaded file has every record, even unreadable ones", async ({ page
   const user = await startAsNewUser(page);
   await seed(user, "episodes", [episode("Bright <light>")]);
   await seed(user, "medications", [{ id: "m1", fromTheFuture: "kept" }]);
-  await page.goto("/settings");
+  await page.goto("/settings?section=privacy");
   await expect(page.getByText("It is not protected").first()).toBeVisible();
   const started = page.waitForEvent("download");
   await button(page, "Download my data").click();
@@ -227,10 +227,16 @@ test("signing out offline warns about unsent changes, then clears the device", a
 }) => {
   await startAsNewUser(page);
   await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Account and security" }).click();
   // A page cannot be opened offline until there is a service worker (v1.1).
   await expect(button(page, "Sign out")).toBeVisible();
   await context.setOffline(true);
+  // Every section opens without a connection, once Settings is open.
+  await page.getByRole("main").getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Appearance and comfort" }).click();
   await page.getByRole("radio", { name: "Dark" }).check();
+  await page.getByRole("main").getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Account and security" }).click();
   await button(page, "Sign out").click();
   await expect(page.getByText("Signing out now would lose them.")).toBeVisible();
   await button(page, "Wait, then sign out").click();
@@ -252,6 +258,7 @@ test("signing out with nothing unsent works offline", async ({ page, context }) 
   await expect.poll(() => profileFieldOnServer(user, "theme")).toBe("system");
   await page.waitForTimeout(500);
   await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Account and security" }).click();
   // A page cannot be opened offline until there is a service worker (v1.1).
   await expect(button(page, "Sign out")).toBeVisible();
   await page.evaluate(() => localStorage.setItem("thanal:still-going:e1", "x"));
@@ -272,9 +279,9 @@ test("signing out in one tab clears the device although another tab is open", as
 }) => {
   await startAsNewUser(page);
   const second = await context.newPage();
-  await second.goto("/settings");
+  await second.goto("/settings?section=account");
   await expect(button(second, "Sign out")).toBeVisible();
-  await page.goto("/settings");
+  await page.goto("/settings?section=account");
   await button(page, "Sign out").click();
   for (const tab of [page, second]) {
     await expect(tab).toHaveURL(/\/login$/);
@@ -299,7 +306,7 @@ test("deleting an account removes everything and clears a second device", async 
   await expect(other).toHaveURL(/\/home$/);
   visited.length = 0;
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=privacy");
   await button(page, "Delete account").click();
   await expect(page.getByText("It cannot be undone.")).toBeVisible();
   await expectNoSidewaysScroll(page);
@@ -331,7 +338,7 @@ test("a device that was closed during the deletion clears its copy when opened",
   await expect.poll(() => localCopies(other)).toBe(1);
   await other.goto("about:blank");
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=privacy");
   await button(page, "Delete account").click();
   await page.getByLabel("Password").fill(PASSWORD);
   await button(page, "Delete everything").click();
@@ -348,8 +355,9 @@ test("a device that was closed during the deletion clears its copy when opened",
 test("a Google account is deleted after confirming with Google", async ({ page }) => {
   const user = await signInWithGoogleAsNewUser(page);
   await agree(page);
-  await page.goto("/settings");
+  await page.goto("/settings?section=account");
   await expect(page.getByText("This address is not confirmed yet.")).toBeHidden();
+  await page.goto("/settings?section=privacy");
   await button(page, "Delete account").click();
   await expect(page.getByLabel("Password")).toBeHidden();
   const opened = page.waitForEvent("popup");

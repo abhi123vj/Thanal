@@ -1,22 +1,18 @@
 "use client";
 
 import { useText } from "@/components/text-provider";
-import type { Text } from "@/lib/i18n";
 import type { MonthStats } from "../domain/stats";
-
-/** A note on a month that is not all there, or null. */
-export const coverageText = ({ t }: Text, coverage: MonthStats["coverage"]) =>
-  coverage === "full" ? null : t(`insights.coverage.${coverage}`);
+import { monthName, monthNotes } from "../domain/words";
 
 /** Days with a headache but no migraine, so the two parts add up. */
 export const otherDays = (month: MonthStats) =>
-  month.coverage === "none" ? null : month.headacheDays - month.migraineDays;
+  month.headacheDays === null ? null : month.headacheDays - month.migraineDays;
 
 /** The figures behind the chart. Also used in the report. */
 export function MonthTable({ months }: { months: readonly MonthStats[] }) {
   const text = useText();
   const { t } = text;
-  const cell = "px-1 py-2 text-right align-top font-normal";
+  const cell = "px-1 max-[22rem]:px-0.5 py-2 text-right align-top font-normal";
   return (
     <table className="w-full text-sm tabular-nums">
       <caption className="sr-only">{t("insights.monthTable")}</caption>
@@ -48,14 +44,17 @@ export function MonthTable({ months }: { months: readonly MonthStats[] }) {
         {months.map((m) => (
           <tr key={m.month} className="border-b border-border">
             <th scope="row" className="py-2 pr-1 text-left align-top font-normal">
-              {text.shortMonth(m.month)} {m.month.slice(0, 4)}
-              {m.coverage !== "full" && m.coverage !== "none" && (
-                <span className="block text-text-muted">{coverageText(text, m.coverage)}</span>
-              )}
+              {monthName(text, m.month)}
+              {m.headacheDays !== null &&
+                monthNotes(text, m).map((note) => (
+                  <span key={note} className="block text-text-muted">
+                    {note}
+                  </span>
+                ))}
             </th>
-            {m.coverage === "none" ? (
+            {m.headacheDays === null ? (
               <td colSpan={4} className={`${cell} text-text-muted`}>
-                {t("insights.noData")}
+                {m.coverage === "none" ? t("insights.noData") : t("insights.nothingRecorded")}
               </td>
             ) : (
               <>

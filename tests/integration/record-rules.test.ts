@@ -44,8 +44,14 @@ type Case = {
   optional?: string[];
 };
 
-/** What v1.1 to v1.3 added. Records from v1.0 lack them, and stay valid. */
+/** What v1.1 to v1.5 added. Records from v1.0 lack them, and stay valid. */
 const episodeDetails = {
+  updates: [
+    {
+      id: "u1", at: at("2026-12-20T17:00:00Z"), pain: 6, symptomIds: ["nausea"],
+      painLocationIds: ["temple_left"], note: "Lying down",
+    },
+  ],
   painLocationIds: ["forehead", "temple_left"],
   painQualityIds: ["throbbing"],
   triggerIds: ["stress", "3f0c1c0e-6f0f-4c39-9a55-0d8e4b8f7a21"],
@@ -101,6 +107,8 @@ const cases: Record<(typeof COLLECTIONS)[number], Case> = {
       ["an aura with an unknown field", { aura: { present: "no", typeIds: [], when: 1 } }],
       ["an aura that is not a map", { aura: "yes" }],
       ["too many relief methods", { reliefMethods: Array(31).fill({ id: "rest", helped: null }) }],
+      ["too many updates", { updates: Array(101).fill({ id: "u", pain: 1 }) }],
+      ["updates that are not a list", { updates: { pain: 4 } }],
     ],
   },
   medications: {

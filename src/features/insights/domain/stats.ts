@@ -1,7 +1,7 @@
 import {
-  addDays, addMonths, daysBetween, eachMonth, endOfMonth, type LocalDate, type LocalMonth, monthOf, startOfMonth,
+  eachMonth, endOfMonth, type LocalDate, type LocalMonth, monthOf, startOfMonth,
 } from "@/lib/dates";
-import { countDays, countedDays, type ReportedDay, touchesRange } from "../../episodes/domain/days";
+import { countDays, countedDays, coveredMs, type ReportedDay, touchesRange } from "../../episodes/domain/days";
 import {
   type CheckIn,
   reportsClearDay,
@@ -9,15 +9,15 @@ import {
 } from "../../check-ins/domain/check-in";
 import type { Helped } from "../../episodes/domain/details";
 import { durationOf, type Episode, type Impact } from "../../episodes/domain/episode";
-import type { Category, Dose, Effect } from "../../medications/domain/medication";
+import { CATEGORIES, type Category, type Dose, type Effect } from "../../medications/domain/medication";
 import type { DateRange } from "./ranges";
 
 /** Averages of fewer values than this are hidden (PRD calculation rules). */
 export const MIN_FOR_AVERAGE = 3;
 
-const within = (date: LocalDate, { from, to }: DateRange) => from <= date && date <= to;
+export const within = (date: LocalDate, { from, to }: DateRange) => from <= date && date <= to;
 
-function average(values: readonly number[]): number | null {
+export function average(values: readonly number[]): number | null {
   if (values.length < MIN_FOR_AVERAGE) return null;
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
@@ -68,7 +68,7 @@ function reliefStats(episodes: readonly Episode[]): ReliefStats {
   };
 }
 
-function tally(episodes: readonly Episode[], idsOf: (e: Episode) => readonly string[]): Tally {
+export function tally(episodes: readonly Episode[], idsOf: (e: Episode) => readonly string[]): Tally {
   const uses = new Map<string, number>();
   for (const e of episodes) {
     for (const id of new Set(idsOf(e))) uses.set(id, (uses.get(id) ?? 0) + 1);
@@ -117,6 +117,23 @@ export function episodeStats(
   };
 }
 
+export type RecordedTime = { count: number; ms: number; approximate: boolean };
+
+/**
+ * Time in episodes that start in the range and have both times. Overlapping
+ * episodes count once. Ongoing ones are left out: their length is not known yet.
+ */
+export function recordedTime(all: readonly Episode[], range: DateRange): RecordedTime {
+  const timed = all.filter((e) => within(e.startDate, range) && durationOf(e) !== null);
+  return {
+    count: timed.length,
+    ms: coveredMs(timed.map((e) => [e.startAt.getTime(), e.endAt?.getTime() ?? 0] as const)),
+    approximate: timed.some(
+      (e) => e.startPrecision === "approximate" || e.endPrecision === "approximate",
+    ),
+  };
+}
+
 export type MedicationSummary = {
   name: string;
   /** Of the medication list, so its dates can be shown (MED-8). */
@@ -124,10 +141,22 @@ export type MedicationSummary = {
   category: Category;
   days: number;
   doses: number;
+  /** Different episodes its doses were logged for. */
+  episodes: number;
+  /** The doses as typed, each once. Not interpreted. */
+  amounts: string[];
   /** How often each answer to "Did it help?" was recorded. */
   effects: Record<Effect | "notRecorded", number>;
 };
-export type MedicationStats = { days: number; doses: number; medications: MedicationSummary[] };
+export type MedicationStats = {
+  /** Three doses on one day are three doses, and one day. */
+  days: number;
+  doses: number;
+  /** Different episodes with a dose logged for them. */
+  episodes: number;
+  categories: Record<Category, { days: number; doses: number }>;
+  medications: MedicationSummary[];
+};
 
 /**
  * Grouped by the name saved with each dose, not by the medication's ID: if one
@@ -141,6 +170,12 @@ export function medicationStats(all: readonly Dose[], range: DateRange): Medicat
     groups.set(key, [...(groups.get(key) ?? []), dose]);
   }
   const distinctDays = (list: readonly Dose[]) => new Set(list.map((d) => d.takenDate)).size;
+  const distinctEpisodes = (list: readonly Dose[]) =>
+    new Set(list.flatMap((d) => d.episodeId ?? [])).size;
+  const inCategory = (category: Category) => {
+    const list = doses.filter((d) => d.category === category);
+    return { days: distinctDays(list), doses: list.length };
+  };
   const medications = [...groups.values()].flatMap((group) => {
     const [first] = group;
     if (!first) return [];
@@ -154,16 +189,31 @@ export function medicationStats(all: readonly Dose[], range: DateRange): Medicat
       category,
       days: distinctDays(group),
       doses: group.length,
+      episodes: distinctEpisodes(group),
+      amounts: [...new Set(group.flatMap((d) => d.dose ?? []))],
       effects,
     };
   });
   return {
     days: distinctDays(doses),
     doses: doses.length,
+    episodes: distinctEpisodes(doses),
+    categories: {
+      acute: inCategory("acute"),
+      preventive: inCategory("preventive"),
+      other: inCategory("other"),
+    },
     // By name, so the order says nothing about which one helped.
     medications: medications.sort((a, b) => a.name.localeCompare(b.name)),
   };
 }
+
+/** The same figures for each category that has doses, by the category saved with the dose. */
+export const categoryStats = (doses: readonly Dose[], range: DateRange) =>
+  CATEGORIES.map((category) => ({
+    category,
+    stats: medicationStats(doses.filter((d) => d.category === category), range),
+  })).filter(({ stats }) => stats.doses > 0);
 
 /** The day recording began: earlier months have no data, which is not zero. */
 export function firstRecordDate(
@@ -180,10 +230,32 @@ export function firstRecordDate(
 }
 
 type MonthCounts = { episodes: number; migraineDays: number; headacheDays: number };
-export type MonthStats = { month: LocalMonth } & (
+/**
+ * "none" is before the first record. "empty" is later, but nothing of any kind
+ * was recorded. Neither says there were no headaches, so neither has figures.
+ * 0 is only for a month with other records, such as check-ins, and no episode.
+ */
+export type MonthStats = {
+  month: LocalMonth;
+  /** The first record ever, when it came after the month's first counted day. */
+  since: LocalDate | null;
+} & (
   | ({ coverage: "full" | "soFar" | "partial" } & MonthCounts)
-  | ({ coverage: "none" } & Record<keyof MonthCounts, null>)
+  | ({ coverage: "none" | "empty" } & Record<keyof MonthCounts, null>)
 );
+
+/** Whether anything at all was recorded in a range. */
+export const hasRecords = (
+  { episodes, doses, checkIns }: {
+    episodes: readonly Episode[];
+    doses: readonly { takenDate: LocalDate }[];
+    checkIns: readonly { date: LocalDate }[];
+  },
+  range: DateRange,
+): boolean =>
+  episodes.some((e) => touchesRange(e, range.from, range.to)) ||
+  doses.some((d) => within(d.takenDate, range)) ||
+  checkIns.some((c) => within(c.date, range));
 
 export function monthlyStats(
   episodes: readonly Episode[],
@@ -191,20 +263,24 @@ export function monthlyStats(
   today: LocalDate,
   firstRecord: LocalDate | null,
   checkIns: readonly ReportedDay[] = [],
+  doses: readonly { takenDate: LocalDate }[] = [],
 ): MonthStats[] {
   return eachMonth(monthOf(range.from), monthOf(range.to)).map((month) => {
-    if (!firstRecord || month < monthOf(firstRecord)) {
-      return { month, coverage: "none", episodes: null, migraineDays: null, headacheDays: null };
-    }
+    const blank = { month, since: null, episodes: null, migraineDays: null, headacheDays: null };
+    if (!firstRecord || month < monthOf(firstRecord)) return { ...blank, coverage: "none" };
     const first = startOfMonth(month);
     const last = endOfMonth(month);
     const from = first > range.from ? first : range.from;
     const to = last < range.to ? last : range.to;
+    if (!hasRecords({ episodes, doses, checkIns }, { from, to })) {
+      return { ...blank, coverage: "empty" };
+    }
     const { episodes: count, migraineDays, headacheDays } = episodeStats(
       episodes,
       { from, to },
       checkIns,
     );
+    const since = firstRecord > from ? firstRecord : null;
     const coverage =
       from > first
         ? "partial"
@@ -213,7 +289,7 @@ export function monthlyStats(
           : to < last
             ? "partial"
             : "full";
-    return { month, coverage, episodes: count, migraineDays, headacheDays };
+    return { month, since, coverage, episodes: count, migraineDays, headacheDays };
   });
 }
 
@@ -235,39 +311,6 @@ export function episodeSeries(
     return value === null ? [] : [{ id: e.id, date: e.startDate, type: e.type, value }];
   });
   return { points, missing: episodes.length - points.length };
-}
-
-export type PeriodCounts = { range: DateRange } & MonthCounts;
-export type MonthComparison = {
-  current: PeriodCounts;
-  /** The same days of last month. null when recording had not begun, which is not zero. */
-  previous: PeriodCounts | null;
-  /** Recording began during those days, so they may be missing some. */
-  previousIsPartial: boolean;
-};
-
-/** This month so far, beside the same days of last month (or all of a shorter one). */
-export function monthComparison(
-  episodes: readonly Episode[],
-  today: LocalDate,
-  firstRecord: LocalDate | null,
-  checkIns: readonly ReportedDay[] = [],
-): MonthComparison {
-  const counts = (range: DateRange): PeriodCounts => {
-    const { episodes: count, migraineDays, headacheDays } = episodeStats(episodes, range, checkIns);
-    return { range, episodes: count, migraineDays, headacheDays };
-  };
-  const from = startOfMonth(monthOf(today));
-  const before = addMonths(monthOf(today), -1);
-  const sameDay = addDays(startOfMonth(before), daysBetween(from, today));
-  const last = endOfMonth(before);
-  const previous = { from: startOfMonth(before), to: sameDay < last ? sameDay : last };
-  const hasPrevious = firstRecord !== null && firstRecord <= previous.to;
-  return {
-    current: counts({ from, to: today }),
-    previous: hasPrevious ? counts(previous) : null,
-    previousIsPartial: hasPrevious && firstRecord > previous.from,
-  };
 }
 
 export type ScaleSummary = { count: number; average: number | null };

@@ -1,33 +1,35 @@
 import {
-  addDays,
-  addMonths,
-  daysBetween,
-  eachDay,
-  endOfMonth,
-
-  type LocalDate,
-  type LocalMonth,
-  monthOf,
-  startOfMonth,
+  addDays, eachDay, endOfMonth, type LocalDate, type LocalMonth, monthOf, startOfMonth, toInstant,
   weekdayOf,
 } from "@/lib/dates";
 import type { Text } from "@/lib/i18n";
 import {
-  countDays, countedDays, lastCountedDay, type ReportedDay, touchesRange,
+  countDays, countedDays, coveredMs, lastCountedDay, type ReportedDay, touchesRange,
 } from "../../episodes/domain/days";
 import type { EpisodeFields } from "../../episodes/domain/episode";
 
 type Dated = Pick<EpisodeFields, "type" | "status" | "startDate" | "endDate">;
-type Marked = Dated & Pick<EpisodeFields, "painPeak">;
+type Times = Pick<
+  EpisodeFields,
+  "startAt" | "startPrecision" | "endAt" | "endPrecision" | "timeZone"
+>;
+type Marked = Dated & Pick<EpisodeFields, "painPeak"> & Partial<Times>;
 type Taken = { takenDate: LocalDate };
 
 export type CalendarDay = {
   date: LocalDate;
   /** An episode of any other type is marked as "other headache" (D-06). */
   mark: "migraine" | "headache" | null;
+  /** Both when a migraine and another headache touch the same day. */
+  kind: "migraine" | "headache" | "both" | null;
+  /** Episodes counted for this day, never updates within them. */
   episodeCount: number;
+  migraineCount: number;
+  doseCount: number;
   /** The highest recorded by its episodes. null when none has one. */
   severity: number | null;
+  /** Time inside this day, of episodes with both times known. null when there is none. */
+  recordedMs: number | null;
   selectable: boolean;
   /** "20 December, migraine, 2 episodes, highest severity 7" */
   label: string;
@@ -61,11 +63,20 @@ export function buildMonth(
   ).headache;
   const checkedIn = new Set(checkIns.map((c) => c.date));
   const episodeCounts = tally(touching.flatMap((e) => countedDays(e, from, to)));
+  const migraineCounts = tally(
+    touching.filter((e) => e.type === "migraine").flatMap((e) => countedDays(e, from, to)),
+  );
   const severities = new Map<LocalDate, number>();
   for (const e of touching) {
     if (e.painPeak === null) continue;
     for (const day of countedDays(e, from, to)) {
       severities.set(day, Math.max(e.painPeak, severities.get(day) ?? 0));
+    }
+  }
+  const spans = new Map<LocalDate, [number, number][]>();
+  for (const e of touching) {
+    for (const [day, span] of spansByDay(e, from, to)) {
+      spans.set(day, [...(spans.get(day) ?? []), span]);
     }
   }
   const doseCounts = tally(doses.map((d) => d.takenDate));
@@ -75,7 +86,9 @@ export function buildMonth(
   for (const date of eachDay(from, to)) {
     const episodeCount = episodeCounts.get(date) ?? 0;
     const severity = severities.get(date) ?? null;
+    const recordedMs = coveredMs(spans.get(date) ?? []) || null;
     const doseCount = doseCounts.get(date) ?? 0;
+    const migraineCount = migraineCounts.get(date) ?? 0;
     const kind = migraine.has(date)
       ? others.has(date) ? "both" : "migraine"
       : others.has(date) ? "other" : null;
@@ -84,8 +97,13 @@ export function buildMonth(
       text.dayMonth(date),
       kind && t(`history.day.${kind}`),
       episodeCount > 0 && t("units.episodes", { count: episodeCount }),
+      kind === "both" &&
+        migraineCount > 0 &&
+        episodeCount > migraineCount &&
+        t("history.day.split", { migraine: migraineCount, other: episodeCount - migraineCount }),
       severity !== null &&
         (severity === 0 ? t("history.day.noPain") : t("history.day.highest", { value: severity })),
+      recordedMs !== null && t("history.day.recorded", { duration: text.duration(recordedMs) }),
       episodeCount === 0 &&
         t(doseCount > 0 || checkedIn.has(date) ? "history.day.noEpisodes" : "history.day.nothing"),
       doseCount > 0 && t("units.doses", { count: doseCount }),
@@ -94,8 +112,12 @@ export function buildMonth(
     cells.push({
       date,
       mark: migraine.has(date) ? "migraine" : headache.has(date) ? "headache" : null,
+      kind: kind === "both" ? "both" : kind === "other" ? "headache" : kind,
       episodeCount,
+      migraineCount,
+      doseCount,
       severity,
+      recordedMs,
       selectable: date <= lastDay,
       label: parts.filter(Boolean).join(", "),
     });
@@ -104,6 +126,23 @@ export function buildMonth(
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }
 
+/** The part of an episode in each of its days, in its own time zone. */
+function spansByDay(
+  e: Marked,
+  from: LocalDate,
+  to: LocalDate,
+): (readonly [LocalDate, [number, number]])[] {
+  const { startAt, endAt, timeZone } = e;
+  if (!startAt || !endAt || !timeZone) return [];
+  if (e.startPrecision === "dateOnly" || e.endPrecision === "dateOnly") return [];
+  return countedDays(e, from, to).map((day) => [
+    day,
+    [
+      Math.max(startAt.getTime(), toInstant(day, "00:00", timeZone).getTime()),
+      Math.min(endAt.getTime(), toInstant(addDays(day, 1), "00:00", timeZone).getTime()),
+    ],
+  ]);
+}
 
 function tally(dates: readonly LocalDate[]): Map<LocalDate, number> {
   const counts = new Map<LocalDate, number>();
@@ -146,28 +185,3 @@ export const hasSpreadSeverity = (episodes: readonly Marked[], month: LocalMonth
       e.painPeak !== null && countedDays(e, startOfMonth(month), endOfMonth(month)).length > 0 &&
       lastCountedDay(e) !== e.startDate,
   );
-
-/** Where a key moves to in the calendar, or null if it is not a movement key. */
-export function moveDay(date: LocalDate, key: string, lastDay: LocalDate): LocalDate | null {
-  const month = monthOf(date);
-  const inMonth = (count: number) => {
-    const target = addMonths(month, count);
-    const day = addDays(startOfMonth(target), daysBetween(startOfMonth(month), date));
-    return monthOf(day) === target ? day : endOfMonth(target);
-  };
-  const moves: Record<string, () => LocalDate> = {
-    ArrowLeft: () => addDays(date, -1),
-    ArrowRight: () => addDays(date, 1),
-    ArrowUp: () => addDays(date, -7),
-    ArrowDown: () => addDays(date, 7),
-    // The ends of the week, without leaving the month.
-    Home: () => later(addDays(date, -weekdayOf(date)), startOfMonth(month)),
-    End: () => earlier(addDays(date, 6 - weekdayOf(date)), endOfMonth(month)),
-    PageUp: () => inMonth(-1),
-    PageDown: () => inMonth(1),
-  };
-  const move = Object.hasOwn(moves, key) ? moves[key] : undefined;
-  return move ? earlier(move(), lastDay) : null;
-}
-const earlier = (a: LocalDate, b: LocalDate) => (a < b ? a : b);
-const later = (a: LocalDate, b: LocalDate) => (a > b ? a : b);

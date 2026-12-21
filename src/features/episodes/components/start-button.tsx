@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 /**
  * The main action of the app. Smaller while an episode is ongoing. It must stay
- * above where the sheet's severity numbers appear: a quick tap on one would
+ * above where the workspace's pain numbers appear: a quick tap on one would
  * otherwise be taken for the second half of a double tap, and ignored.
  */
 export function StartButton({

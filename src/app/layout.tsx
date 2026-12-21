@@ -5,7 +5,8 @@ import { AccountGuard } from "@/features/account/components/account-guard";
 import { THEME_SCRIPT } from "@/features/account/components/theme";
 import { SessionProvider } from "@/features/auth/components/session-provider";
 import { ServiceWorker } from "@/features/offline/components/service-worker";
-import { requestLocale, requestText } from "@/lib/i18n/server";
+import { DISPLAY_SCRIPT } from "@/lib/display";
+import { requestClock, requestLocale, requestText } from "@/lib/i18n/server";
 import { getFirebaseSettings } from "@/server/env";
 import { displayLatin, displayMalayalam, latin, malayalam } from "./fonts";
 import "./globals.css";
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // works in every environment.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const locale = await requestLocale();
+  const clock = await requestClock();
   return (
     // The script below changes <html> before React sees it, and a page kept
     // offline may be in the other language until the provider corrects lang.
@@ -46,11 +48,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script
           nonce={nonce}
           suppressHydrationWarning
-          dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
+          dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT}${DISPLAY_SCRIPT}` }}
         />
       </head>
       <body>
-        <LanguageProvider initial={locale}>
+        <LanguageProvider initial={locale} initialClock={clock}>
           <SessionProvider settings={getFirebaseSettings()}>
             <AccountGuard>{children}</AccountGuard>
           </SessionProvider>

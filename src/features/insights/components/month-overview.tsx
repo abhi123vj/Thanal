@@ -49,6 +49,7 @@ export function MonthOverview() {
           today,
           firstRecordDate(episodes, doses, checkIns),
           checkIns,
+          doses,
         )}
         today={today}
       />
@@ -60,7 +61,7 @@ export function MonthOverview() {
 function Frequency({ months, today }: { months: readonly MonthStats[]; today: LocalDate }) {
   const text = useText();
   const { t } = text;
-  const recorded = months.filter((m) => m.coverage !== "none");
+  const recorded = months.filter((m) => m.migraineDays !== null);
   if (recorded.length < 2) return null;
   const most = Math.max(1, ...recorded.map((m) => m.migraineDays ?? 0));
   return (
@@ -81,7 +82,7 @@ function Frequency({ months, today }: { months: readonly MonthStats[]; today: Lo
               {days === null ? (
                 <span className="text-text-muted">
                   <span aria-hidden>–</span>
-                  <span className="sr-only">{t("insights.coverage.none")}</span>
+                  <span className="sr-only">{t(`insights.coverage.${m.coverage === "empty" ? "empty" : "none"}`)}</span>
                 </span>
               ) : (
                 <span className="flex w-full flex-col items-center">

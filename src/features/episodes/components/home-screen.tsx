@@ -2,81 +2,68 @@
 
 import { ChartColumn, ChevronRight, Pill } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { memo, useDeferredValue, useEffect, useRef, useState } from "react";
-import { LanguageSwitch } from "@/components/language-switch";
 import { Page } from "@/components/page";
 import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { ThemeSwitch } from "@/features/account/components/theme-switch";
 import { CheckInCard } from "@/features/check-ins/components/check-in-card";
 import { MonthPreview } from "@/features/history/components/month-preview";
 import { MonthOverview } from "@/features/insights/components/month-overview";
 import { ProfileHead } from "@/features/landing/components/profile-head";
 import { DoseSheet } from "@/features/medications/components/dose-sheet";
 import { useRecords } from "@/features/records/components/records-provider";
-import { deviceTimeZone, localDateOf, localTimeOf } from "@/lib/dates";
+import { deviceTimeZone, localDateOf } from "@/lib/dates";
 import { createEpisode, updateEpisode } from "../data/episodes";
-import { type Episode, newEpisode } from "../domain/episode";
-import { episodeToComplete, greeting } from "../domain/home";
+import { newEpisode } from "../domain/episode";
+import { episodeToComplete } from "../domain/home";
 import { AddDetailsCard } from "./add-details-card";
 import { EpisodeRow } from "./episode-row";
+import { HomeHeader } from "./home-header";
+import { rememberStart, takeUndone } from "./just-started";
 import { OngoingCard } from "./ongoing-card";
-import { QuickLogSheet } from "./quick-log-sheet";
 import { ignoreSecondTap } from "./second-tap";
 import { StartButton } from "./start-button";
+import { trackHref } from "./track-href";
 
-// They depend only on the records, so opening a sheet need not draw them again.
+// They depend only on the records, so a tap on Home need not draw them again.
 const Overview = memo(MonthOverview);
 const Calendar = memo(MonthPreview);
 const NOTHING_MARKED: ReadonlySet<string> = new Set();
 
-/** `created` stands in until the records include the new episode. */
-type OpenSheet = { id: string; isNew: boolean; created: Episode | null };
-
 export function HomeScreen() {
-  const text = useText();
-  const { t } = text;
+  const { t } = useText();
   const { userId, episodes, isComplete } = useRecords();
   const [now, setNow] = useNow();
-  const [sheet, setSheet] = useState<OpenSheet | null>(null);
+  const router = useRouter();
   const [loggingDose, setLoggingDose] = useState(false);
   const [endedHere, setEndedHere] = useState<readonly string[]>([]);
   const [promptDismissed, setPromptDismissed] = useState(false);
-  const [undone, setUndone] = useState(false);
+  const [undone] = useState(takeUndone);
   const starting = useRef(false);
   const startButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-
-  const stored = sheet && episodes.find((e) => e.id === sheet.id);
-  if (sheet?.created && stored) setSheet({ ...sheet, created: null });
-  // Neither, once it was stored, means it was deleted on another device.
-  const open = stored ?? sheet?.created;
-  if (sheet && !open) setSheet(null);
   useEffect(() => {
-    if (!sheet) starting.current = false;
-  }, [sheet]);
+    if (undone) startButton.current?.focus({ preventScroll: true });
+  }, [undone]);
 
+  /**
+   * Saves the episode in this tap, then opens its workspace (D-60). Nothing
+   * is asked first. The workspace shows it before the records include it.
+   */
   function start(event: React.MouseEvent<HTMLButtonElement>) {
     // A ref, because two taps can arrive before the first one has rendered.
     if (starting.current) return;
-    ignoreSecondTap(event);
-    const at = new Date();
-    const fields = newEpisode(at, deviceTimeZone());
-    const id = createEpisode(userId, fields);
     starting.current = true;
-    opener.current = event.currentTarget;
-    setNow(at);
-    setUndone(false);
-    setSheet({ id, isNew: true, created: { id, ...fields } });
+    ignoreSecondTap(event);
+    const fields = newEpisode(new Date(), deviceTimeZone());
+    const id = createEpisode(userId, fields);
+    rememberStart({ id, ...fields });
+    router.push(trackHref(id));
   }
-  function closeSheet(result: "done" | "undone") {
-    setSheet(null);
-    setUndone(result === "undone");
-    returnFocus();
-  }
-  // After the sheet has let go of the focus.
+  // After the medication sheet has let go of the focus.
   const returnFocus = () => setTimeout(() => opener.current?.focus({ preventScroll: true }));
 
   const ongoing = episodes.filter((e) => e.status === "ongoing");
@@ -85,29 +72,18 @@ export function HomeScreen() {
     promptDismissed || cards.length > 0 ? null : episodeToComplete(episodes, now);
 
   const today = localDateOf(now, deviceTimeZone());
-  // After a first episode the panels appear, but only once the sheet has opened.
+  // After a first episode the panels appear, but only after the next frame.
   const hasEpisodes = useDeferredValue(episodes.length > 0);
 
   return (
-    <Page
-      title={t(`home.greeting.${greeting(localTimeOf(now, deviceTimeZone()))}`)}
-      subtitle={text.weekday(today)}
-      wide={hasEpisodes}
-      actions={
-        <div className="flex items-center gap-1">
-          {/* On a phone the side bar, which also has it, is not there. */}
-          <LanguageSwitch compact className="lg:hidden" />
-          <ThemeSwitch />
-        </div>
-      }
-    >
+    <Page wide={hasEpisodes} header={<HomeHeader now={now} duringAttack={ongoing.length > 0} />}>
       {/* In reading order on a phone. The second column starts at 1024 px. */}
       <div className={hasEpisodes ? "grid items-start gap-4 lg:grid-cols-2 lg:gap-6" : ""}>
         <div className="min-w-0 space-y-4">
           {/*
             Today: what is happening, and the two things to do about it. Compact
-            on a phone, so that the start button stays above where the quick-log
-            sheet's severity numbers appear (start-button.tsx).
+            on a phone, so that the start button stays near the top, where the
+            workspace has only its confirmation (start-button.tsx).
           */}
           <div className="space-y-2 rounded-[2rem] bg-sunk p-2.5 pt-2 sm:space-y-3 sm:p-5">
             <p className="px-1 text-text-muted">
@@ -118,10 +94,6 @@ export function HomeScreen() {
                 key={episode.id}
                 episode={episode}
                 now={now}
-                onUpdate={(button) => {
-                  opener.current = button;
-                  setSheet({ id: episode.id, isNew: false, created: null });
-                }}
                 onEnded={() => {
                   setNow(new Date());
                   setEndedHere([...endedHere, episode.id]);
@@ -206,16 +178,6 @@ export function HomeScreen() {
           </div>
         )}
       </div>
-      {sheet && open && (
-        <QuickLogSheet
-          key={sheet.id}
-          episode={open}
-          isNew={sheet.isNew}
-          isStored={Boolean(stored)}
-          now={now}
-          onClose={closeSheet}
-        />
-      )}
       <DoseSheet
         open={loggingDose}
         onOpenChange={(next) => {

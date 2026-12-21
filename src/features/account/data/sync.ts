@@ -4,7 +4,7 @@ import { getFailures } from "@/lib/firebase/records";
 
 /**
  * Resolves once the server has answered every change on this device, deletions
- * included. False if it refused any, since those are kept only in memory.
+ * included. False if it refused any, since those are kept only on this device.
  */
 export async function waitUntilSynced(): Promise<boolean> {
   await waitForPendingWrites(getDb());

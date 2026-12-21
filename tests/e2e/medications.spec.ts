@@ -74,7 +74,7 @@ test("a listed medication takes three taps from Home, most recent first", async 
     await button(page, "Log medication").click({ timeout: 1000 });
     await expect(
       sheet(page).getByRole("group", { name: "Medication" }).getByRole("button"),
-    ).toHaveText(["Zzz example", "Aaa example", "New medication"], { timeout: 1000 });
+    ).toHaveText([/^Zzz example/, /^Aaa example/, "New medication"], { timeout: 1000 });
   }).toPass();
   await page.keyboard.press("Escape");
   await expect(button(page, "Log medication")).toBeFocused();
@@ -89,7 +89,7 @@ test("a listed medication takes three taps from Home, most recent first", async 
   await tap("Save");
   expect(taps).toBe(3);
   await expect(sheet(page)).toBeHidden();
-  await expect(page.getByText(/Zzz example, .+\. Saved\./)).toBeVisible();
+  await expect(page.getByText(/Zzz example logged, .+\./)).toBeVisible();
   await showDoses(page);
   await expect(button(page, /Zzz example.*1 tablet/)).toHaveCount(1);
 });
@@ -106,26 +106,31 @@ test("several doses in one episode, then edit and delete one", async ({ page }) 
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toBeHidden();
   await button(page, /^Start migraine/).click();
-  const quickLog = page.getByRole("dialog").first();
+  await pause(page);
+  // Quick logging offers the recent medications, and the full form for others.
+  await page.getByRole("tab", { name: /^Medication/ }).click();
+  const timeline = page.getByRole("region", { name: "So far" });
   for (const name of ["First example", "Second example"]) {
-    await button(page, "Took medication").click();
+    await button(page, "Another medication, or another time").click();
     await expect(button(page, "Remove episode link")).toBeVisible();
     await button(page, name).last().click();
     await saveButton(page).dblclick();
     await expect(sheet(page)).toBeHidden();
     await pause(page);
-    // Only the top sheet closed.
-    await expect(button(page, "Done")).toBeVisible();
+    // Only the dose form closed.
+    await expect(button(page, "It's over")).toBeVisible();
   }
-  await expect(quickLog.getByRole("button", { name: /example.*20\d\d/ })).toHaveCount(2);
+  await expect(timeline.getByText(/^(First|Second) example$/)).toHaveCount(2);
+  await expect(page.getByRole("tab", { name: /^Medication ?2$/ })).toBeVisible();
 
-  await quickLog.getByRole("button", { name: /^First example/ }).click();
+  const first = timeline.getByRole("listitem").filter({ hasText: "First example" });
+  await first.getByRole("button", { name: /^Edit the dose at/ }).click();
   await sheet(page).getByRole("button", { name: "A little" }).click();
   await sheet(page).getByLabel("Notes").fill("With water");
   await sheet(page).getByLabel("Dose").fill("Half");
   await save(page);
-  const edited = quickLog.getByRole("button", { name: /^First example.*Half.*A little/ });
-  await edited.click();
+  await expect(first).toContainText("First example, Half");
+  await first.getByRole("button", { name: /^Edit the dose at/ }).click();
   await expect(sheet(page).getByLabel("Notes")).toHaveValue("With water");
   await expectNoSidewaysScroll(page);
 
@@ -139,10 +144,8 @@ test("several doses in one episode, then edit and delete one", async ({ page }) 
   await expect(sheet(page)).toBeVisible();
   await button(page, "Delete dose").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-  await expect(edited).toHaveCount(0);
-  await expect(quickLog.getByRole("button", { name: /^Second example/ })).toBeVisible();
-  await button(page, "Done").click();
-  await expect(button(page, "It's over")).toBeVisible();
+  await expect(first).toHaveCount(0);
+  await expect(timeline.getByText("Second example")).toBeVisible();
 });
 
 test("log another dose from History", async ({ page }) => {
@@ -191,7 +194,7 @@ test("a new medication typed in the sheet joins the list", async ({ page }) => {
   await sheet(page).getByLabel("Time", { exact: true }).fill("");
   await expectNoSidewaysScroll(page);
   await save(page);
-  await expect(page.getByText("Typed example, 3 February 2026. Saved.")).toBeVisible();
+  await expect(page.getByText("Typed example logged, 3 February 2026.")).toBeVisible();
   await expect(button(page, /^Typed example.*For attacks · 5 ml/)).toBeVisible();
 });
 

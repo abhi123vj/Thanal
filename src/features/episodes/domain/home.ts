@@ -12,7 +12,29 @@ import {
 
 /** For Home, by the device's clock ("14:32"). */
 export const greeting = (time: string) =>
-  time < "05:00" || time >= "18:00" ? "evening" : time < "12:00" ? "morning" : "afternoon";
+  time < "05:00" || time >= "21:00"
+    ? "night"
+    : time < "12:00"
+      ? "morning"
+      : time < "17:00"
+        ? "afternoon"
+        : "evening";
+
+/** "Asha" from "Asha Menon". Null when there is no name to use. */
+export function firstName(displayName: string | null | undefined): string | null {
+  const first = displayName?.trim().split(/\s+/)[0];
+  return first ? first : null;
+}
+
+/** "AM" from "Asha Menon", "A" from "asha@example.com". */
+export function initials(displayName: string | null | undefined, email: string | null): string {
+  const words = displayName?.trim().split(/\s+/).filter(Boolean) ?? [];
+  const first = words[0] ?? email ?? "";
+  const last = words.length > 1 ? (words.at(-1) ?? "") : "";
+  // Array.from keeps a Malayalam letter or an emoji whole.
+  const letter = (word: string) => Array.from(word)[0] ?? "";
+  return (letter(first) + letter(last)).toLocaleUpperCase();
+}
 
 /** "about 2 h 10 min so far", or null in the first minute and when only the date is known. */
 export function soFarText(text: Text, e: EpisodeFields, now: Date): string | null {
@@ -34,7 +56,7 @@ function when(
   const today = localDateOf(now, zone);
   const day = date.slice(0, 4) === today.slice(0, 4) ? text.shortDate(date) : text.date(date);
   if (!at) return date === today ? text.t("dates.today") : day;
-  const time = text.about(localTimeOf(at, zone), approximate);
+  const time = text.about(text.time(localTimeOf(at, zone)), approximate);
   return date === today ? time : `${day}, ${time}`;
 }
 

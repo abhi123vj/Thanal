@@ -12,6 +12,9 @@ const schema = z
     FIRESTORE_EMULATOR_HOST: z.string().optional(),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+    // Optional. Open-Meteo's free service needs no key, but is for
+    // non-commercial use; a key moves Home's weather to its paid service.
+    OPEN_METEO_API_KEY: z.string().optional(),
   })
   .refine((e) => !e.FIREBASE_AUTH_EMULATOR_URL === !e.FIRESTORE_EMULATOR_HOST, {
     path: ["FIRESTORE_EMULATOR_HOST"],

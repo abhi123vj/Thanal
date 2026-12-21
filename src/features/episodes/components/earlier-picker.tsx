@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useText } from "@/components/text-provider";
 import { Chip } from "@/components/ui/chip";
+import { DateField } from "@/components/ui/date-field";
 import { Field } from "@/components/ui/field";
+import { TimeField } from "@/components/ui/time-field";
 import { isLocalDate, type LocalDate, localDateOf, localTimeOf, toInstant } from "@/lib/dates";
 import type { Problem } from "@/lib/i18n";
 
@@ -96,6 +98,7 @@ function ChosenTime({
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
   const [error, setError] = useState<string | null>(null);
+  const [today] = useState(() => localDateOf(new Date(), timeZone));
 
   function change(nextDate: string, nextTime: string) {
     setDate(nextDate);
@@ -111,22 +114,12 @@ function ChosenTime({
     <div className="mt-3 grid grid-cols-1 gap-3 min-[22rem]:grid-cols-2">
       <Field label={t("common.date")}>
         {(props) => (
-          <input
-            {...props}
-            type="date"
-            value={date}
-            onChange={(e) => change(e.target.value, time)}
-          />
+          <DateField {...props} max={today} value={date} onChange={(next) => change(next, time)} />
         )}
       </Field>
       <Field label={t("common.time")} error={error}>
         {(props) => (
-          <input
-            {...props}
-            type="time"
-            value={time}
-            onChange={(e) => change(date, e.target.value)}
-          />
+          <TimeField {...props} value={time} onChange={(next) => change(date, next)} />
         )}
       </Field>
     </div>

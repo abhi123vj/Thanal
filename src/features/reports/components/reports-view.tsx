@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RangePicker, useRange } from "@/features/insights/components/range-picker";
 import { useToday } from "@/features/insights/components/use-today";
-import { formatRange } from "@/features/insights/domain/ranges";
+import { describeRange, rangeWithDays } from "@/features/insights/domain/words";
 import { episodeStats, medicationStats } from "@/features/insights/domain/stats";
 import { useRecords } from "@/features/records/components/records-provider";
-import { useOnline } from "@/features/records/components/sync-status";
+import { useOnline } from "@/features/records/components/use-sync";
 import {
   checkInsIn, checkInTable, dosesIn, doseTable, episodesIn, episodeTable,
 } from "../domain/tables";
@@ -28,8 +28,9 @@ export function ReportsView() {
   const online = useOnline();
   const today = useToday();
   const state = useRange(today);
-  const { range, error } = state;
+  const { range, error, months } = state;
   const [includeNotes, setIncludeNotes] = useState(true);
+  const [includeEpisodes, setIncludeEpisodes] = useState(true);
 
   const rangeCheckIns = error ? [] : checkInsIn(checkIns, range);
   const empty =
@@ -46,25 +47,36 @@ export function ReportsView() {
   ].filter((w) => w !== false);
 
   return (
-    <Page title={t("reports.title")} back={{ href: "/insights", label: t("nav.insights") }}>
-      <div className="mb-4 grid gap-4 print:hidden">
+    <Page title={t("reports.title")} back={{ href: "/insights", label: t("nav.insights") }} wide>
+      <div className="grid items-start gap-6 lg:grid-cols-[22rem_1fr]">
+      <div className="grid gap-4 print:hidden lg:sticky lg:top-4">
         <div>
           <RangePicker state={state} today={today} />
           {!error && (
             <p className="mt-3" aria-live="polite">
-              {formatRange(text, range)}
+              <span className="block font-medium">{describeRange(text, months)}</span>
+              <span className="block text-text-muted">{rangeWithDays(text, range)}</span>
             </p>
           )}
         </div>
-        <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="checkbox"
-            className="size-6 shrink-0 accent-primary-strong"
-            checked={includeNotes}
-            onChange={(e) => setIncludeNotes(e.target.checked)}
-          />
-          {t("reports.includeNotes")}
-        </label>
+        <fieldset>
+          <legend className="font-medium">{t("reports.include")}</legend>
+          {[
+            { label: t("reports.includeEpisodes"), checked: includeEpisodes, set: setIncludeEpisodes },
+            { label: t("reports.includeNotes"), checked: includeNotes, set: setIncludeNotes },
+          ].map(({ label, checked, set }) => (
+            <label key={label} className="flex min-h-11 items-center gap-3">
+              <input
+                type="checkbox"
+                className="size-6 shrink-0 accent-primary-strong"
+                checked={checked}
+                onChange={(e) => set(e.target.checked)}
+              />
+              {label}
+            </label>
+          ))}
+          <p className="text-sm text-text-muted">{t("reports.includeNote")}</p>
+        </fieldset>
         {empty && (
           <p role="status">
             {t("reports.empty")}
@@ -139,11 +151,14 @@ export function ReportsView() {
         <ReportDocument
           records={records}
           range={range}
+          months={months}
           today={today}
           includeNotes={includeNotes}
+          includeEpisodes={includeEpisodes}
           warnings={warnings}
         />
       )}
+      </div>
     </Page>
   );
 }

@@ -3,8 +3,10 @@
 /*
  * Colour tokens from docs/UI_UX_GUIDELINES.md: warm paper, sage and clay
  * (D-56). Recheck contrast on change: text 4.5:1 on every fill, control 3:1.
+ * [data-scheme] draws one part of a page in a given theme (Settings).
  */
-:root {
+:root,
+[data-scheme] {
   color-scheme: light dark;
   --background: light-dark(#f4efe6, #1a1a16);
   --surface: light-dark(#fbf8f2, #23231e);
@@ -44,10 +46,12 @@
 }
 
 /* The theme setting. Without it, the system decides. */
-:root[data-theme="light"] {
+:root[data-theme="light"],
+[data-scheme="light"] {
   color-scheme: light;
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+[data-scheme="dark"] {
   color-scheme: dark;
 }
 
@@ -194,6 +198,49 @@ li {
 }
 
 /*
+ * The card of an episode that has just ended takes the colours of the hour it
+ * ended (D-63). Text stays 4.5:1 on every sky, ground and strong fill.
+ */
+[data-sky="morning"] {
+  --sky: light-dark(#f6e6d3, #33291f);
+  --sky-hill: light-dark(#f0d9bd, #3f3224);
+  --sky-ground: light-dark(#ecd0b0, #4a3927);
+  --sky-orb: light-dark(#dc9a63, #c98a58);
+  --sky-strong: light-dark(#7d4a22, #6e4a2c);
+}
+[data-sky="afternoon"] {
+  --sky: light-dark(#e6eadd, #2b3329);
+  --sky-hill: light-dark(#d5dfca, #344035);
+  --sky-ground: light-dark(#c6d5b9, #3a4a3c);
+  --sky-orb: light-dark(#d9b24c, #b8984a);
+  --sky-strong: light-dark(#3f5e45, #4a6a50);
+}
+[data-sky="evening"] {
+  --sky: light-dark(#f1dfe0, #35272b);
+  --sky-hill: light-dark(#e6cbd0, #432f35);
+  --sky-ground: light-dark(#dcb9c1, #513840);
+  --sky-orb: light-dark(#c9707a, #b56a74);
+  --sky-strong: light-dark(#7c3f50, #7b4755);
+}
+[data-sky="night"] {
+  --sky: light-dark(#e0e6ec, #232b34);
+  --sky-hill: light-dark(#cbd6e0, #2c3743);
+  --sky-ground: light-dark(#b7c7d5, #364453);
+  --sky-orb: light-dark(#6f8aa3, #a9bccd);
+  --sky-strong: light-dark(#35536c, #456580);
+}
+
+/* The sun or moon over an episode that has just ended. Once, position only. */
+@keyframes rise {
+  from {
+    transform: translateY(56px);
+  }
+}
+.animate-rise {
+  animation: rise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/*
  * Skeleton blocks stand in for content that is still loading. A soft band of
  * light drifts across them, slowly so it never flashes. Under reduced motion
  * the rule below stops it and the block stays still.
@@ -228,5 +275,23 @@ li {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+/* The same, chosen in Settings for this device (D-67). */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Text size, chosen in Settings (D-67). Sizes are in rem, so all of the app
+   follows. On top of the browser's own size, and never on paper. */
+@media screen {
+  :root[data-text-size="large"] {
+    font-size: 112.5%;
+  }
+  :root[data-text-size="larger"] {
+    font-size: 125%;
   }
 }

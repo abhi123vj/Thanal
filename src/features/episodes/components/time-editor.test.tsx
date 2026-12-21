@@ -27,8 +27,8 @@ afterEach(() => {
 
 it("shows the stored values and saves nothing by itself", () => {
   const view = render(editor());
-  expect(screen.getByLabelText<HTMLInputElement>("Start date").value).toBe("2026-12-20");
-  expect(screen.getByLabelText<HTMLInputElement>("Start time").value).toBe("22:00");
+  expect(screen.getByLabelText<HTMLInputElement>("Start date").value).toBe("20 Dec 2026");
+  expect(screen.getByLabelText<HTMLInputElement>("Start time").value).toBe("10:00\u00a0PM");
   expect(screen.getByLabelText<HTMLInputElement>("Still ongoing").checked).toBe(true);
   fireEvent.blur(screen.getByLabelText("Start time"));
   view.unmount();
@@ -115,7 +115,7 @@ it("follows another device, except while editing", () => {
   cleanup();
   const other = render(editor());
   other.rerender(editor(remote));
-  expect(screen.getByLabelText<HTMLInputElement>("Start time").value).toBe("08:00");
+  expect(screen.getByLabelText<HTMLInputElement>("Start time").value).toBe("8:00\u00a0AM");
 });
 
 it("names the zone when it differs from the device's", () => {

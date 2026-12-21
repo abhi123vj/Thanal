@@ -88,7 +88,8 @@ function Record({
   focus: PlaceId | null;
   name: (id: string) => string;
 }) {
-  const { t } = useText();
+  const text = useText();
+  const { t } = text;
   return (
     <figure className="relative z-10 -mt-6 w-full max-w-[21rem] sm:-mt-28 lg:-ml-16 rounded-2xl border border-border bg-surface p-4 shadow-soft sm:-mt-16 sm:p-5">
       <div className="flex items-start justify-between gap-3">
@@ -96,7 +97,7 @@ function Record({
           <p className="text-xs font-medium tracking-wide text-text-muted uppercase [:lang(ml)_&]:normal-case">
             {t("landing.map.record")}
           </p>
-          <p className="mt-1 font-semibold">{t("landing.map.heading")}</p>
+          <p className="mt-1 font-semibold">{t("landing.map.heading", { time: text.time("14:32") })}</p>
           <p className="text-sm text-text-muted">
             {t("labels.severity.named", { value: 6, word: t("labels.severity.moderate") })}
           </p>

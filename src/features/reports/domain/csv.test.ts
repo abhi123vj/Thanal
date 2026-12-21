@@ -55,18 +55,35 @@ describe("tables", () => {
       custom,
       true,
     );
-    expect(header).toHaveLength(20);
+    expect(header).toHaveLength(22);
     expect(full).toEqual([
       "2026-10-31", "22:00", "Approximate", "2026-11-01", "06:00", "Exact", "Asia/Kolkata",
       "Ended", "Migraine", 480, 0, "Nausea; Yawning", "Stayed in bed",
       "Forehead; Left temple", "Throbbing or pulsing", "Yes", "Visual, such as flashing lights or zigzags",
-      "Stress; Late night", "Dark room (helped: A little); Rest", "=1",
+      "Stress; Late night", "Dark room (helped: A little); Rest", "=1", "", "",
     ]);
     // The placeholder noon of a date-only start is not exported.
     expect(open).toEqual([
       "2026-11-10", null, "Date only", null, null, null, "Asia/Kolkata", "Ended", "Migraine",
-      null, null, "", null, "", "", null, "", "", "", null,
+      null, null, "", null, "", "", null, "", "", "", null, "", "",
     ]);
+  });
+  it("writes timed pain and notes from updates, oldest first", () => {
+    const at = (time: string) => new Date(`2026-12-01T${time}:00+05:30`);
+    const [, row] = episodeTable(
+      en,
+      [
+        episode("1", ["2026-12-01", "10:00"], "ongoing", {
+          updates: [
+            { id: "b", at: at("12:15"), pain: 7, symptomIds: [], painLocationIds: [], note: "worse" },
+            { id: "a", at: at("10:30"), pain: 4, symptomIds: [], painLocationIds: [], note: null },
+          ],
+        }),
+      ],
+      [],
+      true,
+    );
+    expect(row!.slice(-2)).toEqual(["10:30 4; 12:15 7", "12:15 worse"]);
   });
   it("writes a dose", () => {
     const list = [dose("1", ["2026-10-05", "10:30"], { episodeId: "B", effect: "some", notes: "n" })];

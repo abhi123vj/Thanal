@@ -47,6 +47,25 @@ export const reliefSchema = z
   .max(MAX_RELIEF);
 export type Relief = z.infer<typeof reliefSchema>[number];
 
+export const MAX_UPDATES = 100;
+export const MAX_UPDATE_NOTE = 500;
+
+/**
+ * How it was at one moment of an ongoing episode (v1.5). A new update never
+ * changes an earlier one. Lists hold what was noted then, not the whole
+ * episode: the episode's own fields keep that.
+ */
+export const updateSchema = z.object({
+  id: optionId,
+  at: z.date(),
+  /** null: pain was not noted in this update. */
+  pain: z.number().int().min(0).max(10).nullable(),
+  symptomIds: ids(MAX_SYMPTOMS),
+  painLocationIds: ids(MAX_LOCATIONS),
+  note: z.string().min(1).max(MAX_UPDATE_NOTE).nullable(),
+});
+export type EpisodeUpdate = z.infer<typeof updateSchema>;
+
 const fields = z.object({
   type: z.enum(EPISODE_TYPES),
   status: z.enum(["ongoing", "ended"]),
@@ -69,6 +88,8 @@ const fields = z.object({
   triggerIds: ids(MAX_TRIGGERS).default([]),
   aura: auraSchema.default(null),
   reliefMethods: reliefSchema.default([]),
+  // v1.5. Missing in older records, which means none were noted.
+  updates: z.array(updateSchema).max(MAX_UPDATES).default([]),
 });
 
 /**
@@ -127,13 +148,14 @@ export function newEpisode(now: Date, timeZone: string): EpisodeFields {
   };
 }
 
-/** The v1.1 details, all "not recorded". */
+/** The details added after v1.0, all "not recorded". */
 export const NO_DETAILS = {
   painLocationIds: [],
   painQualityIds: [],
   triggerIds: [],
   aura: null,
   reliefMethods: [],
+  updates: [],
 } satisfies Partial<EpisodeFields>;
 
 export function startedAt(

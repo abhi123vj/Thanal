@@ -7,6 +7,26 @@
     "label": "Language",
     "note": "Changes the words in the app. Your notes, medication names and own list items stay as you wrote them."
   },
+  "clock": {
+    "title": "Time format",
+    "12": "12-hour",
+    "24": "24-hour",
+    "note": "Used for every time in the app, on this device. Spreadsheet files always use 24-hour times."
+  },
+  "picker": {
+    "chooseDate": "Choose a date",
+    "chooseTime": "Choose a time",
+    "chooseMonth": "Choose a month: {month}",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "hour": "Hour",
+    "minutes": "Minutes",
+    "half": "AM or PM",
+    "minuteLess": "One minute earlier",
+    "minuteMore": "One minute later",
+    "today": "Today",
+    "use": "Use this time"
+  },
   "nav": {
     "label": "Main",
     "home": "Home",
@@ -19,6 +39,7 @@
     "loading": "Loading",
     "tryAgain": "Try again",
     "cancel": "Cancel",
+    "close": "Close",
     "save": "Save",
     "done": "Done",
     "undo": "Undo",
@@ -63,7 +84,9 @@
     "episodes": "{count, plural, one {# episode} other {# episodes}}",
     "doses": "{count, plural, one {# dose} other {# doses}}",
     "months": "{count, plural, one {# month} other {# months}}",
-    "dosesOnDays": "{doses, plural, one {# dose} other {# doses}} on {days, plural, one {# day} other {# days}}"
+    "dosesOnDays": "{doses, plural, one {# dose} other {# doses}} on {days, plural, one {# day} other {# days}}",
+    "migraineDays": "{count, plural, one {# migraine day} other {# migraine days}}",
+    "more": "{count} more"
   },
   "landing": {
     "title": "Thanal: a calm migraine tracker",
@@ -152,7 +175,7 @@
       "label": "Mark where it hurts",
       "hint": "Tap a place on the head to mark it.",
       "record": "Example record",
-      "heading": "Migraine, started 14:32",
+      "heading": "Migraine, started {time}",
       "saved": "Saved",
       "nothing": "Nothing marked yet. Tap the head.",
       "side": "Seen from the right here. The app has both sides, from the front and from behind.",
@@ -289,7 +312,7 @@
     "signOut": {
       "button": "Sign out",
       "wouldLose": "Some changes are saved only on this device. Signing out now would lose them.",
-      "refused": "Go to the message at the top of the page to try sending them again.",
+      "refused": "Choose “Sync needs attention” to try sending them again.",
       "waiting": "Waiting for a connection. You will be signed out once everything is saved.",
       "stay": "Stay signed in",
       "wait": "Wait, then sign out",
@@ -312,13 +335,28 @@
     "useDark": "Use dark theme"
   },
   "sync": {
-    "saved": "Saved.",
-    "notSaved": "Not saved yet.",
-    "pending": "Saved on this device. Will sync.",
-    "offline": "Offline. Entries are saved on this device.",
+    "label": {
+      "synced": "Synced",
+      "syncing": "Syncing…",
+      "waiting": "Waiting for connection",
+      "failed": "Sync needs attention"
+    },
+    "details": "Sync details",
+    "allSynced": "All changes synced.",
+    "sending": "Sending your latest changes. You can carry on.",
+    "checking": "Checking for your latest records.",
+    "offline": "You are offline.",
+    "unreachable": "The server cannot be reached right now. Thanal keeps trying.",
+    "kept": "Your changes are saved on this device. They will sync by themselves when the connection returns.",
+    "notKept": "This browser does not let Thanal keep changes on this device. Leave Thanal open until they have synced.",
+    "nothingWaiting": "Nothing is waiting to be sent. You can still record: entries are saved on this device and sync later.",
+    "last": "Last synced: {when}",
     "unreadable": "Some records need a newer version of Thanal. Reload the page to see them.",
-    "refused": "{count, plural, one {A change was} other {# changes were}} not accepted by the server. It is still shown here, but will be lost if you close Thanal.",
-    "discardTitle": "Discard the changes that were not saved?",
+    "refused": "The server did not accept {count, plural, one {1 change} other {# changes}}.",
+    "refusedKept": "Nothing is lost: what you entered is still shown here and kept on this device, but it is not in your account.",
+    "refusedNotKept": "What you entered is still shown here, but will be lost if you close Thanal.",
+    "refusedAdvice": "Waiting will not fix this. Try again. If it happens again, check this device's date and time.",
+    "discardTitle": "Discard the changes that did not sync?",
     "loadFailed": "Your records could not be loaded. Nothing has been deleted."
   },
   "problems": {
@@ -541,6 +579,9 @@
     },
     "severity": "Severity",
     "painLevel": "Pain level",
+    "updates": "Updates",
+    "updatesCount": "{count, plural, one {# update} other {# updates}}",
+    "addUpdate": "Add an update",
     "severityNote": "Worst pain so far. Tap the selected answer to clear it.",
     "severityScale": "1–3 mild, 4–6 moderate, 7–10 severe",
     "impact": "Impact",
@@ -569,14 +610,31 @@
     "deleteNote": "Medication you logged will be kept.",
     "addPast": "Add past episode",
     "add": "Add episode",
-    "sameDay": "Already recorded on {date}"
+    "sameDay": "Already recorded on {date}",
+    "overview": "Overview",
+    "timeline": "Timeline",
+    "timelineNote": "Only what was recorded with a time.",
+    "untimed": "Recorded without a time",
+    "stillOngoing": "Still ongoing",
+    "startedOnDate": "Started {date}, time not recorded",
+    "endedOnDate": "Ended {date}, time not recorded",
+    "worst": "Worst pain",
+    "duration": "Duration",
+    "times": "When",
+    "painUp": "Up from {value}",
+    "painDown": "Down from {value}",
+    "painSame": "Same as before",
+    "details": "Details",
+    "detailsNote": "Open any part to add to it or correct it."
   },
   "home": {
     "greeting": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
-      "evening": "Good evening"
+      "evening": "Good evening",
+      "night": "Good night"
     },
+    "greetingNamed": "{greeting}, {name}",
     "gently": "Go gently. Every tap is saved.",
     "noEpisode": "No episode in progress.",
     "start": "Start migraine",
@@ -595,6 +653,7 @@
     "since": "{name} since {when}",
     "startedLabel": "{name}, started {when}",
     "ended": "Ended {when}.",
+    "passed": "It has passed",
     "endedUnknown": "Ended. The time is not recorded.",
     "stillGoingQuestion": "Is this still going on?",
     "stillGoing": "Still going",
@@ -606,16 +665,65 @@
   },
   "quickLog": {
     "started": "Started {when}.",
-    "where": "Where does it hurt?",
-    "notMigraine": "Not a migraine?",
-    "changeType": "Change the type",
-    "startedEarlierQuestion": "Started earlier?",
     "startedEarlier": "Started earlier",
-    "tookMedication": "Took medication",
-    "moreDetails": "Add more details",
     "earlier": "{duration} earlier",
     "chooseTime": "Choose a time",
     "timeUnchanged": "{problem} The saved time has not changed."
+  },
+  "track": {
+    "started": "Tracking started {when}.",
+    "startedNote": "That's all that's needed. Add anything below only if you want to.",
+    "undone": "Start undone.",
+    "quick": "Quick update",
+    "tabs": {
+      "pain": "Pain",
+      "where": "Where",
+      "symptoms": "Symptoms",
+      "medication": "Medication",
+      "note": "Note"
+    },
+    "painNow": "How bad is it now?",
+    "painHint": "Each update is kept with its time. Tap the chosen number again to clear it.",
+    "lastNoted": "Last noted: {value} at {time}.",
+    "notedAt": "Noted at {time}.",
+    "whereNow": "Where does it hurt?",
+    "symptomsNow": "What else are you noticing?",
+    "lastTime": "Last time: {list}",
+    "useLastTime": "Add these",
+    "useLastTimeLabel": "Add {list}, as last time",
+    "medicationNow": "Took something?",
+    "tookNow": "Took {name} now",
+    "tookNowDose": "Took {name}, {dose}, now",
+    "otherMedication": "Another medication, or another time",
+    "noteNow": "What's happening?",
+    "noteHint": "To speak instead of typing, use the microphone on your keyboard.",
+    "addNote": "Add note",
+    "noteAdded": "Note added.",
+    "timeline": "So far",
+    "timelineEmpty": "Only the start so far. Updates you add appear here with their time.",
+    "startEntry": "Started",
+    "endEntry": "Ended",
+    "painEntry": "Pain {value}",
+    "editUpdate": "Edit",
+    "editUpdateLabel": "Edit the update at {time}",
+    "editDose": "Edit the dose at {time}",
+    "updateTime": "Time of this update",
+    "removeUpdate": "Remove this update",
+    "updateRemoved": "Update removed.",
+    "saveUpdate": "Save update",
+    "updateChanged": "Update changed.",
+    "end": "It's over",
+    "endNote": "Nothing ends by itself. Tap this when it has passed.",
+    "review": "Review",
+    "reviewNote": "Check what you recorded. You can correct anything now or later.",
+    "worst": "Worst pain",
+    "medicationTaken": "Medication",
+    "moreDetails": "Add more details",
+    "moreDetailsNote": "Triggers, what helped, impact on your day, aura and notes",
+    "backHome": "Done",
+    "retry": "Try saving again",
+    "notMigraine": "Not a migraine?",
+    "changeType": "Change the type"
   },
   "head": {
     "front": "Front",
@@ -646,7 +754,6 @@
     "nextMonth": "Next month",
     "spreadNote": "An episode over several days shows its worst pain on each of them.",
     "openNote": "An episode with no end date is marked on its start day only.",
-    "thisMonth": "Back to this month",
     "selectDay": "Select a day to see what was recorded.",
     "add": "Add<hidden> episode on this day</hidden>",
     "nothing": "Nothing recorded",
@@ -676,9 +783,9 @@
     "manageList": "Manage your list",
     "key": {
       "otherHeadache": "Other headache",
-      "mild": "Mild pain",
-      "moderate": "Moderate",
-      "severe": "Severe"
+      "both": "Both on one day",
+      "pain": "Worst pain",
+      "count": "Episodes that day"
     },
     "day": {
       "migraine": "migraine",
@@ -688,7 +795,65 @@
       "highest": "highest severity {value}",
       "noEpisodes": "no episodes",
       "nothing": "nothing recorded",
-      "checkedIn": "checked in"
+      "checkedIn": "checked in",
+      "recorded": "{duration} recorded",
+      "split": "{migraine} migraine, {other} other"
+    },
+    "summary": {
+      "title": "Summary",
+      "range": "Dates of the summary",
+      "more": "More figures",
+      "fewer": "Fewer figures",
+      "note": "Worked out from what you recorded. Two episodes on one day are one migraine day. A day with nothing recorded is not counted as a day without migraine.",
+      "first": "Your first record is from {date}, so the days before it are not known.",
+      "empty": "Nothing recorded in these dates.",
+      "insights": "Insights for these dates",
+      "report": "Report for your doctor"
+    },
+    "dates": {
+      "label": "Dates",
+      "all": "All dates",
+      "30days": "30 days",
+      "90days": "90 days",
+      "6months": "6 months",
+      "last30days": "Last 30 days",
+      "last90days": "Last 90 days",
+      "last6months": "Last 6 months",
+      "own": "Choose dates"
+    },
+    "monthNothing": "Nothing recorded this month",
+    "noMark": "No mark means nothing was recorded, not that there was no migraine.",
+    "statusLabel": "Status",
+    "status": {
+      "ongoing": "Ongoing",
+      "ended": "Ended"
+    },
+    "medicationUsed": "Medication used",
+    "symptom": "Symptom",
+    "removeFilter": "Remove filter: {words}",
+    "sort": {
+      "label": "Sort by",
+      "newest": "Most recent",
+      "oldest": "Oldest",
+      "longest": "Longest",
+      "severest": "Highest severity",
+      "longestNote": "Episodes without start and end times come last.",
+      "severestNote": "Episodes without a severity come last."
+    },
+    "noTime": "Time not recorded",
+    "doses": "Doses",
+    "usage": "What you took",
+    "noDoseMatch": "No doses match these choices.",
+    "dayOf": {
+      "types": "Type",
+      "worst": "Worst recorded pain",
+      "worstValue": "{value} of 10, {word}",
+      "medication": "Medication",
+      "symptoms": "Symptoms",
+      "carried": "{count, plural, one {# of them started} other {# of them started}} on an earlier day.",
+      "open": "Open an episode for its timeline and to change it.",
+      "migraines": "{count, plural, one {# migraine} other {# migraines}}",
+      "others": "{count, plural, one {# other headache} other {# other headaches}}"
     }
   },
   "medication": {
@@ -717,7 +882,7 @@
     "deleteDoseNote": "The episode it is linked to will be kept.",
     "doseUpdated": "Dose updated.",
     "doseDeleted": "Dose deleted.",
-    "doseLogged": "{name}, {when}.",
+    "doseLogged": "{name} logged, {when}.",
     "editDose": "Edit dose",
     "sameName": "This name is already in your list. You can still save it.",
     "sameNameArchived": "This name is already in your archived medications. You can still save it.",
@@ -741,7 +906,9 @@
     "pastDosesNote": "Doses you already logged keep the name, category and dose they were logged with.",
     "archiveNote": "It will not be offered when you log a dose. Past doses are kept, and you can restore it.",
     "since": "Since {date}",
-    "stopped": "Stopped {date}"
+    "stopped": "Stopped {date}",
+    "during": "During: {episode}",
+    "notesValue": "Notes: {text}"
   },
   "checkIn": {
     "title": "Daily check-in",
@@ -828,7 +995,6 @@
   },
   "insights": {
     "range": "Range",
-    "rangeSoFar": "{range}, this month so far",
     "chooseDates": "Choose dates",
     "firstDay": "First day",
     "lastDay": "Last day",
@@ -841,15 +1007,30 @@
     "firstRecord": "Your first record is from {date}. Months before that have no data, which does not mean there were no headaches.",
     "pain": {
       "title": "Pain level",
-      "basis": "The worst pain of each episode, from 0 to 10.",
+      "basis": "Each episode counts once, by its worst pain from 0 to 10. Pain noted in updates is not counted again.",
       "empty": "No severity recorded in this range.",
-      "missing": "{count, plural, one {# episode} other {# episodes}} without a severity left out."
+      "missing": "{count, plural, one {# episode} other {# episodes}} without a severity left out.",
+      "chart": "Bar chart of the number of episodes at each severity from 0 to 10. The same figures can be shown as a table.",
+      "byType": "Average by type",
+      "fewByType": "needs 3 episodes, {count} so far",
+      "average": "Average",
+      "highest": "Highest",
+      "recordedIn": "Recorded in",
+      "monthsNote": "The average for a month needs 3 episodes with a severity."
     },
     "duration": {
       "title": "Duration",
-      "basis": "How long each episode lasted, in hours.",
+      "basis": "How long each episode lasted, from its start to its end.",
       "empty": "No episode in this range has both a start and an end time.",
-      "missing": "{count, plural, one {# episode} other {# episodes}} without start and end times left out."
+      "missing": "{count, plural, one {# episode} other {# episodes}} without start and end times left out.",
+      "chart": "Bar chart of the number of episodes by length. The same figures can be shown as a table.",
+      "bands": {
+        "under1": "Under 1 hour",
+        "from1": "1 to under 4 hours",
+        "from4": "4 to under 12 hours",
+        "from12": "12 to under 24 hours",
+        "from24": "24 hours or more"
+      }
     },
     "trendLabel": "{title}: a dot for each episode. The same figures can be shown as a table.",
     "hideTable": "Hide the table",
@@ -862,7 +1043,7 @@
     "symptomsNote": "From the {count, plural, one {# episode} other {# episodes}} with symptoms recorded, out of {total}",
     "triggersNote": "How often each was recorded alongside an episode. This shows what you noticed beforehand, not what caused an attack.",
     "withAny": "From the {count, plural, one {# episode} other {# episodes}} with any recorded",
-    "noMedication": "No medication recorded in this range.",
+    "noMedication": "No medication is recorded in these dates. When you log some, its days, doses and your own “Did it help?” answers appear here.",
     "helpedCounts": "Did it help? {counts}",
     "answerCount": "{answer} {count}",
     "noAnswer": "no answer {count}",
@@ -873,24 +1054,153 @@
     "headacheDays": "Headache days (including migraine)",
     "otherHeadacheDays": "Other headache days",
     "episodes": "Episodes",
-    "chartLabel": "Bar chart of migraine days and other headache days by month. The table below has the same figures.",
     "coverage": {
       "soFar": "so far",
       "partial": "part of the month",
-      "none": "no data"
+      "none": "no data",
+      "empty": "nothing recorded",
+      "since": "from {date}"
     },
     "noData": "No data",
     "monthTable": "Episodes and headache days by month",
     "month": "Month",
     "comparison": {
-      "title": "This month and last month",
-      "note": "The same days of each month, whatever range is chosen above.",
-      "nothing": "Nothing was recorded by this day last month, so there is nothing to compare with.",
-      "partial": "Your first record is from {date}, so last month is not complete."
+      "title": "Compared with the period before",
+      "partial": "Your first record is from {date}, so the earlier period is not complete. The figures are shown without a difference.",
+      "months": "The same days of the months before, so an unfinished month is not set against a whole one.",
+      "own": "The same number of days, just before these dates.",
+      "lengths": "{now} days compared with {then}, because months differ in length.",
+      "none": "Not enough previous data to compare. Nothing is recorded for {range}.",
+      "meaning": "A change can also mean that you recorded more, or less, than before.",
+      "figure": "Figure",
+      "now": "Now",
+      "before": "Before",
+      "change": "Change",
+      "tooFew": "Not enough recorded"
     },
     "thisMonth": "This month so far",
     "nothingThisMonth": "Nothing recorded this month.",
-    "lastMonths": "Migraine days, last {count} months"
+    "lastMonths": "Migraine days, last {count} months",
+    "period": {
+      "one": "This month so far",
+      "months": "Last {count} months, with this month so far",
+      "own": "Dates you chose"
+    },
+    "overview": {
+      "title": "At a glance",
+      "migraineNote": "Days with at least one migraine.",
+      "headacheNote": "{migraine} with migraine and {other} with another headache. Each day counts once.",
+      "episodesNote": "Every episode you recorded. One day can have several.",
+      "compared": "Arrows compare with {range}.",
+      "noMedication": "None recorded"
+    },
+    "change": {
+      "count": {
+        "more": "{value} more",
+        "less": "{value} fewer"
+      },
+      "score": {
+        "more": "{value} higher",
+        "less": "{value} lower"
+      },
+      "time": {
+        "more": "{value} longer",
+        "less": "{value} shorter"
+      },
+      "same": "No change",
+      "percent": "{change} ({percent}%)"
+    },
+    "patterns": {
+      "title": "Your patterns",
+      "from": "From what you recorded, {range}.",
+      "moreDays": "You recorded more migraine days in {month} ({days}) than in {before} ({daysBefore}).",
+      "fewerDays": "You recorded fewer migraine days in {month} ({days}) than in {before} ({daysBefore}).",
+      "severity": {
+        "mild": "Most episodes with a severity were mild, 1 to 3: {count} of {total}.",
+        "moderate": "Most episodes with a severity were moderate, 4 to 6: {count} of {total}.",
+        "severe": "Most episodes with a severity were severe, 7 to 10: {count} of {total}."
+      },
+      "duration": "Half of the {total} episodes with known times lasted {duration} or less.",
+      "symptom": "The symptom you recorded most: {name}, in {count} of {total} episodes with symptoms.",
+      "location": "The place you recorded most: {name}, in {count} of {total} episodes with a place.",
+      "none": "There is not enough here yet to describe a pattern. That is fine. Everything you did record is counted below.",
+      "note": "This describes your records. It is not medical advice, and it does not show what causes an episode."
+    },
+    "recorded": {
+      "title": "How much is recorded",
+      "note": "Each figure uses only the episodes that have that answer. A blank is never counted as zero, or as a no.",
+      "severity": "Severity",
+      "duration": "Start and end times",
+      "locations": "Pain location",
+      "symptoms": "Symptoms",
+      "medication": "Medication"
+    },
+    "leftOut": {
+      "lead": "{count, plural, one {# episode is} other {# episodes are}} left out: {reasons}.",
+      "ongoing": "{count} still ongoing",
+      "endUnknown": "{count} with no known end",
+      "dateOnly": "{count} with a date but no time",
+      "ongoingRule": "An ongoing episode has no length until it ends."
+    },
+    "nothingRecorded": "Nothing recorded",
+    "months": {
+      "hint": "Tap a month to see its episodes.",
+      "blank": "“No data” and “nothing recorded” do not mean there were no headaches.",
+      "zero": "No episode was recorded, but something else was, such as a check-in or a dose.",
+      "chart": "Days by month",
+      "compared": "Compared with {month}",
+      "notOver": "This month is not over, so it is not compared with the one before.",
+      "notWhole": "Only two whole months with records are compared.",
+      "touching": "Includes any episode that began before the month and ran into it.",
+      "showAll": "Show all {count}"
+    },
+    "views": {
+      "label": "Ways to look at it",
+      "spread": "How often",
+      "episodes": "Over time",
+      "months": "By month"
+    },
+    "where": {
+      "hint": "Tap a place on the map or in the list to see more.",
+      "whole": "“Whole head” is in the list only. It is not drawn on the map.",
+      "unmarked": "An unmarked place was not recorded. It may still have hurt.",
+      "empty": "No pain location recorded in this range.",
+      "side": "Side of the head",
+      "sides": {
+        "left": "Left only",
+        "right": "Right only",
+        "both": "Both sides",
+        "middle": "Neither side marked"
+      },
+      "split": "{migraine} migraine, {other} other or not sure"
+    },
+    "symptoms": {
+      "few": "Symptoms are recorded for {count, plural, one {only # episode} other {only # episodes}}, which is too few to say how common each one is.",
+      "byType": "By headache type",
+      "symptom": "Symptom",
+      "monthsNote": "Out of the episodes with symptoms in each month.",
+      "missing": "Symptoms that were not recorded may still have been there."
+    },
+    "percent": "{value}%",
+    "moreDetail": "More detail",
+    "lessDetail": "Less detail",
+    "medicines": {
+      "dayNote": "Several doses on one day count as one day.",
+      "linked": "Episodes with medication",
+      "linkedNote": "Episodes these doses were logged for.",
+      "category": "{category}: {use}",
+      "amounts": "Dose as logged: {amounts}",
+      "episodes": "Logged for {count, plural, one {# episode} other {# episodes}}",
+      "days": "Days",
+      "taken": "Taken",
+      "each": "Each dose",
+      "latest": "The latest {count} of {total}. The rest are in History.",
+      "monthsNote": "Months with no dose logged are left out. That does not mean none was taken."
+    },
+    "doctor": {
+      "title": "For your doctor",
+      "note": "These figures and each episode for the same dates, to print, save as a PDF, or open in a spreadsheet. You see it all before you save anything."
+    }
   },
   "facts": {
     "fromCheckIns": "{count} of them only from a daily check-in, with no episode logged",
@@ -919,7 +1229,13 @@
     "clearDays": "Days reported without headache",
     "clearDaysBasis": "from check-ins, on days with no episode logged",
     "noMigraineDays": "Days reported without migraine",
-    "noMigraineDaysBasis": "from check-ins that said no, on days with no migraine or unsure episode logged"
+    "noMigraineDaysBasis": "from check-ins that said no, on days with no migraine or unsure episode logged",
+    "recordedTime": "Recorded time",
+    "noTimes": "No episode here has both a start and an end time",
+    "medianDuration": "Median duration",
+    "medianBasis": "half lasted this long or less",
+    "longestDuration": "Longest duration",
+    "longestBasis": "started {date}"
   },
   "reports": {
     "title": "Report",
@@ -946,8 +1262,6 @@
     "discuss": "Discuss this with your doctor.",
     "summary": "Summary",
     "summaryFigures": "Summary figures",
-    "compared": "Compared with the period before",
-    "nothingBefore": "There are no records from before {date}, so there is nothing to compare with.",
     "byMonth": "By month",
     "firstRecord": "The first record is from {date}. There is no data for earlier months.",
     "locationNote": "From the {count, plural, one {# episode} other {# episodes}} with a location recorded, out of {total}. Darker areas were recorded more often.",
@@ -963,7 +1277,6 @@
     "severityOf": "{value} of 10 ({word})",
     "noPain": "no pain",
     "endAfter": "{end}, after {duration}",
-    "averageOf": "{value} of 10",
     "locationLine": "Location: {value}",
     "painWas": "Pain was: {value}",
     "auraLine": "Aura: {value}",
@@ -980,8 +1293,19 @@
     "doseSideEffects": "{dose}, side effects: {text}",
     "helpedNotRecorded": "not recorded",
     "reliefHelped": "{name} (helped: {answer})",
-    "comparisonCaption": "This period and the one before it",
-    "figure": "Figure"
+    "include": "What to include",
+    "includeEpisodes": "Include each episode",
+    "includeNote": "The spreadsheet files always have one line for each episode or dose.",
+    "notDiagnosis": "This is a personal record, not a diagnosis.",
+    "completeness": "How complete this record is",
+    "completenessNote": "Episodes with each answer. Figures below use only those, so a blank is never counted as zero or as a no.",
+    "severityTitle": "Severity",
+    "durationTitle": "Duration",
+    "painNoted": "Pain noted along the way: {value}",
+    "painAt": "{pain} at {time}",
+    "noteAt": "Note at {time}: {text}",
+    "episodesLeftOut": "Individual episodes and doses are left out of this report.",
+    "doseWhen": "{when}: {dose}"
   },
   "csv": {
     "startPrecision": "Start precision",
@@ -994,6 +1318,168 @@
     "precision": "Precision",
     "forEpisode": "For episode started",
     "outOfFive": "{name} (1-5)",
-    "wellbeing": "Wellbeing"
+    "wellbeing": "Wellbeing",
+    "painUpdates": "Pain noted (time and 0-10)",
+    "updateNotes": "Notes in updates"
+  },
+  "weather": {
+    "show": "Show local weather",
+    "finding": "Finding the weather",
+    "unavailable": "Weather unavailable",
+    "locationOff": "Location is off",
+    "choosePlace": "Choose a place",
+    "degrees": "{value}°",
+    "asOf": "at {time}",
+    "button": "Weather: {temperature} {condition}, {place}",
+    "buttonNoPlace": "Weather: {temperature} {condition}",
+    "changePlace": "Change place",
+    "conditions": {
+      "clear": "Clear",
+      "partlyCloudy": "Partly cloudy",
+      "cloudy": "Cloudy",
+      "fog": "Fog",
+      "drizzle": "Drizzle",
+      "rain": "Rain",
+      "snow": "Snow",
+      "thunder": "Thunderstorm"
+    },
+    "sheet": {
+      "title": "Weather location",
+      "description": "Used only to show the weather. It stays on this device and is never saved with your records.",
+      "showing": "Showing the weather for {place}.",
+      "useMyLocation": "Use my location",
+      "locating": "Finding your location",
+      "denied": "Thanal is not allowed to use your location. Allow it in your browser's site settings, or search for a town.",
+      "unavailable": "Your location could not be found. Search for a town instead.",
+      "search": "Town or city",
+      "searching": "Searching",
+      "noResults": "No places found. Check the spelling, or try a larger town nearby.",
+      "searchFailed": "Searching needs a connection. Try again.",
+      "stop": "Stop showing weather"
+    }
+  },
+  "profile": {
+    "menu": "Your profile",
+    "title": "Profile",
+    "name": "Your name",
+    "nameHint": "Shown in your greeting on Home. It is kept with your sign-in account, not your records.",
+    "noName": "No name yet",
+    "saved": "Saved.",
+    "saveFailed": "Could not save. This needs a connection.",
+    "profileAndAccount": "Profile and account",
+    "settings": "Settings",
+    "photoNote": "Your photo comes from your Google account."
+  },
+  "settings": {
+    "label": "Settings sections",
+    "on": "On",
+    "off": "Off",
+    "kept": {
+      "device": "Kept on this device",
+      "account": "Follows your account"
+    },
+    "sections": {
+      "profile": {
+        "title": "Profile",
+        "note": "How Thanal greets you, and the account behind it."
+      },
+      "preferences": {
+        "title": "Language and region",
+        "note": "The words, times and places you see."
+      },
+      "appearance": {
+        "title": "Appearance and comfort",
+        "note": "Make the screen easier on your eyes."
+      },
+      "diary": {
+        "title": "Your diary",
+        "note": "The lists you choose from, and the daily check-in."
+      },
+      "privacy": {
+        "title": "Privacy and data",
+        "note": "What is kept, where, and how to take it with you."
+      },
+      "account": {
+        "title": "Account and security",
+        "note": "How you sign in, and signing out."
+      },
+      "help": {
+        "title": "Help and about",
+        "note": "Short answers, and what Thanal is."
+      }
+    },
+    "profile": {
+      "edit": "Edit name",
+      "saving": "Saving…",
+      "about": "About this account",
+      "since": "Account created",
+      "picture": "Picture",
+      "initials": "Your initials are shown. A photo appears only if you sign in with Google."
+    },
+    "preferences": {
+      "reading": "Reading",
+      "automatic": "Set automatically",
+      "dates": "Dates",
+      "datesNote": "Written the way your language writes them.",
+      "zone": "Time zone",
+      "zoneNote": "From this device. Past episodes keep the time zone they were recorded in.",
+      "weather": "Weather",
+      "weatherTitle": "Local weather",
+      "weatherNote": "Shown beside your greeting, only if you turn it on. Your location is asked for once, when you tap."
+    },
+    "appearance": {
+      "themeNote": "Applies at once, here and on your other devices. The sun or moon at the top of each page switches it too.",
+      "comfort": "Comfort",
+      "textSize": "Text size",
+      "textSizeNote": "Changes the whole app, on top of your browser’s own text size.",
+      "sizes": {
+        "standard": "Standard",
+        "large": "Large",
+        "larger": "Larger"
+      },
+      "motion": "Reduce movement",
+      "motionNote": "Stops panels sliding and pictures moving.",
+      "motionByDevice": "This device already asks for less movement, so nothing moves."
+    },
+    "diary": {
+      "lists": "What you can log",
+      "daily": "Each day",
+      "inList": "{count, plural, =0 {None yet} other {# in your list}}",
+      "symptom": "What an attack feels like",
+      "trigger": "What you notice beforehand",
+      "relief": "What you try besides medication",
+      "medication": "What you take, and the usual dose",
+      "checkIn": "A few optional questions about your day",
+      "noNotifications": "Thanal sends no notifications or reminders. When the check-in is on, it waits quietly until you open the app."
+    },
+    "privacy": {
+      "kept": "What is kept, and where",
+      "records": "Your records",
+      "signIn": "Your sign-in details",
+      "signInText": "Your email address, your name if you add one, sign-in times and IP address. If you use Google, also your Google photo.",
+      "device": "On this device",
+      "weather": "Local weather",
+      "weatherText": "Only if you turn it on. A position rounded to about 1 km, or the town you choose, is sent to look up the weather. It is not saved with your records.",
+      "copy": "Take your records with you",
+      "reports": "To print or save as a PDF, or as files for a spreadsheet",
+      "consent": "Your consent",
+      "agreed": "You agreed to Thanal storing your health information",
+      "withdraw": "To withdraw it, delete your account below.",
+      "deleteTitle": "Delete everything"
+    },
+    "account": {
+      "signIn": "Signing in",
+      "confirmed": "Confirmed",
+      "connected": "Connected",
+      "googleNote": "You can sign in with this Google account.",
+      "noPassword": "You sign in with Google, so Thanal has no password for you.",
+      "passwordNote": "We email you a link to choose a new one. After that, sign in again on every device.",
+      "passwordSent": "Sent. It may take a few minutes to arrive.",
+      "changePassword": "Email me a link",
+      "device": "This device"
+    },
+    "help": {
+      "about": "About Thanal"
+    }
   }
 }

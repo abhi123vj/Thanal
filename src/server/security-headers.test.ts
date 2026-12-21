@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { contentSecurityPolicy } from "./security-headers";
+import { contentSecurityPolicy, STATIC_HEADERS } from "./security-headers";
 
 const real = { authDomain: "thanal.example", isDev: false };
 const directive = (csp: string, name: string) =>
@@ -25,4 +25,11 @@ it("adds the emulators only when they are configured", () => {
   expect(directive(csp, "frame-src")).toContain("http://localhost:59099");
   expect(csp).not.toContain("upgrade-insecure-requests");
   expect(contentSecurityPolicy("abc", real)).not.toContain("localhost");
+});
+
+it("lets only this site ask for the location, and talks to no weather provider", () => {
+  expect(STATIC_HEADERS["Permissions-Policy"]).toContain("geolocation=(self)");
+  const csp = contentSecurityPolicy("abc", real);
+  expect(directive(csp, "connect-src")).not.toMatch(/open-meteo|openstreetmap/);
+  expect(directive(csp, "img-src")).toBe("img-src 'self' data: blob: https://lh3.googleusercontent.com");
 });

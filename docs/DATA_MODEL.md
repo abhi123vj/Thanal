@@ -90,6 +90,7 @@ Ending an episode with no known time or date sets `status` to `ended` and leaves
 | `pain_location_ids`, `pain_quality_ids`, `trigger_ids` | text[] | v1.1 | |
 | `aura` | jsonb | v1.1 | `{ present: "yes" / "no" / "unsure", typeIds: string[] }` |
 | `relief_methods` | jsonb | v1.1 | Array of `{ id, helped: "no" / "some" / "yes" / null }` |
+| `updates` | jsonb | v1.5 | At most 100 timed observations, `{ id, at, pain, symptomIds, painLocationIds, note }` (D-60). `pain` 0–10 or null; `note` at most 500 characters |
 
 **Relationships:** doses refer to an episode. Option IDs refer to code constants or `custom_options`.
 
@@ -121,6 +122,7 @@ This episode ran from 22:00 to about 02:30 local time, so it counts for both 20 
 - `start_date` is not after today in `time_zone`.
 - For exact and approximate times, the local date matches the instant in `time_zone`.
 - Every symptom ID is built in or belongs to this user. At most 50.
+- An update never changes an earlier one. `painPeak` rises with a higher update and never falls by itself (D-60). The rules check only that `updates` is a list of at most 100; the app checks each entry.
 - The UI asks for confirmation above 72 hours. There is no maximum length, because some headaches last for months.
 
 ## medications

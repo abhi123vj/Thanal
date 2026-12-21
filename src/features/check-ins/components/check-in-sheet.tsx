@@ -3,10 +3,7 @@
 import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { useRecords } from "@/features/records/components/records-provider";
-import { useSavedText } from "@/features/records/components/sync-status";
 import type { LocalDate } from "@/lib/dates";
-import { checkInOn } from "../domain/check-in";
 import { CheckInForm } from "./check-in-form";
 
 /** A sheet, not a page, so it opens without a connection (D-14). */
@@ -23,9 +20,6 @@ export function CheckInSheet({
 }) {
   const text = useText();
   const { t } = text;
-  const { checkIns } = useRecords();
-  // Nothing to report until something is answered.
-  const savedText = useSavedText(checkInOn(checkIns, date) ? date : null);
   return (
     <Sheet
       open={open}
@@ -37,10 +31,7 @@ export function CheckInSheet({
       }
       description={t("checkIn.optional")}
       footer={
-        <div className="flex items-center justify-between gap-3">
-          <p role="status" className="text-sm text-text-muted">
-            {savedText}
-          </p>
+        <div className="flex justify-end">
           <Button size="lg" onClick={() => onOpenChange(false)}>
             {t("common.done")}
           </Button>

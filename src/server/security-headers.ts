@@ -11,7 +11,9 @@ type Sources = {
  * SEC-7. Firebase is the only other party the page talks to: records go to
  * Firestore, sign-in to Firebase Authentication through a window or frame on
  * the auth domain. Scripts need this request's nonce; 'strict-dynamic' lets
- * them load the Google sign-in script they need.
+ * them load the Google sign-in script they need. The one image from elsewhere
+ * is a Google account's photo (D-62). Weather is asked of this server, which
+ * asks the provider, so the page connects to no one new.
  */
 export function contentSecurityPolicy(nonce: string, s: Sources): string {
   const emulators = [
@@ -23,7 +25,7 @@ export function contentSecurityPolicy(nonce: string, s: Sources): string {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${s.isDev ? " 'unsafe-eval'" : ""}`,
     // Components set positions in style attributes. Styles cannot run code.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https://lh3.googleusercontent.com",
     "font-src 'self'",
     [
       "connect-src 'self'",
@@ -53,6 +55,7 @@ export const STATIC_HEADERS: Record<string, string> = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   // Google sign-in opens a window that must be able to report back.
   "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  // The location is asked only for Home's weather, and only after a tap (D-62).
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(self), payment=(), usb=()",
   "X-Frame-Options": "DENY",
 };

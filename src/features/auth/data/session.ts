@@ -11,6 +11,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
+  updateProfile,
   type User,
 } from "firebase/auth";
 import {
@@ -22,13 +23,21 @@ import { errorCode } from "../domain/sign-in-error";
 
 export type { FirebaseSettings };
 
-/** Google's name and photo are deliberately left out: Thanal has no use for them. */
+/**
+ * The name and photo are the sign-in account's own (D-62): Google's, or a name
+ * the person typed in Settings. They are shown on Home and in Settings, and
+ * never copied into the records.
+ */
 export type SessionUser = {
   id: string;
   email: string | null;
   emailVerified: boolean;
   hasPassword: boolean;
   hasGoogle: boolean;
+  displayName: string | null;
+  photoUrl: string | null;
+  /** When the sign-in account was made, as Firebase writes it. */
+  createdAt: string | null;
 };
 
 const toSessionUser = (user: User): SessionUser => {
@@ -39,8 +48,26 @@ const toSessionUser = (user: User): SessionUser => {
     emailVerified: user.emailVerified,
     hasPassword: has(EmailAuthProvider.PROVIDER_ID),
     hasGoogle: has(GoogleAuthProvider.PROVIDER_ID),
+    displayName: user.displayName?.trim() || null,
+    // Only Google's photos, which the Content Security Policy allows.
+    photoUrl: user.photoURL?.startsWith("https://lh3.googleusercontent.com/") ? user.photoURL : null,
+    createdAt: user.metadata.creationTime ?? null,
   };
 };
+
+/** Firebase does not report a changed name, so watchSession is told here. */
+let reportChange: (() => void) | null = null;
+
+export const NAME_MAX_LENGTH = 60;
+
+/** Needs a connection. An empty name removes it. */
+export async function setDisplayName(name: string) {
+  const user = getFirebaseAuth().currentUser;
+  if (!user) throw new Error("Signed out");
+  const trimmed = name.trim().slice(0, NAME_MAX_LENGTH);
+  await updateProfile(user, { displayName: trimmed || null });
+  reportChange?.();
+}
 
 // --- Leaving ---
 // While one of these is under way, the page shows it instead of its content.
@@ -90,12 +117,16 @@ async function clearCopy() {
   // Other features keep small notes about records here (thanal:still-going:...).
   // The theme copy (thanal-theme) stays: it says nothing about health, and keeps
   // the sign-in page from flashing.
-  try {
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith("thanal:")) localStorage.removeItem(key);
+  // The workspace keeps "started here" notes in this tab (thanal:started:...).
+  for (const storage of ["localStorage", "sessionStorage"] as const) {
+    try {
+      const store = window[storage];
+      for (const key of Object.keys(store)) {
+        if (key.startsWith("thanal:")) store.removeItem(key);
+      }
+    } catch {
+      // Storage is blocked, so nothing was kept there.
     }
-  } catch {
-    // Storage is blocked, so nothing was kept there.
   }
 }
 
@@ -122,7 +153,12 @@ export function watchSession(
 ): () => void {
   configureFirebase(settings);
   let hadUser = false;
-  return onAuthStateChanged(getFirebaseAuth(), async (user) => {
+  const report = () => {
+    const user = getFirebaseAuth().currentUser;
+    if (user) onChange(toSessionUser(user));
+  };
+  reportChange = report;
+  const stop = onAuthStateChanged(getFirebaseAuth(), async (user) => {
     if (user) {
       hadUser = true;
       copyMark("set");
@@ -145,6 +181,10 @@ export function watchSession(
     }
     onChange(null);
   });
+  return () => {
+    if (reportChange === report) reportChange = null;
+    stop();
+  };
 }
 
 // --- Signing in ---
@@ -188,6 +228,16 @@ export async function sendPasswordReset(email: string) {
   } catch (error) {
     if (errorCode(error) === "auth/network-request-failed") throw error;
   }
+}
+
+/**
+ * For someone signed in, from Settings. The address is their own, so unlike
+ * sendPasswordReset this can say that it failed.
+ */
+export async function sendPasswordLink() {
+  const email = getFirebaseAuth().currentUser?.email;
+  if (!email) throw new Error("Signed out");
+  await sendPasswordResetEmail(getFirebaseAuth(), email);
 }
 
 /** Proves it is the owner. Without a password, opens Google: call from a click. */

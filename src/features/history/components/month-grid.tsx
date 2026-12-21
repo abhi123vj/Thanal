@@ -4,15 +4,27 @@ import { cn } from "cn";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useText } from "@/components/text-provider";
+import { TODAY_CLASS } from "@/components/ui/picker-dialog";
 import { useRecords } from "@/features/records/components/records-provider";
-import { addDays, type LocalDate, type LocalMonth, monthOf, startOfMonth } from "@/lib/dates";
-import { buildMonth, type CalendarDay, lastCalendarDay, moveDay, severityLevel } from "../domain/calendar";
+import { addDays, type LocalDate, type LocalMonth, monthOf, moveDay, startOfMonth } from "@/lib/dates";
+import { buildMonth, type CalendarDay, lastCalendarDay, severityLevel } from "../domain/calendar";
 
 /** Any Monday will do. */
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => addDays("2024-01-01", i));
 
-/** Drawn as a shape, so it also differs in greyscale and forced colours. */
-export function Mark({ type }: { type: NonNullable<CalendarDay["mark"]> }) {
+/**
+ * Drawn as a shape, so it also differs in greyscale and forced colours: filled
+ * for migraine, a ring for other headache, and half of each for both.
+ */
+export function Mark({ type }: { type: NonNullable<CalendarDay["kind"]> }) {
+  if (type === "both") {
+    return (
+      <svg aria-hidden viewBox="0 0 12 12" data-mark="both" className="size-3 shrink-0">
+        <path d="M6 0a6 6 0 0 0 0 12z" className="fill-migraine" />
+        <path d="M6 1.25a4.75 4.75 0 0 1 0 9.5" fill="none" strokeWidth="2.5" className="stroke-headache" />
+      </svg>
+    );
+  }
   const migraine = type === "migraine";
   return (
     <svg
@@ -24,10 +36,10 @@ export function Mark({ type }: { type: NonNullable<CalendarDay["mark"]> }) {
       <circle
         cx="6"
         cy="6"
-        r={migraine ? 6 : 4.75}
+        r={migraine ? 5.25 : 4.75}
         fill={migraine ? "currentColor" : "none"}
-        stroke={migraine ? "none" : "currentColor"}
-        strokeWidth="2.5"
+        stroke={migraine ? "var(--surface)" : "currentColor"}
+        strokeWidth={migraine ? 1.5 : 2.5}
       />
     </svg>
   );
@@ -36,11 +48,35 @@ export function Mark({ type }: { type: NonNullable<CalendarDay["mark"]> }) {
 /** One to three bars. Their number says it, so no colour is needed. */
 export function Bars({ level }: { level: number }) {
   return (
-    <span aria-hidden data-level={level} className="flex h-1 gap-0.5">
+    <span aria-hidden data-level={level} className="flex h-1.5 gap-0.5">
       {Array.from({ length: level }, (_, i) => (
-        <span key={i} className="h-1 w-1.5 rounded-full bg-text" />
+        <span key={i} className="h-1.5 w-2 rounded-full bg-text/80" />
       ))}
     </span>
+  );
+}
+
+/**
+ * A deeper tint for stronger pain, in the hue of the day's mark. Each day's
+ * spoken label and the day's summary give the number. Index: severityLevel().
+ */
+const TINTS = {
+  migraine: ["", "bg-migraine/16", "bg-migraine/28", "bg-migraine/42"],
+  headache: ["", "bg-headache/16", "bg-headache/28", "bg-headache/42"],
+} as const;
+
+/**
+ * How many episodes, when more than one: "2" to "9", then "9+", so a busy day
+ * never overflows. Drawn by CSS: the spoken label says "2 episodes", and a
+ * voice command is the date that starts it.
+ */
+function Count({ count }: { count: number }) {
+  return (
+    <span
+      aria-hidden
+      data-count={count > 9 ? "9+" : String(count)}
+      className="rounded-full bg-surface px-1 text-sm leading-4 font-semibold tabular-nums before:content-[attr(data-count)]"
+    />
   );
 }
 
@@ -86,6 +122,8 @@ export function MonthGrid({
   }
 
   return (
+    // Each day shows how long it lasted only where the calendar is wide enough.
+    <div className="@container">
     <table ref={grid} role="grid" aria-labelledby={labelledBy} className="w-full table-fixed">
       <thead>
         <tr>
@@ -117,24 +155,28 @@ export function MonthGrid({
                       onSelect(day.date);
                     }}
                     className={cn(
-                      "flex h-13 w-full flex-col items-center justify-center rounded-xl border-2 border-transparent outline-none enabled:hover:bg-primary-soft",
-                      "focus-visible:ring-[3px] focus-visible:ring-ring disabled:text-text-muted disabled:opacity-60",
-                      day.date === selected && "border-primary-strong bg-primary",
+                      "relative flex h-13 w-full flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent bg-clip-padding outline-none transition-colors duration-150 @min-[34rem]:h-16",
+                      "focus-visible:ring-[3px] focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-45",
+                      // Selected keeps its tint, so the outline is the only change.
+                      day.mark && TINTS[day.mark][severityLevel(day.severity ?? 0)],
+                      day.date === selected
+                        ? "border-primary-strong font-semibold shadow-soft"
+                        : "enabled:hover:border-control/60",
+                      day.date === selected && !day.mark && "bg-primary-soft",
                     )}
                   >
                     <span
                       className={cn(
                         "leading-6",
-                        day.date === today && "font-bold underline underline-offset-4",
+                        day.date === today && cn(TODAY_CLASS, "size-6"),
                       )}
                     >
                       {Number(day.date.slice(8))}
                     </span>
-                    <span className="flex h-4 items-center gap-0.5 text-sm leading-4">
-                      {day.mark && <Mark type={day.mark} />}
-                      {day.episodeCount > 1 && day.episodeCount}
+                    <span aria-hidden className="flex h-4 items-center gap-1">
+                      {day.kind && <Mark type={day.kind} />}
+                      {day.episodeCount > 1 && <Count count={day.episodeCount} />}
                     </span>
-                    <Bars level={day.severity === null ? 0 : severityLevel(day.severity)} />
                   </button>
                 )}
               </td>
@@ -143,25 +185,50 @@ export function MonthGrid({
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 
-/** What the marks mean. */
-export function CalendarKey() {
+/**
+ * What the marks mean, in two short rows. `tinted` for a calendar whose days
+ * take the pain tint; the public page's example has marks only.
+ */
+export function CalendarKey({ tinted = true }: { tinted?: boolean }) {
   const { t } = useText();
+  const row = "flex flex-wrap items-center gap-x-4 gap-y-1.5";
+  const item = "flex items-center gap-1.5";
   return (
-    <ul className="flex flex-wrap gap-x-4 px-3 pt-2 text-sm">
-      <li className="flex items-center gap-1.5">
-        <Mark type="migraine" /> {t("labels.type.migraine")}
-      </li>
-      <li className="flex items-center gap-1.5">
-        <Mark type="headache" /> {t("history.key.otherHeadache")}
-      </li>
-      {[t("history.key.mild"), t("history.key.moderate"), t("history.key.severe")].map((name, i) => (
-        <li key={name} className="flex items-center gap-1.5">
-          <Bars level={i + 1} /> {name}
-        </li>
-      ))}
-    </ul>
+    <div className="grid gap-1.5 px-3 pt-2 text-sm">
+      <p className={row}>
+        <span className={item}>
+          <Mark type="migraine" /> {t("labels.type.migraine")}
+        </span>
+        <span className={item}>
+          <Mark type="headache" /> {t("history.key.otherHeadache")}
+        </span>
+        {tinted && (
+          <>
+            <span className={item}>
+              <Mark type="both" /> {t("history.key.both")}
+            </span>
+            <span className={item}>
+              <span className="rounded-full border border-border bg-surface px-1 text-sm leading-4 font-semibold">2</span>
+              {t("history.key.count")}
+            </span>
+          </>
+        )}
+      </p>
+      {tinted && (
+        <p className={row}>
+          <span className="text-text-muted">{t("history.key.pain")}</span>
+          {(["mild", "moderate", "severe"] as const).map((band, i) => (
+            <span key={band} className={item}>
+              <span aria-hidden className={cn("size-4 rounded", TINTS.migraine[i + 1])} />
+              {t(`labels.severity.${band}`)}
+            </span>
+          ))}
+        </p>
+      )}
+    </div>
   );
 }

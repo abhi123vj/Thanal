@@ -6,16 +6,20 @@
  *   each page is kept for when there is no connection.
  * - Build files under /_next/static never change once published, so they are
  *   served from the cache, and those a kept page needs are never removed.
+ * - Home and the workspace (/track?id=…) are kept when the worker installs,
+ *   so starting an episode works offline. One page serves every episode.
  * - Pages hold no health records: those come from Firestore's own copy on the
  *   device. Nothing under /api or /__ (sign-in) is touched.
  *
  * Change VERSION whenever this file's behaviour changes: the old caches are
  * then deleted.
  */
-const VERSION = 1;
+const VERSION = 2;
 const PAGES = `thanal-pages-${VERSION}`;
 const ASSETS = `thanal-assets-${VERSION}`;
 const START = "/home";
+/** Kept with Home: Start opens the episode's workspace there (D-60). */
+const TRACK = "/track";
 /** After this, a kept page is shown rather than waiting longer for the network. */
 const NETWORK_WAIT_MS = 4000;
 const MAX_ASSETS = 400;
@@ -23,7 +27,9 @@ const ASSET = /\/_next\/static\/[^"'\\\s)<>]+/g;
 
 self.addEventListener("install", (event) => {
   // A failure here must not stop the worker: it would then never update.
-  event.waitUntil(keepPage(START).catch(() => undefined));
+  event.waitUntil(
+    Promise.all([keepPage(START), keepPage(TRACK)]).catch(() => undefined),
+  );
   self.skipWaiting();
 });
 

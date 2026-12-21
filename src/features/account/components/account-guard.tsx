@@ -11,7 +11,7 @@ import {
   setLeaving,
   watchLeaving,
 } from "@/features/auth/data/session";
-import { useOnline } from "@/features/records/components/sync-status";
+import { useOnline } from "@/features/records/components/use-sync";
 import { profileOnServer, watchProfile } from "../data/watch-profile";
 import { applyTheme } from "./theme";
 

@@ -141,6 +141,10 @@ Priority: **P0** the release cannot ship without it. **P1** expected, may slip i
 | Days reported without migraine | Check-ins that answer No to migraine, on days no migraine or "not sure" episode touches. An unanswered day never counts |
 | Severity of a day | Highest non-null value of the episodes counted for that day. An episode over several days has one value, shown on each |
 | Medication days | Distinct local dates with at least one dose |
+| Median and longest duration | Same episodes as average duration; median hidden below 3 |
+| Comparison | Same days of the months before, or the same number of days before own dates. No change when the earlier period has no records or began before the first record. Percentage only from 10 in the earlier period (D-69) |
+| Months with nothing recorded | Empty, not 0, unless a dose or check-in is recorded that month |
+| Patterns | Only from 5 or more episodes, with the thresholds in D-69 |
 
 ## Reports and export
 

@@ -12,8 +12,8 @@ test("opens from cold in airplane mode and logs an attack", async ({ page, conte
     .poll(
       () =>
         page.evaluate(async () => {
-          const pages = await caches.open("thanal-pages-1");
-          return Boolean(await pages.match("/home"));
+          const pages = await caches.open("thanal-pages-2");
+          return Boolean((await pages.match("/home")) && (await pages.match("/track")));
         }),
       { timeout: 15_000 },
     )
@@ -21,9 +21,14 @@ test("opens from cold in airplane mode and logs an attack", async ({ page, conte
 
   await context.setOffline(true);
   await page.goto("/home");
-  await expect(page.getByText("Offline. Entries are saved on this device.")).toBeVisible();
+  await expect(page.locator("[data-sync]")).toHaveText("Waiting for connection");
   await page.getByRole("button", { name: "Start migraine" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).click();
+  // The workspace opens from the kept copy, and a tap there is saved too.
+  await expect(page.getByText(/^Tracking started/)).toBeVisible();
+  await page.waitForTimeout(450);
+  await page.getByRole("button", { name: "6, moderate", exact: true }).click();
+  await expect(page.getByText(/^Noted at/)).toBeVisible();
+  await page.getByRole("link", { name: "Home" }).first().click();
   await expect(page.getByText("Ongoing").first()).toBeVisible();
 
   // A page never opened offline still leads somewhere useful.

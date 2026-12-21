@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ENDED_UNKNOWN, endedAt, type Episode, newEpisode, startedAt, startedOn } from "./episode";
 import {
-  endNow, endText, episodeToComplete, greeting, isLong, soFarText, startText, timeProblem,
+  endNow, endText, episodeToComplete, firstName, greeting, initials, isLong, soFarText, startText, timeProblem,
 } from "./home";
 import { getText } from "@/lib/i18n";
 
-const en = getText("en");
+const en = getText("en", "24");
 const problem = (...args: Parameters<typeof timeProblem>) => {
   const found = timeProblem(...args);
   return found && en.t(`problems.${found}`);
@@ -38,9 +38,22 @@ it("says how long it has lasted, only when the start time is known", () => {
 });
 
 it("greets by the time of day", () => {
-  expect(["04:59", "05:00", "11:59", "12:00", "17:59", "18:00"].map((time) => en.t(`home.greeting.${greeting(time)}`))).toEqual([
-    "Good evening", "Good morning", "Good morning", "Good afternoon", "Good afternoon", "Good evening",
+  const times = ["04:59", "05:00", "11:59", "12:00", "16:59", "17:00", "20:59", "21:00", "23:59"];
+  expect(times.map((time) => en.t(`home.greeting.${greeting(time)}`))).toEqual([
+    "Good night", "Good morning", "Good morning", "Good afternoon", "Good afternoon",
+    "Good evening", "Good evening", "Good night", "Good night",
   ]);
+});
+
+it("greets by the first name, and draws initials without one", () => {
+  expect(firstName("  Asha  Menon ")).toBe("Asha");
+  expect(firstName("")).toBeNull();
+  expect(firstName(null)).toBeNull();
+  expect(initials("Asha Rani Menon", "a@example.com")).toBe("AM");
+  expect(initials("asha", null)).toBe("A");
+  expect(initials(null, "zed@example.com")).toBe("Z");
+  expect(initials("  ", null)).toBe("");
+  expect(initials("അനു", null)).toBe("അ");
 });
 
 it("asks about an episode only after 72 hours", () => {

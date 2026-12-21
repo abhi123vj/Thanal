@@ -46,6 +46,17 @@ export async function localCopies(): Promise<string[]> {
   return all.flatMap(({ name }) => (name?.startsWith("firestore/") ? [name] : []));
 }
 
+/**
+ * False when this browser gave Firestore no storage, so that changes waiting to
+ * be sent live only as long as the page. A browser that cannot say counts as
+ * true: keeping them is what getDb() asks for.
+ */
+export async function isKeptOnDevice(): Promise<boolean> {
+  if (typeof indexedDB === "undefined") return false;
+  if (!indexedDB.databases) return true;
+  return (await localCopies().catch(() => [])).length > 0;
+}
+
 function deleteDatabase(name: string) {
   return new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase(name);

@@ -1,7 +1,19 @@
 import { test as base, expect, type Page } from "@playwright/test";
 
 /** Every spec imports `test` from here, so shared setup has one place. */
-export const test = base;
+export const test = base.extend<{ clock: "24" | null; storeClock: void }>({
+  // Tests of other things use 24-hour times; time-format.spec.ts tests the choice.
+  clock: ["24", { option: true }],
+  storeClock: [
+    async ({ clock, context, baseURL }, use) => {
+      if (clock) {
+        await context.addCookies([{ name: "thanal-time-format", value: clock, url: baseURL! }]);
+      }
+      await use();
+    },
+    { auto: true },
+  ],
+});
 
 const PROJECT = "demo-thanal";
 const AUTH = `http://localhost:${process.env.AUTH_EMULATOR_PORT ?? 59099}`;

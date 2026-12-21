@@ -11,7 +11,7 @@ import {
 import { doseFieldsSchema, type Medication, newDose } from "./medication";
 import { getText } from "@/lib/i18n";
 
-const en = getText("en");
+const en = getText("en", "24");
 
 const med = (id: string, archived = false): Medication => ({
   id,

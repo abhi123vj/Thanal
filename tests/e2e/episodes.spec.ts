@@ -59,7 +59,7 @@ test("add a past episode, edit every field and clear it again", async ({ page })
   await toggle(page, "Severity");
   await page.getByRole("button", { name: "7, severe", exact: true }).click();
   await expect(section(page, "Severity").getByRole("heading")).toContainText("7, severe");
-  await expect(page.getByRole("status").getByText("Saved")).toBeVisible();
+  await expect(page.locator("[data-sync]")).toHaveText("Synced");
 
   await toggle(page, "Symptoms");
   await page.getByRole("button", { name: "Nausea", exact: true }).click();

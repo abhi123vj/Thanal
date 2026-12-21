@@ -22,34 +22,70 @@ test("the report matches Insights and has every part", async ({ page }) => {
   await seed(user, "episodes", EPISODES);
   await seed(user, "medicationLogs", DOSES);
   await open(page, "Insights");
-  await expect(page.locator("dl > div")).toHaveCount(8);
-  const cards = await page
-    .locator("dl > div")
-    .evaluateAll((all) => all.map((c) => [...c.children].map((x) => x.textContent).join(" ")));
-  const months = await page.getByRole("table").locator("tbody tr").allTextContents();
+  await page.getByRole("region", { name: "Days by month" }).getByRole("button", { name: "Show as a table" }).click();
+  const months = await page.getByRole("table", { name: /by month/ }).locator("tbody tr").allTextContents();
 
   await page.getByRole("link", { name: "Create a report or export" }).click();
   const summary = report(page).getByRole("table", { name: "Summary figures" }).locator("tr");
-  await expect(summary).toHaveCount(8);
+  await expect(summary).toHaveCount(10);
   const rows = await summary.evaluateAll((all) =>
-    all.map((r) => [...r.children].map((x) => x.textContent!.trim()).join(" ")),
+    all.map((r) => [...r.children].map((x) => x.textContent!.trim()).join(" | ")),
   );
-  expect(rows).toEqual(cards);
+  // The same figures, and their basis, as on Insights (stats.test.ts and insights.test.ts).
+  expect(rows).toEqual([
+    "Migraine days | 7", "Headache days (including migraine) | 11",
+    "Episodes | 8 plus 1 that started before this range and adds to its days",
+    "Average severity | 4.8 out of 10, from 4 of 8 episodes",
+    "Highest severity | 8 out of 10, from 4 of 8 episodes",
+    "Average duration | 3 h 53 min from 4 of 8 episodes",
+    "Median duration | 3 h half lasted this long or less",
+    "Longest duration | 8 h started 31 October 2026",
+    "Days with medication | 3", "Doses | 5",
+  ]);
   await expect(
     report(page).getByRole("table", { name: /by month/ }).locator("tbody tr"),
   ).toHaveText(months);
 
   const text = report(page);
   for (const part of [
-    "1 October 2026 to 21 December 2026", "recorded by the person themselves",
-    "Discuss this with your doctor.", "Stayed in bed2 episodes", "Not recorded5 episodes",
+    "1 October 2026 to 21 December 2026 (82 days)", "recorded by the person themselves",
+    "This is a personal record, not a diagnosis. Discuss this with your doctor.",
+    "Stayed in bed2 episodes", "Not recorded5 episodes",
     "Nausea3 of 3", "Yes 2, A little 1, No 0, not recorded 1", "Yes 0, A little 0, No 1",
     "Severity: 0 of 10 (no pain)", "Severity: Not recorded",
+    "Not enough previous data to compare", "Severity4 of 8", "1 still ongoing, 1 with no known end",
+    // Doses linked to an episode have their time.
+    "Medication: 5 October 2026, 10:30: Sumatriptan 50 mg, helped: Yes; 5 October 2026, 13:00",
   ]) {
     await expect(text).toContainText(part);
   }
   await expectNoSidewaysScroll(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("the report follows the range chosen on Insights, and can leave out each episode", async ({ page }) => {
+  const user = await startAsNewUser(page);
+  await seed(user, "episodes", [
+    episode("u", ["2026-12-10", "10:00"], ["2026-12-10", "14:00"], {
+      painPeak: 7,
+      updates: [
+        { id: "1", at: new Date("2026-12-10T05:00:00Z"), pain: 4, symptomIds: [], painLocationIds: [], note: null },
+        { id: "2", at: new Date("2026-12-10T06:15:00Z"), pain: 7, symptomIds: [], painLocationIds: [], note: "Worse with light" },
+      ],
+    }),
+  ]);
+  await open(page, "Insights");
+  await page.getByRole("button", { name: "1 month", exact: true }).click();
+  await page.getByRole("link", { name: "Create a report or export" }).click();
+  await expect(page.getByRole("button", { name: "1 month", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(report(page)).toContainText("1 December 2026 to 21 December 2026 (21 days)");
+  await expect(report(page)).toContainText("Pain noted along the way: 4 at 10:30, 7 at 11:45");
+  await expect(report(page)).toContainText("Note at 11:45: Worse with light");
+  await page.getByRole("checkbox", { name: "Include each episode" }).uncheck();
+  await expect(report(page)).not.toContainText("Pain noted along the way");
+  await expect(report(page)).toContainText("Individual episodes and doses are left out");
+  // The figures stay.
+  await expect(report(page).getByRole("row", { name: /^Episodes/ }).first()).toContainText("1");
 });
 
 test("notes can be left out, and files download", async ({ page }) => {
@@ -74,7 +110,8 @@ test("notes can be left out, and files download", async ({ page }) => {
   const episodes = await save("Episodes");
   expect(episodes.name).toBe("thanal-episodes-2026-10-01-to-2026-12-21.csv");
   expect(episodes.text.startsWith('\uFEFF"Start date"')).toBe(true);
-  expect(episodes.text).toContain(`"'=1+1 ""quoted""\n${MALAYALAM}"\r\n`);
+  // Notes, then the two columns from updates, which this episode has none of.
+  expect(episodes.text).toContain(`"'=1+1 ""quoted""\n${MALAYALAM}","",""\r\n`);
   expect(episodes.text).toContain('"2026-12-01","10:00","Exact","2026-12-01","14:00"');
   expect((await save("Doses")).text).toContain('"Sumatriptan","For attacks","50 mg"');
 

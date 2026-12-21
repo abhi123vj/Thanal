@@ -1,11 +1,15 @@
 "use client";
 
-import { type FormEvent, useRef, useState } from "react";
+import { cn } from "cn";
+import { Check, ChevronDown, Link2, NotebookPen, Pill, Plus, type LucideIcon } from "lucide-react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DateField } from "@/components/ui/date-field";
 import { Field } from "@/components/ui/field";
+import { TimeField } from "@/components/ui/time-field";
 import { describeStart } from "@/features/episodes/domain/describe";
 import type { Episode } from "@/features/episodes/domain/episode";
 import { useRecords } from "@/features/records/components/records-provider";
@@ -24,7 +28,6 @@ import {
   type Dose,
   type DoseFields,
   type Effect,
-
   EFFECTS,
   type Medication,
   newDose,
@@ -34,7 +37,10 @@ import { CategoryPicker, NameField } from "./medication-fields";
 /** Not a medication ID: a name being typed, and the one the dose already has. */
 const NEW = "new";
 const LOGGED = "logged";
-const FIRST_SHOWN = 6;
+const FIRST_SHOWN = 4;
+
+/** Something already settled, with a button to change it. */
+const PANEL = "flex items-center gap-3 rounded-xl bg-primary-soft px-3 py-2";
 
 type Errors = { medication?: Problem; date?: Problem; time?: Problem };
 
@@ -91,6 +97,7 @@ export function DoseForm({
   const [isNow, setIsNow] = useState(!dose);
   const [date, setDate] = useState(opened.date);
   const [time, setTime] = useState(opened.time);
+  const [halfTyped, setHalfTyped] = useState(false);
   const [approximate, setApproximate] = useState(dose?.takenPrecision === "approximate");
   const [episodeId, setEpisodeId] = useState(dose ? dose.episodeId : startingEpisodeId);
   const [showMore, setShowMore] = useState(Boolean(dose));
@@ -129,7 +136,6 @@ export function DoseForm({
     event.stopPropagation();
     if (finished.current) return;
     const form = event.currentTarget;
-    const field = (key: string) => form.querySelector<HTMLInputElement>(`[data-field=${key}] input`);
     const now = new Date();
 
     const found: Errors = {};
@@ -137,7 +143,7 @@ export function DoseForm({
     if (choice === NEW && !name.trim()) found.medication = "enterName";
     if (!isNow && !date) found.date = "chooseDate";
     // A half-typed time reads as empty, which would silently mean "not known".
-    if (!isNow && field("time")?.validity.badInput) found.time = "completeTime";
+    if (!isNow && halfTyped) found.time = "completeTime";
     const taken = found.date || found.time ? null : changedTime();
     if (taken && isInFuture(taken, zone, now)) {
       found[taken.takenPrecision === "dateOnly" ? "date" : "time"] = "thisFuture";
@@ -203,10 +209,10 @@ export function DoseForm({
   return (
     <form id={id} noValidate onSubmit={submit} className="space-y-6">
       {!choosing && dose ? (
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="font-medium">{t("medication.name")}</p>
-            <p className="wrap-anywhere">{dose.medicationName}</p>
+        <div className={PANEL}>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-text-muted">{t("medication.name")}</p>
+            <p className="font-medium wrap-anywhere">{dose.medicationName}</p>
           </div>
           <Button
             variant="outline"
@@ -221,29 +227,46 @@ export function DoseForm({
         <div data-field="medication" className="space-y-4">
           {(choices.length > 0 || dose) && (
             <fieldset aria-describedby={`${id}-medication`}>
-              <legend className="mb-1 font-medium">{t("medication.name")}</legend>
-              <div className="flex flex-wrap gap-2">
+              <legend className="mb-2 font-medium">{t("medication.name")}</legend>
+              <div className="space-y-2">
                 {dose && (
-                  <Chip pressed={choice === LOGGED} onClick={() => choose(LOGGED)}>
-                    <span className="wrap-anywhere">{dose.medicationName}</span>
-                  </Chip>
+                  <ChoiceRow
+                    icon={Pill}
+                    label={dose.medicationName}
+                    note={dose.dose}
+                    pressed={choice === LOGGED}
+                    onClick={() => choose(LOGGED)}
+                  />
                 )}
                 {shownChoices.map((m) => (
-                  <Chip key={m.id} pressed={choice === m.id} onClick={() => choose(m.id)}>
-                    <span className="wrap-anywhere">
-                      {m.name}
-                      {isRepeated(m) && m.usualDose && `, ${m.usualDose}`}
-                    </span>
-                  </Chip>
+                  <ChoiceRow
+                    key={m.id}
+                    icon={Pill}
+                    label={m.name}
+                    note={m.usualDose}
+                    noteInName={isRepeated(m)}
+                    pressed={choice === m.id}
+                    onClick={() => choose(m.id)}
+                  />
                 ))}
                 {shownChoices.length < choices.length && (
-                  <Button type="button" variant="ghost" size="lg" onClick={() => setShowAll(true)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="lg"
+                    className="w-full text-primary-strong"
+                    onClick={() => setShowAll(true)}
+                  >
                     {t("common.more")}
+                    <ChevronDown aria-hidden />
                   </Button>
                 )}
-                <Chip pressed={choice === NEW} onClick={() => choose(NEW)}>
-                  {t("medication.new")}
-                </Chip>
+                <ChoiceRow
+                  icon={Plus}
+                  label={t("medication.new")}
+                  pressed={choice === NEW}
+                  onClick={() => choose(NEW)}
+                />
               </div>
               <p
                 id={`${id}-medication`}
@@ -285,30 +308,24 @@ export function DoseForm({
       </Field>
 
       <fieldset>
-        <legend className="mb-1 font-medium">{t("medication.timeTaken")}</legend>
+        <legend className="mb-2 font-medium">{t("medication.timeTaken")}</legend>
         {!dose && (
-          <div className="flex flex-wrap gap-2">
-            <Chip pressed={isNow} onClick={() => setIsNow(true)}>
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-sunk p-1.5">
+            <Segment pressed={isNow} onClick={() => setIsNow(true)}>
               {t("medication.now")}
-            </Chip>
-            <Chip pressed={!isNow} onClick={() => setIsNow(false)}>
+            </Segment>
+            <Segment pressed={!isNow} onClick={() => setIsNow(false)}>
               {t("medication.anotherTime")}
-            </Chip>
+            </Segment>
           </div>
         )}
         {!isNow && (
-          <div className="mt-3 space-y-3">
+          <div className={cn("space-y-3", !dose && "mt-3")}>
             <div className="flex flex-wrap gap-3">
               <div data-field="date" className="min-w-40 flex-1">
                 <Field label={t("common.date")} error={problem(errors.date)}>
                   {(props) => (
-                    <input
-                      {...props}
-                      type="date"
-                      max={opened.today}
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                    />
+                    <DateField {...props} max={opened.today} value={date} onChange={setDate} />
                   )}
                 </Field>
               </div>
@@ -319,11 +336,14 @@ export function DoseForm({
                   error={problem(errors.time)}
                 >
                   {(props) => (
-                    <input
+                    <TimeField
                       {...props}
-                      type="time"
+                      clearable
                       value={time}
-                      onChange={(e) => setTime(e.target.value)}
+                      onChange={(value, partial) => {
+                        setTime(value);
+                        setHalfTyped(partial);
+                      }}
                     />
                   )}
                 </Field>
@@ -343,10 +363,11 @@ export function DoseForm({
 
       {(linked || linkable.length > 0) && (
         <fieldset>
-          <legend className="mb-1 font-medium">{t("episode.episode")}</legend>
+          <legend className="mb-2 font-medium">{t("episode.episode")}</legend>
           {linked ? (
-            <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0">{describeEpisode(linked)}</p>
+            <div className={PANEL}>
+              <Link2 aria-hidden className="size-5 shrink-0 text-primary-strong" />
+              <p className="min-w-0 flex-1">{describeEpisode(linked)}</p>
               <Button
                 type="button"
                 variant="outline"
@@ -359,16 +380,19 @@ export function DoseForm({
           ) : (
             <>
               <p className="text-text-muted">{t("medication.notLinked")}</p>
-              <div className="mt-2 flex flex-col items-start gap-2">
+              <div className="mt-2 space-y-2">
                 {linkable.map((e) => (
                   <Button
                     key={e.id}
                     type="button"
                     variant="outline"
-                    className="h-auto min-h-11 max-w-full text-left whitespace-normal"
+                    className="h-auto min-h-14 w-full justify-start gap-3 px-4 text-left whitespace-normal"
                     onClick={() => setEpisodeId(e.id)}
                   >
-                    {t("medication.linkTo", { episode: describeEpisode(e) })}
+                    <Link2 aria-hidden className="size-5 text-primary-strong" />
+                    <span className="min-w-0 flex-1">
+                      {t("medication.linkTo", { episode: describeEpisode(e) })}
+                    </span>
                   </Button>
                 ))}
               </div>
@@ -380,11 +404,12 @@ export function DoseForm({
       {showMore ? (
         <>
           <fieldset>
-            <legend className="mb-1 font-medium">{t("common.didItHelp")}</legend>
+            <legend className="mb-2 font-medium">{t("common.didItHelp")}</legend>
             <div className="flex flex-wrap gap-2">
               {EFFECTS.map((e) => (
                 <Chip
                   key={e}
+                  className="flex-1"
                   pressed={effect === e}
                   onClick={() => setEffect(effect === e ? null : e)}
                 >
@@ -417,8 +442,15 @@ export function DoseForm({
           </Field>
         </>
       ) : (
-        <Button type="button" variant="ghost" className="-ml-4" onClick={() => setShowMore(true)}>
-          {t("medication.addMore")}
+        <Button
+          type="button"
+          variant="outline"
+          className="h-auto min-h-14 w-full justify-start gap-3 px-4 text-left whitespace-normal"
+          onClick={() => setShowMore(true)}
+        >
+          <NotebookPen aria-hidden className="size-5 text-primary-strong" />
+          <span className="min-w-0 flex-1">{t("medication.addMore")}</span>
+          <ChevronDown aria-hidden className="size-5 text-text-muted" />
         </Button>
       )}
 
@@ -451,5 +483,71 @@ export function DoseForm({
         </>
       )}
     </form>
+  );
+}
+
+/** One choice on a line of its own, like the medications while tracking an episode. */
+function ChoiceRow({
+  icon: Icon,
+  label,
+  note,
+  noteInName = false,
+  pressed,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  note?: string | null;
+  /** When the label alone does not tell two rows apart. */
+  noteInName?: boolean;
+  pressed: boolean;
+  onClick: () => void;
+}) {
+  const id = useId();
+  const noteId = note ? `${id}-note` : undefined;
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      aria-labelledby={noteInName && noteId ? `${id} ${noteId}` : id}
+      aria-describedby={noteInName ? undefined : noteId}
+      onClick={onClick}
+      className={cn(
+        "flex min-h-14 w-full items-center gap-3 rounded-xl border px-4 py-2 text-left outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-ring",
+        pressed
+          ? "border-primary-strong bg-primary text-on-primary"
+          : "border-control bg-surface text-text",
+      )}
+    >
+      <Icon aria-hidden className="size-5 shrink-0 text-primary-strong" />
+      <span className="min-w-0 flex-1 wrap-anywhere">
+        <span id={id} className="block font-medium">
+          {label}
+        </span>
+        {note && (
+          <span id={noteId} className={cn("block text-sm", !pressed && "text-text-muted")}>
+            {note}
+          </span>
+        )}
+      </span>
+      {pressed && <Check aria-hidden className="size-5 shrink-0" />}
+    </button>
+  );
+}
+
+/** Half of an either-or choice. Looks like the tabs. */
+function Segment({ pressed, ...props }: React.ComponentProps<"button"> & { pressed: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      className={cn(
+        "min-h-12 rounded-lg border px-2 outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-ring",
+        pressed
+          ? "border-primary-strong bg-surface font-semibold text-text"
+          : "border-transparent text-text",
+      )}
+      {...props}
+    />
   );
 }

@@ -8,12 +8,21 @@ test.use({ timezoneId: "Asia/Kolkata", hasTouch: true });
 const slider = (page: Page) => page.getByRole("slider", { name: "Pain level" });
 const violations = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations;
 
+/** The slider is on the details page; quick updates use big numbers only (D-60). */
+async function openSeverity(page: Page) {
+  await page.getByRole("button", { name: "Start migraine" }).click();
+  await page.getByRole("link", { name: /^Add more details/ }).click();
+  await expect(page).toHaveURL(/\/episodes\//);
+  await page.getByRole("button", { name: /^Severity/ }).click();
+}
+
 test("the slider and the numbers are one answer, and it is saved", async ({ page }) => {
   await startAsNewUser(page);
-  await page.getByRole("button", { name: "Start migraine" }).click();
+  await openSeverity(page);
   await expect(slider(page)).toHaveAttribute("aria-valuetext", "Not recorded");
-  // The tap that opened the sheet must not reach the slider.
   await page.waitForTimeout(450);
+  // The mouse does not scroll, and the navigation covers the foot of the page.
+  await page.locator('[data-slot="slider"]').evaluate((e) => e.scrollIntoView({ block: "center" }));
   const track = (await page.locator('[data-slot="slider"]').boundingBox())!;
   const y = track.y + track.height / 2;
   await page.mouse.move(track.x + track.width * 0.2, y);
@@ -21,25 +30,23 @@ test("the slider and the numbers are one answer, and it is saved", async ({ page
   await page.mouse.move(track.x + track.width * 0.6, y, { steps: 5 });
   await page.mouse.up();
   await expect(slider(page)).toHaveAttribute("aria-valuetext", "6, moderate");
-  await expect(page.getByRole("button", { name: "6, moderate" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "6, moderate", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-sync]")).toHaveText("Synced");
   expect(await violations(page)).toEqual([]);
   await expectNoSidewaysScroll(page);
 
   await page.reload();
-  await page.getByRole("button", { name: "Update" }).click();
+  await page.getByRole("button", { name: /^Severity/ }).click();
   await expect(slider(page)).toHaveAttribute("aria-valuetext", "6, moderate");
-  await page.getByRole("button", { name: "6, moderate" }).click();
+  await page.getByRole("button", { name: "6, moderate", exact: true }).click();
   await expect(slider(page)).toHaveAttribute("aria-valuetext", "Not recorded");
 });
 
-test("scrolling the sheet from the slider changes nothing", async ({ page }) => {
+test("scrolling the page from the slider changes nothing", async ({ page }) => {
   await startAsNewUser(page);
-  await page.getByRole("button", { name: "Start migraine" }).click();
-  await page.getByRole("button", { name: "4, moderate" }).click();
+  await openSeverity(page);
+  await page.getByRole("button", { name: "4, moderate", exact: true }).click();
   await page.waitForTimeout(450);
-  // Clicking a number can leave the slider scrolled up under the sheet's
-  // title, where a swipe starts on the title and scrolls nothing.
   await page.locator('[data-slot="slider"]').scrollIntoViewIfNeeded();
   const track = (await page.locator('[data-slot="slider"]').boundingBox())!;
   const x = Math.round(track.x + track.width * 0.9);
@@ -53,13 +60,13 @@ test("scrolling the sheet from the slider changes nothing", async ({ page }) => 
   // It did scroll, so the check below means something.
   await expect.poll(async () => (await page.locator('[data-slot="slider"]').boundingBox())!.y).toBeLessThan(track.y - 20);
   await expect(slider(page)).toHaveAttribute("aria-valuetext", "4, moderate");
-  await expect(page.getByRole("button", { name: "4, moderate" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "4, moderate", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("quick logging leads to the detailed page", async ({ page }) => {
   await startAsNewUser(page);
   await page.getByRole("button", { name: "Start migraine" }).click();
-  await page.getByRole("link", { name: "Add more details" }).click();
+  await page.getByRole("link", { name: /^Add more details/ }).click();
   await expect(page).toHaveURL(/\/episodes\//);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Possible triggers/ })).toBeVisible();
@@ -93,6 +100,8 @@ test("the trend charts show what their tables say", async ({ page }) => {
   await seed(user, "episodes", EPISODES);
   await page.getByRole("link", { name: "Trends and patterns" }).click();
   const pain = page.getByRole("region", { name: "Pain level" });
+  // The chart is its own view, loaded when it is opened.
+  await pain.getByRole("tab", { name: "Over time" }).click();
   await expect(pain).toContainText("4 episodes without a severity left out.");
   await expect(pain.locator(".recharts-scatter-symbol")).toHaveCount(4);
   await pain.getByRole("button", { name: "Show as a table" }).click();
@@ -101,18 +110,13 @@ test("the trend charts show what their tables say", async ({ page }) => {
     "5 October 2026HeadacheNo pain", "5 October 2026Migraine6, moderate",
   ]);
   const duration = page.getByRole("region", { name: "Duration" });
+  await duration.getByRole("tab", { name: "Over time" }).click();
   await expect(duration.locator(".recharts-scatter-symbol")).toHaveCount(4);
   await duration.getByRole("button", { name: "Show as a table" }).click();
   await expect(duration.getByRole("table").locator("tbody tr").first()).toHaveText(/1 h 30 min$/);
   await duration.locator(".recharts-scatter-symbol").first().hover();
   await expect(duration.getByText("5 Oct", { exact: false }).last()).toBeVisible();
 
-  const months = page.getByRole("region", { name: "This month and last month" });
-  await expect(months.getByRole("listitem")).toHaveText([
-    /Migraine days1–21 Dec\s*21–21 Nov\s*2/,
-    /Headache days \(including migraine\)1–21 Dec\s*31–21 Nov\s*5/,
-    /Episodes1–21 Dec\s*31–21 Nov\s*2/,
-  ]);
   expect(await violations(page)).toEqual([]);
   await expectNoSidewaysScroll(page);
 });
@@ -121,7 +125,9 @@ test("nothing moves under reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await startAsNewUser(page);
   await page.getByRole("button", { name: "Start migraine" }).click();
-  const top = async () => (await page.getByRole("dialog").boundingBox())!.y;
+  const quick = page.getByRole("region", { name: "Quick update" });
+  await expect(quick).toBeVisible();
+  const top = async () => (await quick.boundingBox())!.y;
   const first = await top();
   await page.waitForTimeout(200);
   expect(await top()).toBe(first);

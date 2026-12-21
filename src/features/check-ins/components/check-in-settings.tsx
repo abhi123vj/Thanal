@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useText } from "@/components/text-provider";
 import { Page } from "@/components/page";
 import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import { updateProfile } from "@/features/account/data/profile";
 import { DEFAULT_CHECK_IN_QUESTIONS } from "@/features/account/domain/profile";
 import { OptionSettings } from "@/features/options/components/option-settings";
@@ -23,7 +24,7 @@ export function CheckInSettings() {
   );
 
   return (
-    <Page title={t("checkIn.title")} back={{ href: "/settings", label: t("nav.settings") }}>
+    <Page title={t("checkIn.title")} back={{ href: "/settings?section=diary", label: t("settings.sections.diary.title") }}>
       <p className="mb-4 text-text-muted">{t("checkIn.settings.note")}</p>
       <p role="status" className="mb-3 text-sm text-text-muted empty:hidden">
         {changed &&
@@ -35,19 +36,20 @@ export function CheckInSettings() {
       </p>
       <div className="space-y-4">
         <Card>
-          <label className="flex min-h-11 items-center gap-3 font-medium">
-            <input
-              type="checkbox"
-              className="size-6 shrink-0 accent-primary-strong"
+          <div className="flex items-center justify-between gap-4">
+            <label htmlFor="show-check-in" className="min-w-0 font-medium">
+              {t("checkIn.settings.show")}
+            </label>
+            <Switch
+              id="show-check-in"
               checked={enabled}
-              onChange={(event) => {
-                setEnabled(event.target.checked);
-                updateProfile(userId, { checkInEnabled: event.target.checked });
-                setChanged({ item: "all", on: event.target.checked });
+              onCheckedChange={(on) => {
+                setEnabled(on);
+                updateProfile(userId, { checkInEnabled: on });
+                setChanged({ item: "all", on });
               }}
             />
-            {t("checkIn.settings.show")}
-          </label>
+          </div>
           {!enabled && (
             <p className="mt-1 text-sm text-text-muted">
               {t("checkIn.settings.keeps")}

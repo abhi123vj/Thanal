@@ -11,7 +11,7 @@ import {
   confirmMessage,
   errorCode,
 } from "@/features/auth/domain/sign-in-error";
-import { useOnline } from "@/features/records/components/sync-status";
+import { useOnline } from "@/features/records/components/use-sync";
 import { deleteAccount, isDeletionUnfinished } from "../data/removal";
 import { DownloadData } from "./download-data";
 

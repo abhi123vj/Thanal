@@ -29,20 +29,36 @@ function HeadingSkeleton({ width = "w-32", icon = true }: { width?: string; icon
   );
 }
 
-/** The heading of Page: title, subtitle and, on Home, the two round switches. */
-function TitleSkeleton({ switches = false }: { switches?: boolean }) {
+/** The heading of Page: title, subtitle and the two round switches. */
+function TitleSkeleton() {
   return (
     <div className="mb-4 flex min-h-11 items-start justify-between gap-2 sm:mb-6">
       <div className="min-w-0 flex-1">
         <Skeleton className="h-8 w-3/5 max-w-64 sm:h-9 lg:h-11" />
         <Skeleton className="mt-2 h-4 w-28" />
       </div>
-      {switches && (
+      <div className="flex items-center gap-1">
+        <Skeleton className="size-11 rounded-full" />
+        <Skeleton className="size-11 rounded-full" />
+      </div>
+    </div>
+  );
+}
+
+/** Home's own header: date and switches, the greeting, the weather (home-header.tsx). */
+function HomeTitleSkeleton() {
+  return (
+    <div className="mb-4 sm:mb-6">
+      <div className="flex min-h-11 items-center justify-between gap-2">
+        <Skeleton className="h-4 w-36" />
         <div className="flex items-center gap-1">
-          <Skeleton className="size-11 rounded-full lg:hidden" />
+          <Skeleton className="size-11 rounded-full" />
+          <Skeleton className="size-11 rounded-full" />
           <Skeleton className="size-11 rounded-full" />
         </div>
-      )}
+      </div>
+      <Skeleton className="h-8 w-3/5 max-w-72 sm:h-9 lg:h-11" />
+      <Skeleton className="mt-2 h-11 w-48 rounded-full" />
     </div>
   );
 }
@@ -51,7 +67,7 @@ function TitleSkeleton({ switches = false }: { switches?: boolean }) {
 function HomeSkeleton() {
   return (
     <div className="mx-auto w-full max-w-[68rem] p-4 lg:p-8">
-      <TitleSkeleton switches />
+      <HomeTitleSkeleton />
       <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
         <div className="min-w-0 space-y-4">
           {/* Today: a line, the start button and the medication button. */}

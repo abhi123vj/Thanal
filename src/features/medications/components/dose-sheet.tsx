@@ -1,11 +1,11 @@
 "use client";
 
+import { Pill } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { ignoreSecondTap } from "@/features/episodes/components/second-tap";
-import { useSavedText } from "@/features/records/components/sync-status";
 import { describeTaken } from "../domain/doses";
 import type { Dose } from "../domain/medication";
 import { DoseForm, type DoseResult } from "./dose-form";
@@ -13,7 +13,7 @@ import { useReturnFocus } from "./use-return-focus";
 
 /**
  * Pass `dose` to edit one. Otherwise logs a new dose, linked to `episodeId`.
- * After closing, says for a moment what was saved, above the navigation.
+ * After closing, says for a moment what was done, above the navigation.
  */
 export function DoseSheet({
   open,
@@ -30,7 +30,6 @@ export function DoseSheet({
   const text = useText();
   const { t } = text;
   const [done, setDone] = useState<DoseResult | null>(null);
-  const savedText = useSavedText(done?.id ?? null);
   const describe = ({ change, logged }: DoseResult) =>
     logged
       ? t("medication.doseLogged", {
@@ -50,7 +49,7 @@ export function DoseSheet({
         role="status"
         className="pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[38rem] rounded-xl border border-control bg-surface p-4 wrap-anywhere empty:hidden print:hidden"
       >
-        {!open && done && `${describe(done)} ${savedText}`.trim()}
+        {!open && done && describe(done)}
       </div>
       <Sheet
         open={open}
@@ -59,6 +58,7 @@ export function DoseSheet({
           onOpenChange(next);
         }}
         title={t(dose ? "medication.editDose" : "home.logMedication")}
+        icon={Pill}
         footer={
           <Button type="submit" form={formId} size="lg" className="w-full" onClick={ignoreSecondTap}>
             {t("common.save")}

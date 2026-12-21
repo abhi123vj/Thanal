@@ -37,10 +37,12 @@ export function episodeTable(
     t("csv.status"), t("common.type"), t("csv.durationMinutes"), t("csv.severity"),
     t("episode.symptoms"), t("reports.dailyActivity"), t("episode.location"),
     t("episode.quality"), t("episode.aura"), t("episode.auraKind"), t("episode.triggers"),
-    t("episode.relief"), ...(includeNotes ? [t("common.notes")] : []),
+    t("episode.relief"), ...(includeNotes ? [t("common.notes")] : []), t("csv.painUpdates"),
+    ...(includeNotes ? [t("csv.updateNotes")] : []),
   ];
   const rows = episodes.map((e): Cell[] => {
     const duration = durationOf(e);
+    const updates = e.updates.toSorted((a, b) => a.at.getTime() - b.at.getTime());
     return [
       e.startDate,
       timeCell(e.startAt, e.startPrecision, e.timeZone),
@@ -62,6 +64,13 @@ export function episodeTable(
       e.triggerIds.map((id) => optionLabel(text, "trigger", id, customOptions)).join("; "),
       reliefText(text, e, customOptions),
       ...(includeNotes ? [e.notes] : []),
+      // Timed readings from the workspace (D-60), as "14:32 6", oldest first.
+      updates
+        .flatMap((u) => (u.pain === null ? [] : `${localTimeOf(u.at, e.timeZone)} ${u.pain}`))
+        .join("; "),
+      ...(includeNotes
+        ? [updates.flatMap((u) => (u.note ? `${localTimeOf(u.at, e.timeZone)} ${u.note}` : [])).join("; ")]
+        : []),
     ];
   });
   return [header, ...rows];

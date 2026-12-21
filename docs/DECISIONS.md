@@ -243,6 +243,106 @@ The reading order is the same as on a phone.
 - **Home:** the two actions sit together on a recessed "today" panel; this month's figures are three large numerals; the recent episodes are one list rather than three cards; a first visit shows the profile drawing beside its one sentence.
 - **Cost:** contrast was rechecked for every text and fill pair (text 4.5:1, control 3:1). Screenshots in old documents show the lavender.
 
+## Decisions from the active migraine workspace, 22 December 2026
+
+### D-60 Start opens a workspace, and updates are kept with their time (Accepted)
+- **Decision:** **Start migraine** saves the episode in the tap (unchanged, QL-1) and opens `/track?id=…`, a page, not a sheet. It confirms "Tracking started 14:32" with **Undo**, then offers five optional quick questions as large tabs, one at a time: pain now (big numbers, no slider), where (the head map), symptoms, medication (one tap for the three most recent, the full form for others) and a short note. Below are **It's over**, a timeline ("So far") and **Add more details**, which opens the existing details page. After **It's over** the same page reviews the episode: the end can be corrected (**Ended earlier?**, **Not sure when**), the summary checked, or the end undone.
+- **Updates:** a new optional episode field, `updates`, holds timed observations: `{ id, at, pain, symptomIds, painLocationIds, note }`. Taps within 5 minutes on the workspace join one update; later taps start a new one, so earlier observations are never changed by new ones. Any update can be corrected (time, pain, note) or removed from the timeline. Doses stay in `medicationLogs` and are shown in the timeline by their time, not copied.
+- **Summary fields stay the source for History, Insights and Reports.** `painPeak` rises with a higher update and never falls by itself, so a worst pain entered by hand is kept; correcting or removing the update that set it brings it down to the highest left. Symptoms and places noted in an update are added to the episode's lists. Nothing else reads `updates`, so no statistic changed.
+- **Not changed:** overlapping episodes stay allowed (EP-3): each has its own workspace. Nothing ends by itself (EP-10). The 72-hour question stays on Home.
+- **Previous choices** are offered as "Last time: …, Add these", from the latest earlier episode that has any, and never selected unasked.
+- **Voice:** not built in. Browsers' speech recognition sends audio to the browser maker's servers, which would add an unlisted processor of health content (PRIVACY_AND_SECURITY.md). The note says to use the keyboard's microphone, which every phone offers.
+- **Offline:** one static page serves every episode, so the service worker keeps `/track` with `/home` at install (`sw.js` version 2) and Start works without a connection. Offline, the move to the workspace is a page load, so "started here" (the confirmation and Undo) is kept in sessionStorage for 30 minutes; sign-out clears it.
+- **Refused changes** show as a small overlay at the top, "1 change not saved", which opens for the explanation, **Try again** and **Discard**. It never moves the page.
+- **Order of release:** deploy the rules before the app. Rules from before this change list every allowed field, so they refuse any episode save that carries `updates`.
+
+### D-61 Quick taps are sent together (Accepted)
+- **Decision:** changes made in the workspace and on Home's episode card are shown in the same frame, but sent to Firestore 600 ms after the last tap (`use-episode-edits.ts`), as one write. Meanwhile the status says "Saving…", not "Saved."
+- **Never lost:** hiding or leaving the page, a reload and unmounting send what is waiting at once; from then the outbox keeps it (D-36). **Undo** drops what is waiting before it deletes the episode.
+- **Not delayed:** the start of an episode (one tap must survive closing the page at once), doses and notes, which already save after a pause.
+- **Why:** a burst of taps made a write each, and each showed "Saved on this device" in turn; on a slow connection that was noise during an attack.
+
+## Decisions from the personal Home header, 22 December 2026
+
+### D-62 Home greets by name and shows the local weather (Accepted, at the owner's request)
+- **Decision:** Home's heading is one header: "Good evening, Asha", today's date, a weather pill on the line under it, and at the side the language and theme switches with the account's avatar. The greeting has four parts of the day: morning 05:00–11:59, afternoon 12:00–16:59, evening 17:00–20:59, night 21:00–04:59. It follows Home's clock, which moves every minute and on return to the page.
+- **Name and photo:** the sign-in account's own, from Firebase Authentication (this reverses the earlier rule that Thanal does not show Google's). Google accounts bring both; anyone can set or change a name under **Settings → Profile**, which updates the Firebase account (`updateProfile`), so Firestore, its rules and the export are unchanged. Without a name the greeting has none; without a photo the avatar shows initials. Photos are accepted only from `lh3.googleusercontent.com`, the one image host the CSP adds, and are loaded with no referrer. The avatar opens a menu with the name and email, **Profile and account** and **Settings**.
+- **Weather provider:** Open-Meteo, which needs no key or account, with place search from its geocoding API, and the town at a position from OpenStreetMap's Nominatim. The browser asks this server (`/api/weather`, `/api/weather/places`), which asks the providers: they never see the person's IP address, the CSP's `connect-src` is unchanged, and a provider can be replaced in one file (`src/server/weather.ts`). Answers are cached by Next for 10 minutes (weather) and a day (place names). Open-Meteo's free service is for non-commercial use; setting `OPEN_METEO_API_KEY` moves to its paid service. Nominatim allows light use only; heavy use needs another reverse-geocoding provider.
+- **Location:** never asked when the page loads. **Show local weather** asks the browser once, from a tap; `Permissions-Policy` now allows `geolocation=(self)`. The position is rounded to two decimals (about 1 km) on the device, and kept only in this browser (`thanal:weather-place`, cleared at sign-out like the other `thanal:` keys), never in Firestore. Refused or unavailable, a sheet explains and offers a town search; the same sheet changes the place or stops the weather. If permission is later withdrawn, the stored position is forgotten. With permission granted, the position is refreshed silently on later visits.
+- **States:** "Finding the weather" while loading; "Weather unavailable" opens the sheet with **Try again**; offline, the last weather (up to 6 hours old) is shown with its time when over 45 minutes old. It refreshes every 15 minutes while Home is open, on return to the page and when the connection comes back.
+- **During an attack** (an ongoing episode) the pill shows the weather if it is set up, but **Show local weather** is not offered (UI rule 6).
+- **Units:** Fahrenheit where the browser's first language has a region that reads it (US and a few others), Celsius elsewhere.
+- **Not yet:** the weather is not saved with episodes, though it is a common trigger. Doing so would make location part of the health records and needs its own decision.
+- **Open:** whether the consent text should name Open-Meteo and OpenStreetMap as recipients of a rounded position. `CONSENT_VERSION` is unchanged, because the weather is opt-in and sends no health data.
+
+## Decisions from the end of an episode on Home, 22 December 2026
+
+### D-63 An ended episode gets a quiet close (Accepted, at the owner's request)
+- **Decision:** after **It's over**, Home's card changes from "Migraine since 14:32" to "It has passed", with a sun over hills in the corner that rises once, or the moon at night. The times are one line, "14:32 → 18:40 · 4 h 8 min". Screen readers hear it as a sentence.
+- **Colours:** by the part of the day it ended in, the same four as the greeting (D-62): amber in the morning, sage in the afternoon, rose in the evening, slate blue at night (`data-sky` in `globals.css`). They carry no meaning.
+- **Buttons:** **Ended earlier?** and **Not sure when** are two halves of one control, here and in the workspace's review. **Undo** is quiet, and **Done** is a deep fill, allowed here because the attack is over.
+- **Limits:** flat, muted colours and one slow movement of position, none under reduced motion. No confetti, praise or scores: the drawing marks relief, not an achievement.
+
+## Decisions from the sync indicator, 22 December 2026
+
+### D-64 One quiet sync indicator, in place of "Saved." (Accepted, at the owner's request)
+- **Decision:** one indicator, on every signed-in page, says "Synced", "Syncing…", "Waiting for connection" or "Sync needs attention", with an icon. It sits above the page on a phone and at the foot of the navigation from 1024 px. A tap opens the explanation and the last time everything was synced. "Saved.", "Saving…" and "Saved on this device. Will sync." are gone from every screen, and so is the overlay for refused changes (D-60). What a closed sheet did is still said once, as "Example logged, 14:32."
+- **"Synced" needs the server's word:** every change made here is counted from the tap until the server answers it (`getWriteStatus()` in `lib/firebase/records.ts`), including deletions, which snapshot metadata does not show, and taps waiting to be sent (D-61). Every list must also be confirmed. The browser's online status is only ever used to say less. "Synced" appears 0.7 s late, so a run of taps is one spell of syncing.
+- **"Waiting for connection"** shows when offline, or when nothing has been accepted for 10 s. Firestore retries temporary problems by itself, so there is no button. It says changes are kept on this device only if the browser gave Firestore storage.
+- **"Sync needs attention"** means the server refused a change, which waiting does not fix. It stays in view while scrolling and offers **Try again** and **Discard**. Refused changes are now kept in localStorage (`thanal:refused:…`, cleared at sign-out), so closing Thanal no longer loses them.
+- **Trying again** never puts an older value back over a newer one: a later edit or deletion removes what it replaces from the refused change. IDs are made in the browser, so nothing is created twice.
+- **After a reload** Firestore sends what is left but does not report refusals. So a change stays in the outbox (D-36) until the server answers; at the next visit a new record the server does not have comes back as a refused change.
+- **Known limit:** a refused *edit* of a record that already existed, answered only after a reload, is still undone without a message. It cannot be told from an edit that another device replaced.
+- **Screen readers** hear trouble once, and its end. Ordinary syncing is silent.
+
+## Decisions on times and pickers, 22 December 2026
+
+### D-65 Times are 12-hour, or 24-hour by choice (Accepted, at the owner's request)
+- **Decision:** every time on screen and in the printed report is written "2:30 PM", or "14:30" after **Settings → Time format → 24-hour**. It goes through `text.time()`, which sits with the language, so a component cannot pick its own format. AM and PM stay in English letters in Malayalam.
+- **Kept** as the cookie `thanal-time-format`, like the language (D-54): for a year, renewed on every visit, and through signing out. The server's first paint is right. It belongs to the browser, not the account, so another device has its own choice.
+- **Not changed:** what is stored, the JSON download, and spreadsheet files, whose times stay HH:MM so that they sort and calculate.
+- **Durations** give minutes after a day too: "3 days 2 h 5 min".
+
+### D-66 Our own date and time pickers (Accepted, at the owner's request)
+- **Decision:** `DateField` and `TimeField` replace the browser's date and time inputs, which ignore the app's colours, its language and D-65. Tapping the field, or the down arrow, opens a panel: from the bottom on a phone, in the middle of a larger screen.
+- **Calendar:** Monday first, arrow keys, **Today**, and the month name opens months and years. **Time:** AM or PM, hours and five-minute steps are all in view, with one minute less or more beside the time; no wheel to spin. Nothing changes until **Use this time**.
+- **Typing still works** with a keyboard ("20/12/2026", "20 Dec 2026", "2:30 pm", "14:30"). `inputMode="none"` keeps a phone's keyboard away from the panel.
+- **States**, shared with History's calendar: selected is the sage fill with an outline, today has a ring, hover is the pale sage, and days that cannot be chosen are faint.
+
+## Decisions from the Settings redesign, 22 December 2026
+
+### D-67 Settings is one page with seven sections (Accepted, at the owner's request)
+- **Decision:** Profile, Language and region, Appearance and comfort, Your diary, Privacy and data, Account and security, Help and about. From 1024 px the list stays beside the open section; on a phone the list and a section replace each other. The lists, medications, check-in and reports keep their own pages.
+- **One path:** a section is `/settings?section=…`, changed with `history.pushState`, not a page load. The service worker keeps one page per path, so every section opens offline, which signing out needs. From the list, Back returns to the list, not through every section visited.
+- **Look:** hairlines and headings instead of cards. The only outlined block is deleting the account, last in Privacy and data.
+- **Where a choice is kept** is said beside each group: "Kept on this device" or "Follows your account". Whether it has arrived is left to the sync indicator (D-64). A name is shown as saved only after Firebase accepts it; one typed but not saved survives moving around the app, and closing the page asks first.
+- **New, on this device only:** text size (100, 112.5 or 125%, screen only) and **Reduce movement**, which adds to the device's own setting. Kept in localStorage as `thanal-text-size` and `thanal-motion`, applied before the first paint, and kept through signing out like the theme.
+- **New, for the account:** a password-change link by email, the sign-in methods in use, when the account was made and when consent was given.
+- **Left out, because nothing supports them:** notifications and reminders, a chosen date format or time zone, a contrast setting, changing the email address, linking a second sign-in method, uploading a photo, a support address, and terms or privacy pages (Q-02).
+
+## Decisions from the History redesign, 22 December 2026
+
+### D-68 History sums up a range, keeps the calendar plain, and shows each episode as a timeline (Accepted)
+- **Summary** above the views: migraine days (unique days, D-06), episodes, average severity (from 3), recorded time (overlaps merged, open-ended and date-only episodes left out and counted) and days with medication. The last 30 days by default, or 90 days, 6 months or own dates. Each figure says its basis; links carry the range to Insights and the report without putting dates in the URL.
+- **Calendar cell, kept simple:** the date, one mark (filled dot migraine, ring other headache, half-filled both), a background tint for the worst pain that day (three steps of the type's colour, so shape and words carry type and severity, never colour alone), and a small number only when a day has more than one episode ("9+" above 9). Today has a ring round the date; the selected day keeps its tint and gains a strong border. Durations, bars and continuity lines were tried in the cells and removed as clutter. The spoken label holds the full detail. No mark means nothing recorded, not a day without migraine.
+- **Navigation:** previous and next, a month and year picker on the title, and **Today**, which selects today. The month line counts migraine days and episodes, or says "Nothing recorded this month".
+- **Selected day:** episode count, how many began earlier, type counts, worst recorded pain as "8 of 10, severe", medication names and doses, symptoms, then each episode as its own entry and the day's doses.
+- **List:** search over notes, symptoms, places, triggers and medication; filters for dates, type, severity, status, medication and symptom, each removable as a chip; sorting newest, oldest, longest or most severe, with unknowns last.
+- **Medication view:** filter by dates, medication and category; "What you took" counts doses and the times "Did it help?" was answered yes, without claims about effect. Each dose links to its episode.
+- **Episode page:** an overview (when, duration, worst pain, doses) and a timeline built only from what has a time: start, updates with pain up or down from before, doses with relief, end or "Still ongoing". What has no time is listed under "Recorded without a time"; nothing is invented. Back returns to History when the page was opened from there.
+
+## Decisions from the Insights redesign, 22 December 2026
+
+### D-69 Insights compares like with like, and says what it left out (Accepted)
+- **Comparison:** a range of months is compared with the same days of the months before it: 1–22 December with 1–22 November, never a part month with a whole one. Own dates are compared with the same number of days just before. If nothing was recorded before the earlier period, it says "Not enough previous data to compare"; if recording began inside it, the figures are shown but no change is worked out.
+- **Change:** the difference is a count ("2 fewer"). A percentage is added only for counts of at least 10 in the earlier period, and never for averages. Averages are compared as rounded on screen. Arrows are neutral; fewer migraine days is not shown as a reward.
+- **Missing is never zero:** months before the first record are "No data"; months after it with nothing recorded are "Nothing recorded", and their counts are empty, not 0, unless a dose or check-in shows the diary was in use. Months beginning before the first record say "from" that date.
+- **Hierarchy:** three figures lead (migraine days, headache days including migraine, episodes); severity, duration and medication follow as a list. Each states its basis.
+- **Severity** is the highest pain of each episode, 0–10, split migraine and other. **Duration** shows the average, the median (from 3) and the longest, in bands under 1 h, 1–4, 4–12, 12–24 and over 24 h, each band including its lower bound. Ongoing, no-known-end and date-only episodes are left out and counted by reason.
+- **"Your patterns"** shows only what the data plainly holds, from at least 5 episodes: a change of 2 or more migraine days between the two latest whole months, a severity band holding more than half, the median duration, and a symptom or place recorded in at least 3 of 5 or more answers with no tie. Nothing about causes.
+- **Charts:** the chart library loads only when an "Over time" view is opened; everything else is HTML bars with a table beside them.
+- **Report:** follows the Insights range, can leave out each episode, adds a completeness section, the comparison, severity and duration tables, dose times and pain noted along the way, and says it is not a diagnosis.
+
 ## Open questions
 
 | ID | Question | Working default | Needed by |

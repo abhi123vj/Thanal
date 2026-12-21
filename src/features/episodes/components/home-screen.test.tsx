@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Records } from "@/features/records/data/records";
 import { type Episode, type EpisodeFields, newEpisode, startedAt } from "../domain/episode";
 import { HomeScreen } from "./home-screen";
+import { SEND_AFTER_MS } from "./use-episode-edits";
 
 const data = vi.hoisted(() => ({
   createEpisode: vi.fn(),
@@ -19,6 +20,8 @@ vi.mock("@/features/insights/components/month-overview", () => ({ MonthOverview:
 vi.mock("@/features/history/components/month-preview", () => ({ MonthPreview: () => null }));
 vi.mock("@/features/medications/components/dose-list", () => ({ DoseList: () => null }));
 vi.mock("@/features/medications/components/dose-sheet", () => ({ DoseSheet: () => null }));
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/link", () => ({
   default: (props: React.ComponentProps<"a">) => <a {...props} />,
 }));
@@ -33,11 +36,16 @@ const episode = (id: string, change: Partial<EpisodeFields> = {}): Episode => ({
   ...change,
 });
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
-const lastChange = () => data.updateEpisode.mock.lastCall?.[2] as Partial<EpisodeFields>;
+/** After the pause that sends quick taps together (D-61). */
+const lastChange = () => {
+  act(() => vi.advanceTimersByTime(SEND_AFTER_MS));
+  return data.updateEpisode.mock.lastCall?.[2] as Partial<EpisodeFields>;
+};
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   localStorage.clear();
-  for (const mock of Object.values(data)) mock.mockReset();
+  for (const mock of [...Object.values(data), router.push, router.replace]) mock.mockReset();
   data.createEpisode.mockReturnValue("new");
   records = {
     userId: "u", status: "ready", profile: null, episodes: [], medications: [], doses: [],
@@ -45,9 +53,12 @@ beforeEach(() => {
     failedCount: 0, unreadableCount: 0,
   };
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
-it("saves one episode for a double tap, before any question", () => {
+it("saves one episode for a double tap, then opens its workspace", () => {
   render(<HomeScreen />);
   const start = button("Start migraine");
   // In one batch, so nothing renders between the two taps.
@@ -57,60 +68,14 @@ it("saves one episode for a double tap, before any question", () => {
   });
   expect(data.createEpisode).toHaveBeenCalledTimes(1);
   expect(data.createEpisode.mock.lastCall?.[1]).toMatchObject({ status: "ongoing", painPeak: null });
-  expect(screen.getByRole("dialog", { name: "Migraine" })).toBeTruthy();
-});
-
-it("does not say saved until the records include the episode", () => {
-  const view = render(<HomeScreen />);
-  fireEvent.click(button("Start migraine"));
-  expect(screen.queryByText("Saved.")).toBeNull();
-  records = { ...records, episodes: [episode("new")], pendingIds: new Set(["new"]) };
-  view.rerender(<HomeScreen />);
-  expect(screen.getByText("Saved on this device. Will sync.")).toBeTruthy();
-  records = { ...records, pendingIds: new Set() };
-  view.rerender(<HomeScreen />);
-  expect(screen.getByText("Saved.")).toBeTruthy();
-});
-
-it("undo deletes the new episode, and start works again", () => {
-  render(<HomeScreen />);
-  fireEvent.click(button("Start migraine"));
-  fireEvent.click(button("Undo"));
-  expect(data.deleteEpisode).toHaveBeenCalledWith("u", "new", []);
+  expect(router.push).toHaveBeenCalledExactlyOnceWith("/track?id=new");
   expect(screen.queryByRole("dialog")).toBeNull();
-  fireEvent.click(button("Start migraine"));
-  expect(data.createEpisode).toHaveBeenCalledTimes(2);
 });
 
-it("builds quick taps on each other before the records catch up", () => {
+it("links an ongoing episode to its workspace", () => {
+  records.episodes = [episode("a")];
   render(<HomeScreen />);
-  fireEvent.click(button("Start migraine"));
-  fireEvent.click(button("Nausea"));
-  fireEvent.click(button("Vomiting"));
-  expect(lastChange()).toEqual({ symptomIds: ["nausea", "vomiting"] });
-  fireEvent.click(button("7, severe"));
-  expect(button("7, severe").getAttribute("aria-pressed")).toBe("true");
-  fireEvent.click(button("7, severe"));
-  expect(lastChange()).toEqual({ painPeak: null });
-});
-
-it("keeps earlier starts relative to the first one, and refuses the future", () => {
-  const stored = episode("a");
-  records.episodes = [stored];
-  render(<HomeScreen />);
-  fireEvent.click(button("Update"));
-  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
-  fireEvent.click(button("Started earlier?"));
-  fireEvent.click(button("30 min earlier"));
-  fireEvent.click(button("2 h earlier"));
-  const twoHours = new Date(stored.startAt.getTime() - 2 * 3_600_000);
-  expect(lastChange()).toEqual(startedAt(twoHours, zone, "approximate"));
-
-  fireEvent.click(button("Choose a time"));
-  const calls = data.updateEpisode.mock.calls.length;
-  fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2999-01-01" } });
-  expect(screen.getByRole("alert").textContent).toMatch(/future/);
-  expect(data.updateEpisode).toHaveBeenCalledTimes(calls);
+  expect(screen.getByRole("link", { name: "Update" }).getAttribute("href")).toBe("/track?id=a");
 });
 
 it("ends with one tap, then corrects or reverses it", () => {
@@ -118,6 +83,8 @@ it("ends with one tap, then corrects or reverses it", () => {
   render(<HomeScreen />);
   fireEvent.click(button("It's over"));
   expect(lastChange()).toMatchObject({ status: "ended", endPrecision: "exact" });
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "It has passed" }));
+  expect(screen.getByText(/^Ended .*\. Lasted 1 h\.$/)).toBeTruthy();
   fireEvent.click(button("Ended earlier?"));
   // It started an hour ago, so ending two hours ago is not offered.
   expect(screen.queryByRole("button", { name: "2 h earlier" })).toBeNull();
@@ -125,9 +92,10 @@ it("ends with one tap, then corrects or reverses it", () => {
   expect(lastChange()).toMatchObject({ endPrecision: "approximate" });
   fireEvent.click(button("Not sure when"));
   expect(lastChange()).toMatchObject({ status: "ended", endAt: null });
+  expect(screen.queryByText(/Lasted/)).toBeNull();
   fireEvent.click(button("Undo"));
   expect(lastChange()).toMatchObject({ status: "ongoing", endAt: null });
-  expect(button("Update")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Update" })).toBeTruthy();
 });
 
 it("asks about a long episode, and stays quiet for a day after Still going", () => {
@@ -145,17 +113,6 @@ it("asks about a long episode, and stays quiet for a day after Still going", () 
   localStorage.setItem("thanal:still-going:a", String(Date.now() - 1));
   render(<HomeScreen />);
   expect(screen.getByText("Is this still going on?")).toBeTruthy();
-});
-
-it("closes the sheet if the episode is deleted elsewhere, and can start again", () => {
-  records.episodes = [episode("a")];
-  const view = render(<HomeScreen />);
-  fireEvent.click(button("Update"));
-  records = { ...records, episodes: [] };
-  view.rerender(<HomeScreen />);
-  expect(screen.queryByRole("dialog")).toBeNull();
-  fireEvent.click(button("Start migraine"));
-  expect(data.createEpisode).toHaveBeenCalledTimes(1);
 });
 
 it("offers details for one episode at most, once a visit", () => {

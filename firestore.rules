@@ -102,7 +102,8 @@ service cloud.firestore {
           return hasFields(d, ['type', 'status', 'startAt', 'startPrecision', 'startDate',
               'endAt', 'endPrecision', 'endDate', 'timeZone', 'painPeak', 'symptomIds',
               'impact', 'notes', 'detailsDismissed', 'createdAt', 'updatedAt'],
-              ['painLocationIds', 'painQualityIds', 'triggerIds', 'aura', 'reliefMethods'])
+              ['painLocationIds', 'painQualityIds', 'triggerIds', 'aura', 'reliefMethods',
+                'updates'])
             && d.type in ['migraine', 'headache', 'unsure']
             && d.status in ['ongoing', 'ended']
             && notInFuture(d.startAt)
@@ -120,7 +121,9 @@ service cloud.firestore {
             && isListOrAbsent(d, 'painQualityIds', 10)
             && isListOrAbsent(d, 'triggerIds', 50)
             && validAura(d)
-            && isListOrAbsent(d, 'reliefMethods', 30);
+            && isListOrAbsent(d, 'reliefMethods', 30)
+            // v1.5 (D-60). Timed updates to an ongoing episode; the app checks each.
+            && isListOrAbsent(d, 'updates', 100);
         }
         allow read, delete: if isOwner();
         allow create: if isOwner() && hasConsented() && validEpisode() && stampedOnCreate();

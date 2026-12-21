@@ -16,9 +16,11 @@ import { createDose, createMedication } from "@/features/medications/data/medica
 import { newDose } from "@/features/medications/domain/medication";
 import {
   discardFailures,
+  getWriteStatus,
   type Records,
   retryFailures,
   watchRecords,
+  watchWriteStatus,
 } from "@/features/records/data/records";
 import { profile, startEnvironment } from "./environment";
 
@@ -132,6 +134,66 @@ describe("a refused write", () => {
     const saved = await getDoc(doc(laptop, "users/ana/episodes", id));
     expect(saved.data()).toMatchObject({ painPeak: 5 });
     expect(onPhone.now?.failedCount).toBe(0);
+  });
+});
+
+it("does not put a refused older edit back over a newer one", async () => {
+  const onPhone = watch(phone);
+  await ready(onPhone);
+  const id = createEpisode("ana", newEpisode(new Date(), zone));
+  await waitForPendingWrites(phone);
+  await vi.waitFor(() => expect(onPhone.now?.episodes).toHaveLength(1));
+  const episode = onPhone.now!.episodes[0]!;
+  await env.withSecurityRulesDisabled((admin) => admin.firestore().doc("users/ana").delete());
+  updateEpisode("ana", episode, { painPeak: 3, notes: "Dark room" });
+  await vi.waitFor(() => expect(onPhone.now?.failedCount).toBe(1), { timeout: 5000 });
+  await setDoc(doc(phone, "users/ana"), profile());
+
+  updateEpisode("ana", episode, { painPeak: 5 });
+  await waitForPendingWrites(phone);
+  // The rest of the refused edit still needs attention.
+  expect(onPhone.now?.failedCount).toBe(1);
+  retryFailures();
+  await waitForPendingWrites(phone);
+  const saved = await getDoc(doc(laptop, "users/ana/episodes", id));
+  expect(saved.data()).toMatchObject({ painPeak: 5, notes: "Dark room" });
+});
+
+describe("outstanding", () => {
+  it("lasts until the newest of several edits is accepted", async () => {
+    const onPhone = watch(phone);
+    await ready(onPhone);
+    await vi.waitFor(() => expect(getWriteStatus().outstanding).toBe(false));
+    const id = createEpisode("ana", newEpisode(new Date(), zone));
+    await vi.waitFor(() => expect(onPhone.now?.episodes).toHaveLength(1));
+    const accepted: (number | null)[] = [];
+    const stop = watchWriteStatus(() => {
+      const { outstanding, lastAcceptedAt } = getWriteStatus();
+      if (!outstanding) accepted.push(lastAcceptedAt);
+    });
+    for (const painPeak of [1, 2, 3, 4]) {
+      updateEpisode("ana", onPhone.now!.episodes[0]!, { painPeak });
+    }
+    expect(getWriteStatus().outstanding).toBe(true);
+    await vi.waitFor(() => expect(accepted.length).toBeGreaterThan(0), { timeout: 5000 });
+    stop();
+    const saved = await getDoc(doc(laptop, "users/ana/episodes", id));
+    expect(saved.data()).toMatchObject({ painPeak: 4 });
+    expect(getWriteStatus().lastSyncedAt).not.toBeNull();
+  });
+
+  it("covers a deletion, which no list can show", async () => {
+    const onPhone = watch(phone);
+    await ready(onPhone);
+    const id = createEpisode("ana", newEpisode(new Date(), zone));
+    await waitForPendingWrites(phone);
+    await disableNetwork(phone);
+    deleteEpisode("ana", id, []);
+    await vi.waitFor(() => expect(onPhone.now?.episodes).toHaveLength(0));
+    expect(onPhone.now?.hasUnsynced).toBe(false);
+    expect(getWriteStatus().outstanding).toBe(true);
+    await enableNetwork(phone);
+    await vi.waitFor(() => expect(getWriteStatus().outstanding).toBe(false), { timeout: 5000 });
   });
 });
 

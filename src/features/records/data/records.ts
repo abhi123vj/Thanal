@@ -2,12 +2,17 @@ import {
   discardFailures,
   type FailedWrite,
   getFailures,
+  getWriteStatus,
+  markSynced,
+  markUnsent,
+  openFailures,
   type RawRecord,
-  replayKeptChanges,
+  resumeChanges,
   retryFailures,
   watchCollection,
   watchDocument,
   watchFailures,
+  watchWriteStatus,
   withFailures,
 } from "@/lib/firebase/records";
 import { type Profile, profileSchema } from "@/features/account/domain/profile";
@@ -21,7 +26,8 @@ import {
 import { type CustomOption, customOptionFieldsSchema } from "@/features/options/domain/options";
 import { type CheckIn, checkInFieldsSchema } from "@/features/check-ins/domain/check-in";
 
-export { discardFailures, retryFailures };
+export { discardFailures, getWriteStatus, markUnsent, retryFailures, watchWriteStatus };
+export { isKeptOnDevice } from "@/lib/firebase/firestore";
 
 /** Every collection under a user. Export and deletion must cover all of them. */
 export const COLLECTIONS = [
@@ -137,18 +143,33 @@ export function buildRecords(
 /** Follows everything the user has. Statistics need all of it anyway (D-16). */
 export function watchRecords(userId: string, onChange: (records: Records) => void): () => void {
   const state: State = { lists: {}, failed: false };
-  void replayKeptChanges(userId);
-  const publish = () => onChange(buildRecords(userId, state, getFailures()));
+  const closeFailures = openFailures(userId);
+  const publish = () => {
+    const records = buildRecords(userId, state, getFailures());
+    onChange(records);
+    return records;
+  };
+  /** After news from Firestore, which came from the server unless `fromCache`. */
+  const publishNews = (fromCache: boolean) => {
+    const { isComplete, hasUnsynced } = publish();
+    if (!fromCache && isComplete && !hasUnsynced) markSynced();
+  };
   const onError = () => {
     state.failed = true;
     publish();
   };
+  let stopped = false;
+  void resumeChanges(userId).then(() => {
+    // The lists may have been confirmed while this was still being settled.
+    if (!stopped) publishNews(false);
+  });
   const stops = [
+    () => (stopped = true),
     watchDocument(
       `users/${userId}`,
       (record, fromCache) => {
         state.profile = { record, fromCache };
-        publish();
+        publishNews(fromCache);
       },
       onError,
     ),
@@ -157,12 +178,13 @@ export function watchRecords(userId: string, onChange: (records: Records) => voi
         `users/${userId}/${name}`,
         (records, fromCache) => {
           state.lists[name] = { records, fromCache };
-          publish();
+          publishNews(fromCache);
         },
         onError,
       ),
     ),
     watchFailures(publish),
+    closeFailures,
   ];
   return () => stops.forEach((stop) => stop());
 }

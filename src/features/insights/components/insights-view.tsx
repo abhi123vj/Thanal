@@ -1,45 +1,36 @@
 "use client";
 
 import {
-  CalendarDays, Gauge, HeartPulse, Leaf, ListChecks, MapPin, NotebookPen, Pill, Search, Timer,
+  FileText, Leaf, NotebookPen, Rows3, Scale, Search, Sprout,
 } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useMemo } from "react";
 import { Page } from "@/components/page";
 import { useText } from "@/components/text-provider";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { describePeriod, type Effect } from "@/features/medications/domain/medication";
-import { locationLabel } from "@/features/episodes/domain/details";
-import { severityText } from "@/features/episodes/domain/describe";
-import { durationOf, type Episode } from "@/features/episodes/domain/episode";
-import { optionLabel, symptomLabel } from "@/features/options/domain/options";
+import { optionLabel } from "@/features/options/domain/options";
 import { useRecords } from "@/features/records/components/records-provider";
-import { type LocalDate, monthOf, startOfMonth } from "@/lib/dates";
-import type { Text } from "@/lib/i18n";
-import {
-  checkInFacts, episodeFacts, type Fact, medicationFacts, scaleFact, startDayNote,
-} from "../domain/facts";
+import type { LocalDate } from "@/lib/dates";
+import { checkInFacts, scaleFact } from "../domain/facts";
+import { insightsFor } from "../domain/insights";
 import { type DateRange, formatRange } from "../domain/ranges";
-import {
-  checkInStats, episodeSeries, episodeStats, firstRecordDate, medicationStats, monthComparison,
-  monthlyStats, type Tally,
-} from "../domain/stats";
-import { ChartLoading } from "./chart-loading";
-import { MonthComparisonCard } from "./month-comparison";
-import { MonthTable } from "./month-table";
-import { PainMap } from "./pain-map";
+import { describeRange, patternText, rangeWithDays } from "../domain/words";
+import { ComparisonTable } from "./comparison-table";
+import { DurationCard } from "./duration-card";
+import { FactList } from "./fact-list";
+import { MedicationCard } from "./medication-card";
+import { MonthSection } from "./month-section";
+import { Overview } from "./overview";
 import { RangePicker, useRange } from "./range-picker";
+import { RecordedList } from "./recorded-list";
 import { ReliefList } from "./relief-list";
-import { TrendCard } from "./trend-card";
+import { SeverityCard } from "./severity-card";
+import { SymptomsCard } from "./symptoms-card";
+import { TallyBars } from "./tally-bars";
 import { useToday } from "./use-today";
-
-// The chart library is loaded only here and in trend-card, and only when shown.
-const MonthChart = dynamic(() => import("./month-chart").then((m) => m.MonthChart), {
-  ssr: false,
-  loading: () => <ChartLoading />,
-});
+import { WhereCard } from "./where-card";
 
 export function InsightsView() {
   const text = useText();
@@ -53,9 +44,8 @@ export function InsightsView() {
       <RangePicker state={state} today={today} />
       {!error && (
         <p className="mt-3" aria-live="polite">
-          {months === null
-            ? formatRange(text, range)
-            : t("insights.rangeSoFar", { range: formatRange(text, range) })}
+          <span className="block font-medium">{describeRange(text, months)}</span>
+          <span className="block text-text-muted">{rangeWithDays(text, range)}</span>
         </p>
       )}
       {!isComplete && (
@@ -63,196 +53,119 @@ export function InsightsView() {
           {t("insights.incomplete")}
         </p>
       )}
-      {!error && <Figures range={range} today={today} isCustom={months === null} />}
-      <Link
-        href="/reports"
-        className="mt-4 inline-flex min-h-11 items-center text-primary-strong underline"
-      >
-        {t("insights.report")}
-      </Link>
+      {!error && <Figures range={range} today={today} months={months} />}
     </Page>
   );
 }
 
 function Figures({
-  range,
+  range: { from, to },
   today,
-  isCustom,
+  months,
 }: {
   range: DateRange;
   today: LocalDate;
-  isCustom: boolean;
+  /** null for own dates. */
+  months: number | null;
 }) {
   const text = useText();
   const { t } = text;
   const { episodes, doses, medications, checkIns, customOptions } = useRecords();
-  const stats = episodeStats(episodes, range, checkIns);
-  const medication = medicationStats(doses, range);
-  const checkIn = checkInStats(checkIns, episodes, range);
-  const firstRecord = firstRecordDate(episodes, doses, checkIns);
-  // Own dates can reach back years before the first record.
-  const byMonth = monthlyStats(episodes, range, today, firstRecord, checkIns).filter(
-    (m) => !isCustom || m.coverage !== "none",
+  const source = useMemo(() => ({ episodes, doses, checkIns }), [episodes, doses, checkIns]);
+  // One calculation for the whole page, so that every section changes together.
+  const insights = useMemo(
+    () => insightsFor(source, { from, to }, months, today),
+    [source, from, to, months, today],
   );
-  const nothing = stats.headacheDays === 0 && medication.doses === 0 && checkIn.days === 0;
-  /** MED-8, when the doses are all of one medication in the list. */
-  const periodOf = (ids: readonly string[]) => {
-    const found = ids.length === 1 && medications.find((m) => m.id === ids[0]);
-    return found ? describePeriod(text, found) : null;
-  };
+  const { stats, medication, checkIn, firstRecord, comparison, patterns, range } = insights;
 
+  if (stats.headacheDays === 0 && medication.doses === 0 && checkIn.days === 0) {
+    return (
+      <Card className="mt-4">
+        {firstRecord ? (
+          <p>{t("insights.nothingInRange")}</p>
+        ) : (
+          <>
+            <p>{t("insights.nothingYet")}</p>
+            <Link
+              href="/home"
+              className="mt-1 inline-flex min-h-11 items-center text-primary-strong underline"
+            >
+              {t("nav.goHome")}
+            </Link>
+          </>
+        )}
+      </Card>
+    );
+  }
+  const pair = "grid grid-cols-1 items-start gap-6 lg:grid-cols-2";
   return (
-    <>
-      {nothing ? (
-        <Card className="mt-4">
-          {firstRecord ? (
-            <p>{t("insights.nothingInRange")}</p>
+    <div className="mt-5 grid grid-cols-1 gap-6">
+      <Overview insights={insights} />
+
+      <div className={`${pair} px-1 lg:gap-12 lg:px-6`}>
+        <section aria-labelledby="patterns">
+          <SectionHeading id="patterns" title={t("insights.patterns.title")} icon={Sprout} />
+          {patterns.length === 0 ? (
+            <p>{t("insights.patterns.none")}</p>
           ) : (
             <>
-              <p>{t("insights.nothingYet")}</p>
-              <Link
-                href="/home"
-                className="mt-1 inline-flex min-h-11 items-center text-primary-strong underline"
-              >
-                {t("nav.goHome")}
-              </Link>
+              <p className="text-sm text-text-muted">
+                {t("insights.patterns.from", { range: formatRange(text, range) })}
+              </p>
+              <ul className="mt-2 divide-y divide-border">
+                {patterns.map((p) => (
+                  <li key={p.kind} className="py-2.5">
+                    {patternText(text, p, customOptions)}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-sm text-text-muted">{t("insights.patterns.note")}</p>
             </>
           )}
-        </Card>
-      ) : (
-        <div className="mt-4 grid gap-6">
-          <section aria-labelledby="episodes">
-            <SectionHeading id="episodes" title={t("insights.episodes")} icon={HeartPulse} />
-            <FactCards facts={episodeFacts(text, stats)} />
-            <p className="mt-2 text-sm text-text-muted">{startDayNote(text, stats.startDayOnly)}</p>
-          </section>
+        </section>
+        <section aria-labelledby="recorded">
+          <SectionHeading id="recorded" title={t("insights.recorded.title")} icon={Rows3} />
+          <p className="mb-3 text-sm text-text-muted">{t("insights.recorded.note")}</p>
+          <RecordedList insights={insights} />
+        </section>
+      </div>
 
-          <Card aria-labelledby="by-month">
-            <SectionHeading id="by-month" title={t("insights.byMonth")} icon={CalendarDays} />
-            {firstRecord && startOfMonth(monthOf(firstRecord)) > range.from && (
-              <p className="mb-2 text-sm text-text-muted">
-                {t("insights.firstRecord", { date: text.date(firstRecord) })}
-              </p>
-            )}
-            <div className="grid gap-6 md:grid-cols-2">
-              <MonthChart months={byMonth} />
-              <MonthTable months={byMonth} />
-            </div>
-          </Card>
+      <MonthSection insights={insights} source={source} today={today} />
 
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            <TrendCard
-              title={t("insights.pain.title")}
-              icon={Gauge}
-              basis={t("insights.pain.basis")}
-              empty={t("insights.pain.empty")}
-              missing={(count) => t("insights.pain.missing", { count })}
-              series={episodeSeries(episodes, range, (e) => e.painPeak)}
-              range={range}
-              max={10}
-              tick={String}
-              format={(n) => severityText(text, n)}
-            />
-            <TrendCard
-              title={t("insights.duration.title")}
-              icon={Timer}
-              basis={t("insights.duration.basis")}
-              empty={t("insights.duration.empty")}
-              missing={(count) => t("insights.duration.missing", { count })}
-              series={episodeSeries(episodes, range, hoursOf)}
-              range={range}
-              tick={(hours) => t("dates.hoursShort", { count: hours })}
-              format={(hours) => text.duration(hours * HOUR_MS)}
-            />
-          </div>
+      <div className={pair}>
+        <SeverityCard insights={insights} episodes={episodes} />
+        <DurationCard insights={insights} episodes={episodes} />
+      </div>
 
-          {!isCustom && (
-            <MonthComparisonCard
-              comparison={monthComparison(episodes, today, firstRecord, checkIns)}
-              firstRecord={firstRecord}
-            />
-          )}
+      <Card aria-labelledby="comparison">
+        <SectionHeading id="comparison" title={t("insights.comparison.title")} icon={Scale} />
+        <ComparisonTable comparison={comparison} months={months} firstRecord={firstRecord} />
+      </Card>
 
-          {stats.locations.answered > 0 && (
-            <Card aria-labelledby="locations">
-              <SectionHeading id="locations" title={t("insights.whereItHurt")} icon={MapPin} />
-              <p className="mb-3 text-sm text-text-muted">
-                {t("insights.whereNote", {
-                  count: stats.locations.answered,
-                  total: stats.episodes,
-                })}
-              </p>
-              <div className="grid items-start gap-6 md:grid-cols-2">
-                <PainMap tally={stats.locations} />
-                <TallyBars tally={stats.locations} label={(id) => locationLabel(text, id)} />
-              </div>
-            </Card>
-          )}
+      <WhereCard insights={insights} />
 
-          <Card aria-labelledby="symptoms">
-            <SectionHeading id="symptoms" title={t("episode.symptoms")} icon={ListChecks} />
-            {stats.symptoms.answered === 0 ? (
-              <p className="mt-1 text-text-muted">{t("insights.noSymptoms")}</p>
-            ) : (
-              <>
-                <p className="text-sm text-text-muted">
-                  {t("insights.symptomsNote", {
-                    count: stats.symptoms.answered,
-                    total: stats.episodes,
-                  })}
-                </p>
-                <TallyBars tally={stats.symptoms} label={(id) => symptomLabel(text, id, customOptions)} />
-              </>
-            )}
-          </Card>
-
+      <div className={pair}>
+        <div className="grid grid-cols-1 gap-6">
+          <SymptomsCard insights={insights} customOptions={customOptions} />
           {stats.triggers.answered > 0 && (
             <Card aria-labelledby="triggers">
               <SectionHeading id="triggers" title={t("episode.triggers")} icon={Search} />
               <p className="text-sm text-text-muted">
                 {t("insights.triggersNote")}
               </p>
-              <TallyList
+              <p className="mt-1 text-sm text-text-muted">
+                {t("insights.withAny", { count: stats.triggers.answered })}
+              </p>
+              <TallyBars
                 tally={stats.triggers}
                 label={(id) => optionLabel(text, "trigger", id, customOptions)}
               />
             </Card>
           )}
-
-          <section aria-labelledby="medication">
-            <SectionHeading id="medication" title={t("episode.medication")} icon={Pill} />
-            {medication.doses === 0 ? (
-              <p className="text-text-muted">{t("insights.noMedication")}</p>
-            ) : (
-              <>
-                <FactCards facts={medicationFacts(text, medication)} />
-                <Card className="mt-2">
-                  <ul className="grid gap-3">
-                    {medication.medications.map((m) => (
-                      <li key={m.name}>
-                        <span className="block font-medium break-words">{m.name}</span>
-                        <span className="block">
-                          {t("units.dosesOnDays", { doses: m.doses, days: m.days })}
-                        </span>
-                        {periodOf(m.medicationIds) && (
-                          <span className="block text-sm text-text-muted">
-                            {periodOf(m.medicationIds)}
-                          </span>
-                        )}
-                        <span className="block text-sm">
-                          {t("insights.helpedCounts", { counts: effectsText(text, m.effects) })}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </Card>
-                <p className="mt-2 text-sm text-text-muted">
-                  {t("insights.medicationNote")}
-                </p>
-              </>
-            )}
-          </section>
-
+        </div>
+        <div className="grid grid-cols-1 gap-6">
+          <MedicationCard insights={insights} doses={doses} medications={medications} />
           {stats.relief.answered > 0 && (
             <Card aria-labelledby="relief">
               <SectionHeading id="relief" title={t("episode.relief")} icon={Leaf} />
@@ -262,86 +175,32 @@ function Figures({
               <ReliefList relief={stats.relief} customOptions={customOptions} />
             </Card>
           )}
-
-          {checkIn.days > 0 && (
-            <section aria-labelledby="check-ins">
-              <SectionHeading id="check-ins" title={t("insights.checkIns")} icon={NotebookPen} />
-              <FactCards
-                facts={[
-                  ...checkInFacts(text, checkIn),
-                  ...checkIn.custom.map(({ id, summary }) =>
-                    scaleFact(text, optionLabel(text, "check_in_factor", id, customOptions), summary),
-                  ),
-                ]}
-              />
-            </section>
-          )}
         </div>
+      </div>
+
+      {checkIn.days > 0 && (
+        <Card aria-labelledby="check-ins">
+          <SectionHeading id="check-ins" title={t("insights.checkIns")} icon={NotebookPen} />
+          <FactList
+            facts={[
+              ...checkInFacts(text, checkIn),
+              ...checkIn.custom.map(({ id, summary }) =>
+                scaleFact(text, optionLabel(text, "check_in_factor", id, customOptions), summary),
+              ),
+            ]}
+          />
+        </Card>
       )}
-    </>
-  );
-}
 
-const HOUR_MS = 3_600_000;
-/** In hours, so that the scale has round numbers. */
-const hoursOf = (e: Episode) => {
-  const ms = durationOf(e);
-  return ms === null ? null : ms / HOUR_MS;
-};
-
-const EFFECT_ORDER: Effect[] = ["good", "some", "none"];
-
-/** MED-9: counts of the user's own answers, with the doses that have none. */
-export const effectsText = ({ t }: Text, effects: Record<Effect | "notRecorded", number>) =>
-  [
-    ...EFFECT_ORDER.map((e) =>
-      t("insights.answerCount", { answer: t(`labels.effect.${e}`), count: effects[e] }),
-    ),
-    t("insights.noAnswer", { count: effects.notRecorded }),
-  ].join(", ");
-
-/** The count says it all; the bar only makes it quicker to see. */
-function TallyBars({ tally, label }: { tally: Tally; label: (id: string) => string }) {
-  const { t } = useText();
-  return (
-    <ul className="mt-2 grid gap-2">
-      {tally.items.map((item) => (
-        <li key={item.id}>
-          <span className="flex justify-between gap-4">
-            <span className="min-w-0 break-words">{label(item.id)}</span>
-            <span className="shrink-0 tabular-nums">
-              {t("common.outOf", { count: item.count, total: tally.answered })}
-            </span>
-          </span>
-          <Progress aria-hidden className="mt-1" value={(item.count / tally.answered) * 100} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function TallyList({ tally, label }: { tally: Tally; label: (id: string) => string }) {
-  const { t } = useText();
-  return (
-    <>
-      <p className="mt-1 text-sm text-text-muted">
-        {t("insights.withAny", { count: tally.answered })}
-      </p>
-      <TallyBars tally={tally} label={label} />
-    </>
-  );
-}
-
-function FactCards({ facts }: { facts: readonly Fact[] }) {
-  return (
-    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {facts.map(({ name, value, basis }) => (
-        <div key={name} className="rounded-card border border-border bg-surface shadow-soft p-3">
-          <dt className="text-sm">{name}</dt>
-          {value !== null && <dd className="text-2xl font-semibold">{value}</dd>}
-          {basis && <dd className="text-sm text-text-muted">{basis}</dd>}
+      <section aria-labelledby="doctor" className="rounded-card bg-sunk p-4 sm:p-6">
+        <SectionHeading id="doctor" title={t("insights.doctor.title")} icon={FileText} />
+        <div className="grid items-center gap-4 md:grid-cols-[1fr_auto]">
+          <p>{t("insights.doctor.note")}</p>
+          <Button asChild size="lg">
+            <Link href="/reports">{t("insights.report")}</Link>
+          </Button>
         </div>
-      ))}
-    </dl>
+      </section>
+    </div>
   );
 }

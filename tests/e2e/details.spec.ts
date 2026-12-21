@@ -8,15 +8,13 @@ const section = (page: Page, title: string) => page.getByRole("region", { name: 
 const open = (page: Page, title: string) =>
   section(page, title).getByRole("button", { expanded: false }).first().click();
 
-/** Starts an episode with one tap and opens it, as someone would afterwards. */
+/** Starts an episode with one tap and opens its details, as someone would afterwards. */
 async function startAndOpen(page: Page) {
   await page.getByRole("button", { name: "Start migraine" }).click();
-  // The place is one closed row (D-45). Nothing else is added to quick logging.
-  const sheet = page.getByRole("dialog");
-  await expect(sheet.getByText(/trigger|aura/i)).toHaveCount(0);
-  await expect(sheet.getByRole("group", { name: /^Head from/ })).toHaveCount(0);
-  await sheet.getByRole("button", { name: "Done", exact: true }).click();
-  await page.getByRole("link", { name: /Migraine/ }).first().click();
+  // The quick update has no triggers or aura (D-45, D-60): those are details.
+  const quick = page.getByRole("region", { name: "Quick update" });
+  await expect(quick.getByText(/trigger|aura/i)).toHaveCount(0);
+  await page.getByRole("link", { name: /^Add more details/ }).click();
   await expect(page).toHaveURL(/\/episodes\/[0-9a-f-]{36}$/);
 }
 
@@ -115,22 +113,20 @@ test("the head map from quick logging, offline", async ({ page, context }) => {
   await startAsNewUser(page);
   await context.setOffline(true);
   await page.getByRole("button", { name: "Start migraine" }).click();
-  const sheet = page.getByRole("dialog");
   // At a person's pace. A tap near the start button within 400 ms is taken for
-  // the second half of a double tap and ignored (second-tap.ts); this row is
-  // below the fold, so no hand reaches it that fast, but a test can.
+  // the second half of a double tap and ignored (second-tap.ts).
   await page.waitForTimeout(400);
-  await sheet.getByRole("button", { name: "Where does it hurt?" }).click();
+  await page.getByRole("tab", { name: /^Where/ }).click();
+  const quick = page.getByRole("region", { name: "Quick update" });
   for (const name of ["Around the left eye", "Forehead"]) {
-    await sheet.getByRole("button", { name, exact: true }).click();
+    await quick.getByRole("button", { name, exact: true }).click();
   }
   await expectNoSidewaysScroll(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await sheet.getByRole("button", { name: /^Where does it hurt/ }).click();
-  await expect(sheet.getByText("Around the left eye, Forehead")).toBeVisible();
-  await sheet.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("tab", { name: /^Where ?2$/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "So far" })).toContainText("Around the left eye, Forehead");
   await context.setOffline(false);
-  await page.getByRole("link", { name: /Migraine/ }).first().click();
+  await page.getByRole("link", { name: /^Add more details/ }).click();
   await expect(section(page, "Pain location")).toContainText("Around the left eye, Forehead");
 });
 

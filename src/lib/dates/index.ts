@@ -151,3 +151,28 @@ export function eachMonth(from: LocalMonth, to: LocalMonth): LocalMonth[] {
 export function weekdayOf(date: LocalDate): number {
   return (new Date(toUtc(date)).getUTCDay() + 6) % 7;
 }
+
+/** Where a key moves to in the calendar, or null if it is not a movement key. */
+export function moveDay(date: LocalDate, key: string, lastDay: LocalDate): LocalDate | null {
+  const month = monthOf(date);
+  const inMonth = (count: number) => {
+    const target = addMonths(month, count);
+    const day = addDays(startOfMonth(target), daysBetween(startOfMonth(month), date));
+    return monthOf(day) === target ? day : endOfMonth(target);
+  };
+  const moves: Record<string, () => LocalDate> = {
+    ArrowLeft: () => addDays(date, -1),
+    ArrowRight: () => addDays(date, 1),
+    ArrowUp: () => addDays(date, -7),
+    ArrowDown: () => addDays(date, 7),
+    // The ends of the week, without leaving the month.
+    Home: () => later(addDays(date, -weekdayOf(date)), startOfMonth(month)),
+    End: () => earlier(addDays(date, 6 - weekdayOf(date)), endOfMonth(month)),
+    PageUp: () => inMonth(-1),
+    PageDown: () => inMonth(1),
+  };
+  const move = Object.hasOwn(moves, key) ? moves[key] : undefined;
+  return move ? earlier(move(), lastDay) : null;
+}
+const earlier = (a: LocalDate, b: LocalDate) => (a < b ? a : b);
+const later = (a: LocalDate, b: LocalDate) => (a > b ? a : b);

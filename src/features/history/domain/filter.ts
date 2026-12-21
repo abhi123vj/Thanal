@@ -1,17 +1,27 @@
 import type { LocalDate } from "@/lib/dates";
 import { getText, LOCALES, type Text } from "@/lib/i18n";
 import { touchesRange } from "../../episodes/domain/days";
-import { type Episode, type EpisodeType, severityBand } from "../../episodes/domain/episode";
+import { durationOf, type Episode, type EpisodeType, severityBand } from "../../episodes/domain/episode";
 import { type CustomOption, symptomLabel } from "../../options/domain/options";
 
 export const SEVERITY_FILTERS = ["not_recorded", "no_pain", "mild", "moderate", "severe"] as const;
 export type SeverityFilter = (typeof SEVERITY_FILTERS)[number];
+
+export const STATUS_FILTERS = ["ongoing", "ended"] as const;
+export type StatusFilter = (typeof STATUS_FILTERS)[number];
+
+export const SORTS = ["newest", "oldest", "longest", "severest"] as const;
+export type Sort = (typeof SORTS)[number];
 
 export type Filters = {
   from: LocalDate | null;
   to: LocalDate | null;
   severity: SeverityFilter | null;
   type: EpisodeType | null;
+  status: StatusFilter | null;
+  /** A name as logged with a dose that is linked to the episode. */
+  medication: string | null;
+  symptom: string | null;
   search: string;
 };
 export const NO_FILTERS: Filters = {
@@ -19,6 +29,9 @@ export const NO_FILTERS: Filters = {
   to: null,
   severity: null,
   type: null,
+  status: null,
+  medication: null,
+  symptom: null,
   search: "",
 };
 
@@ -47,22 +60,29 @@ export function normalize(text: string): string {
     .toLowerCase();
 }
 
+type Linked = { episodeId: string | null; medicationName: string };
+
+/** The doses linked to each episode, in the order given. */
+export function dosesByEpisode<D extends Linked>(doses: readonly D[]): Map<string, D[]> {
+  const byEpisode = new Map<string, D[]>();
+  for (const dose of doses) {
+    if (!dose.episodeId) continue;
+    const own = byEpisode.get(dose.episodeId);
+    if (own) own.push(dose);
+    else byEpisode.set(dose.episodeId, [dose]);
+  }
+  return byEpisode;
+}
+
 /**
  * What can be searched in each episode, by ID. Built once per change to the
  * records. Symptoms are found by their name in either language.
  */
 export function searchIndex(
   episodes: readonly Episode[],
-  doses: readonly { episodeId: string | null; medicationName: string }[],
+  linked: ReadonlyMap<string, readonly Linked[]>,
   custom: readonly CustomOption[],
 ): Map<string, string> {
-  const medications = new Map<string, string[]>();
-  for (const { episodeId, medicationName } of doses) {
-    if (!episodeId) continue;
-    const names = medications.get(episodeId);
-    if (names) names.push(medicationName);
-    else medications.set(episodeId, [medicationName]);
-  }
   return new Map(
     episodes.map((e) => [
       e.id,
@@ -72,7 +92,7 @@ export function searchIndex(
           ...e.symptomIds.flatMap((id) =>
             LOCALES.map((locale) => symptomLabel(getText(locale), id, custom)),
           ),
-          ...(medications.get(e.id) ?? []),
+          ...(linked.get(e.id) ?? []).map((d) => d.medicationName),
         ].join("\n"),
       ),
     ]),
@@ -82,12 +102,16 @@ export function searchIndex(
 /** Every filter must match, and every word searched for must appear somewhere. */
 export function filterEpisodes(
   episodes: readonly Episode[],
-  { from, to, severity, type, search }: Filters,
+  { from, to, severity, type, status, medication, symptom, search }: Filters,
   index: ReadonlyMap<string, string>,
+  linked: ReadonlyMap<string, readonly Linked[]> = new Map(),
 ): Episode[] {
   const words = normalize(search).split(/\s+/).filter(Boolean);
   return episodes.filter((e) => {
     if (type && e.type !== type) return false;
+    if (status && e.status !== status) return false;
+    if (symptom && !e.symptomIds.includes(symptom)) return false;
+    if (medication && !linked.get(e.id)?.some((d) => d.medicationName === medication)) return false;
     if (severity && severityOf(e.painPeak) !== severity) return false;
     if (!touchesRange(e, from ?? "0000-01-01", to ?? "9999-12-31")) return false;
     const text = index.get(e.id) ?? "";
@@ -95,16 +119,33 @@ export function filterEpisodes(
   });
 }
 
-/** The filters in use, in words. Empty when there are none. */
+/**
+ * Sorts a list that is newest first. Episodes without the value sorted by come
+ * last, still newest first: an unknown length is not a short one.
+ */
+export function sortEpisodes(newestFirst: readonly Episode[], sort: Sort): Episode[] {
+  if (sort === "newest") return [...newestFirst];
+  if (sort === "oldest") return newestFirst.toReversed();
+  const valueOf = sort === "longest" ? durationOf : (e: Episode) => e.painPeak;
+  return newestFirst.toSorted((a, b) => (valueOf(b) ?? -1) - (valueOf(a) ?? -1));
+}
+
+/** The filters in use, in words, each with its name so that it can be removed. */
 export function describeFilters(
-  { t, date }: Text,
-  { from, to, severity, type, search }: Filters,
-): string[] {
-  return [
-    type && t(`labels.type.${type}`),
-    severity && t(`labels.severityFilter.${severity}`),
-    from && t("history.fromDate", { date: date(from) }),
-    to && t("history.toDate", { date: date(to) }),
-    search.trim() && t("history.searched", { words: search.trim() }),
-  ].filter((text): text is string => Boolean(text));
+  text: Text,
+  { from, to, severity, type, status, medication, symptom, search }: Filters,
+  custom: readonly CustomOption[] = [],
+): { filter: keyof Filters; words: string }[] {
+  const { t, date } = text;
+  const all: { filter: keyof Filters; words: string | null | "" }[] = [
+    { filter: "type", words: type && t(`labels.type.${type}`) },
+    { filter: "status", words: status && t(`history.status.${status}`) },
+    { filter: "severity", words: severity && t(`labels.severityFilter.${severity}`) },
+    { filter: "medication", words: medication },
+    { filter: "symptom", words: symptom && symptomLabel(text, symptom, custom) },
+    { filter: "from", words: from && t("history.fromDate", { date: date(from) }) },
+    { filter: "to", words: to && t("history.toDate", { date: date(to) }) },
+    { filter: "search", words: search.trim() && t("history.searched", { words: search.trim() }) },
+  ];
+  return all.flatMap(({ filter, words }) => (words ? [{ filter, words }] : []));
 }

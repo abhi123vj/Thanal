@@ -42,7 +42,7 @@ export function describeTaken(
 ): string {
   const date = text.date(d.takenDate);
   if (d.takenPrecision === "dateOnly") return date;
-  const time = localTimeOf(d.takenAt, d.timeZone);
+  const time = text.time(localTimeOf(d.takenAt, d.timeZone));
   return `${date}, ${text.about(time, d.takenPrecision === "approximate")}`;
 }
 

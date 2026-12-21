@@ -6,7 +6,6 @@ import { Page } from "@/components/page";
 import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { useRecords } from "@/features/records/components/records-provider";
-import { useSavedText } from "@/features/records/components/sync-status";
 import { describePeriod, type Medication } from "../domain/medication";
 import { DoseSheet } from "./dose-sheet";
 import { type MedicationChange, MedicationSheet } from "./medication-sheet";
@@ -14,7 +13,7 @@ import { type MedicationChange, MedicationSheet } from "./medication-sheet";
 export function MedicationsPage() {
   const { t } = useText();
   return (
-    <Page title={t("medication.title")} back={{ href: "/settings", label: t("nav.settings") }}>
+    <Page title={t("medication.title")} back={{ href: "/settings?section=diary", label: t("settings.sections.diary.title") }}>
       <MedicationList />
     </Page>
   );
@@ -26,8 +25,7 @@ export function MedicationList() {
   const [logging, setLogging] = useState(false);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Medication>();
-  const [done, setDone] = useState<{ id: string; name: string; change: MedicationChange } | null>(null);
-  const savedText = useSavedText(done?.id ?? null);
+  const [done, setDone] = useState<{ name: string; change: MedicationChange } | null>(null);
 
   const active = medications.filter((m) => !m.archived);
   const archived = medications.filter((m) => m.archived);
@@ -50,7 +48,7 @@ export function MedicationList() {
         </div>
         <DoseSheet open={logging} onOpenChange={setLogging} />
         <p role="status" className="mt-2 text-sm text-text-muted wrap-anywhere empty:hidden">
-          {done && `${t(`medication.${done.change}`, { name: done.name })} ${savedText}`}
+          {done && t(`medication.${done.change}`, { name: done.name })}
         </p>
       </div>
       {active.length > 0 ? (
@@ -73,8 +71,8 @@ export function MedicationList() {
         open={open}
         onOpenChange={setOpen}
         medication={editing}
-        onDone={(id, name, change) => {
-          setDone({ id, name, change });
+        onDone={(_id, name, change) => {
+          setDone({ name, change });
           setOpen(false);
         }}
       />

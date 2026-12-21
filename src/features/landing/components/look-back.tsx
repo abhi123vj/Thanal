@@ -99,7 +99,7 @@ function ExampleCalendar() {
                       <span className="sr-only">{day.label}</span>
                       <span aria-hidden className="leading-6">{Number(day.date.slice(8))}</span>
                       <span aria-hidden className="flex h-4 items-center">
-                        {day.mark && <Mark type={day.mark} />}
+                        {day.kind && <Mark type={day.kind} />}
                       </span>
                       <Bars level={day.severity === null ? 0 : severityLevel(day.severity)} />
                     </div>
@@ -111,7 +111,7 @@ function ExampleCalendar() {
         </tbody>
       </table>
       <div className="-mx-3 mt-2">
-        <CalendarKey />
+        <CalendarKey tinted={false} />
       </div>
     </>
   );

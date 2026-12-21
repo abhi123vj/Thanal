@@ -1,6 +1,7 @@
 import type { Text } from "@/lib/i18n";
 import {
-  type CheckInStats, type EpisodeStats, type MedicationStats, MIN_FOR_AVERAGE, type ScaleSummary,
+  type CheckInStats, type EpisodeStats, type MedicationStats, MIN_FOR_AVERAGE,
+  type RecordedTime, type ScaleSummary,
 } from "./stats";
 
 /** One statistic in words. Insights and reports both use these, so they agree. */
@@ -58,6 +59,19 @@ export function episodeFacts(text: Text, stats: EpisodeStats): Fact[] {
           basis: t("facts.from", { count: duration.count, total: episodes }),
         },
   ];
+}
+
+/** Hidden without a single known length, because "0 min" would be untrue. */
+export function timeFact(text: Text, time: RecordedTime, episodes: number): Fact {
+  const { t } = text;
+  const name = t("facts.recordedTime");
+  return time.count === 0
+    ? { name, value: null, basis: t("facts.noTimes") }
+    : {
+        name,
+        value: text.about(text.duration(time.ms), time.approximate),
+        basis: t("facts.from", { count: time.count, total: episodes }),
+      };
 }
 
 export const medicationFacts = ({ t }: Text, stats: MedicationStats): Fact[] => [

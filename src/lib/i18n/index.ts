@@ -1,5 +1,6 @@
 import { createTranslator } from "use-intl/core";
-import { type LocalDate, type LocalMonth, startOfMonth } from "../dates";
+import { type LocalDate, type LocalMonth, type LocalTime, startOfMonth } from "../dates";
+import { type Clock, DEFAULT_CLOCK } from "./clock";
 import en from "./messages/en.json";
 import ml from "./messages/ml.json";
 
@@ -34,7 +35,7 @@ const translator = (locale: Locale) =>
     },
   });
 
-function createText(locale: Locale) {
+function createText(locale: Locale, clock: Clock) {
   const t = translator(locale);
   const format = (options: Intl.DateTimeFormatOptions) => {
     // Malayalam also uses the digits 0 to 9, which is what people there write.
@@ -51,9 +52,21 @@ function createText(locale: Locale) {
 
   return {
     locale,
+    clock,
     t,
+    /**
+     * "2:30 PM" or "14:30", as chosen. Every time on screen goes through here.
+     * AM and PM stay in English letters in Malayalam, as people write them.
+     */
+    time(value: LocalTime): string {
+      if (clock === "24") return value;
+      const hour = Number(value.slice(0, 2));
+      return `${hour % 12 || 12}:${value.slice(3, 5)}\u00a0${hour < 12 ? "AM" : "PM"}`;
+    },
     /** "20 December 2026" */
     date: format({ day: "numeric", month: "long", year: "numeric" }),
+    /** "20 Dec 2026", for a date field */
+    fieldDate: format({ day: "numeric", month: "short", year: "numeric" }),
     /** "20 Dec" */
     shortDate: format({ day: "numeric", month: "short" }),
     /** "20 December" */
@@ -73,7 +86,7 @@ function createText(locale: Locale) {
     /** "about 22:00" when it is approximate. */
     about: (value: string, approximate: boolean) =>
       approximate ? t("common.about", { value }) : value,
-    /** "45 min", "4 h 30 min", "3 days 2 h" */
+    /** "45 min", "4 h 30 min", "3 days 2 h 5 min" */
     duration(ms: number): string {
       const minutes = Math.max(0, Math.round(ms / 60_000));
       const days = Math.floor(minutes / 1440);
@@ -82,7 +95,7 @@ function createText(locale: Locale) {
       return [
         days > 0 && t("dates.days", { count: days }),
         hours > 0 && t("dates.hours", { count: hours }),
-        days === 0 && (rest > 0 || hours === 0) && t("dates.minutes", { count: rest }),
+        (rest > 0 || minutes === 0) && t("dates.minutes", { count: rest }),
       ]
         .filter(Boolean)
         .join(" ");
@@ -90,14 +103,15 @@ function createText(locale: Locale) {
   };
 }
 
-/** One language: its messages, and its way of writing dates and durations. */
+/** One language: its messages, and its way of writing dates, times and durations. */
 export type Text = ReturnType<typeof createText>;
 export type MessageKey = Parameters<Text["t"]>[0];
 
-const made = new Map<Locale, Text>();
+const made = new Map<string, Text>();
 /** The same object every time, so it can be a dependency of an effect or a memo. */
-export function getText(locale: Locale): Text {
-  let text = made.get(locale);
-  if (!text) made.set(locale, (text = createText(locale)));
+export function getText(locale: Locale, clock: Clock = DEFAULT_CLOCK): Text {
+  const key = `${locale}-${clock}`;
+  let text = made.get(key);
+  if (!text) made.set(key, (text = createText(locale, clock)));
   return text;
 }

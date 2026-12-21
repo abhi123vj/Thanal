@@ -4,7 +4,6 @@ import { ChartColumn, CalendarDays, House, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoLockup } from "@/components/brand/logo";
-import { LanguageSwitch } from "@/components/language-switch";
 import { useText } from "@/components/text-provider";
 import type { MessageKey } from "@/lib/i18n";
 
@@ -55,7 +54,6 @@ export function AppNav() {
           );
         })}
       </ul>
-      <LanguageSwitch className="mx-3 mt-6 hidden lg:inline-flex" />
     </nav>
   );
 }

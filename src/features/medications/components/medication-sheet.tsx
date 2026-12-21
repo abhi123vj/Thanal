@@ -3,6 +3,7 @@
 import { type FormEvent, useId, useRef, useState } from "react";
 import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-field";
 import { Field } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { useRecords } from "@/features/records/components/records-provider";
@@ -122,13 +123,13 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
         <div className="grid gap-3 min-[26rem]:grid-cols-2">
           <Field label={t("medication.startedOn")}>
             {(props) => (
-              <input
+              <DateField
                 {...props}
-                type="date"
+                clearable
                 max={today}
                 value={startedOn}
-                onChange={(e) => {
-                  setStartedOn(e.target.value);
+                onChange={(value) => {
+                  setStartedOn(value);
                   setDateProblem(null);
                 }}
               />
@@ -136,13 +137,13 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
           </Field>
           <Field label={t("medication.stoppedOn")} error={dateProblem && t(`problems.${dateProblem}`)}>
             {(props) => (
-              <input
+              <DateField
                 {...props}
-                type="date"
+                clearable
                 max={today}
                 value={stoppedOn}
-                onChange={(e) => {
-                  setStoppedOn(e.target.value);
+                onChange={(value) => {
+                  setStoppedOn(value);
                   setDateProblem(null);
                 }}
               />

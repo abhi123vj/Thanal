@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { Check, ChevronDown, Languages } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useLanguage } from "@/components/text-provider";
+import { Segmented } from "@/components/ui/segmented";
 import { LOCALE_NAMES, LOCALES } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/language";
 
@@ -74,28 +75,19 @@ export function LanguageSwitch({
 }
 
 /** The same choice with every language in view, for Settings. */
-export function LanguageChoice() {
+export function LanguageChoice({ labelledBy }: { labelledBy: string }) {
   const { text, setLocale } = useLanguage();
   return (
-    <fieldset aria-describedby="language-note">
-      <legend className="text-lg font-semibold">{text.t("language.label")}</legend>
-      <div className="mt-1">
-        {LOCALES.map((locale) => (
-          <label key={locale} lang={locale} className="flex min-h-11 items-center gap-3">
-            <input
-              type="radio"
-              name="language"
-              className="size-5 shrink-0 accent-primary-strong"
-              checked={text.locale === locale}
-              onChange={() => setLocale(locale)}
-            />
-            {LOCALE_NAMES[locale]}
-          </label>
-        ))}
-      </div>
-      <p id="language-note" className="mt-1 text-sm text-text-muted">
-        {text.t("language.note")}
-      </p>
-    </fieldset>
+    <Segmented
+      name="language"
+      labelledBy={labelledBy}
+      value={text.locale}
+      onChange={setLocale}
+      options={LOCALES.map((locale) => ({
+        value: locale,
+        label: LOCALE_NAMES[locale],
+        lang: locale,
+      }))}
+    />
   );
 }

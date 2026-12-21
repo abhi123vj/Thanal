@@ -4,7 +4,9 @@ import { useId } from "react";
 import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { DateField } from "@/components/ui/date-field";
 import { Field } from "@/components/ui/field";
+import { TimeField } from "@/components/ui/time-field";
 import type { LocalDate } from "@/lib/dates";
 import type { Problem } from "@/lib/i18n";
 import {
@@ -32,17 +34,13 @@ export function TimeFields({
 }) {
   const { t } = useText();
   const id = useId();
-  const onBlur =
-    (timeKey: "startTime" | "endTime") => (event: React.FocusEvent<HTMLFieldSetElement>) => {
-      const input = event.target;
-      // A half-typed time in an empty input causes no change event.
-      const time =
-        input instanceof HTMLInputElement && input.type === "time" ? readTime(input) : form[timeKey];
-      const next = time === form[timeKey] ? form : { ...form, [timeKey]: time };
-      // Moving from the date to the time of one group is not the end of an edit.
-      if (!event.currentTarget.contains(event.relatedTarget)) onChange(next, "done");
-      else if (next !== form) onChange(next, "unfinished");
-    };
+  const onBlur = (event: React.FocusEvent<HTMLFieldSetElement>) => {
+    const to = event.relatedTarget;
+    // Moving from the date to the time of one group is not the end of an edit,
+    // and neither is opening the calendar or the clock.
+    if (event.currentTarget.contains(to) || to?.closest("[data-picker]")) return;
+    onChange(form, "done");
+  };
 
   const chooseEnd = (end: EndKind) => {
     const endDate = end === "time" ? form.endDate || form.startDate : form.endDate;
@@ -53,7 +51,7 @@ export function TimeFields({
 
   return (
     <div className="space-y-6">
-      <fieldset onBlur={onBlur("startTime")}>
+      <fieldset onBlur={onBlur}>
         <legend className="mb-2 text-lg font-semibold">{t("episode.start")}</legend>
         <DateAndTime
           name="start"
@@ -64,12 +62,12 @@ export function TimeFields({
           timeError={errors.startTime}
           timeHint={t("episode.dateOnlyHint")}
           today={today}
-          onDate={(startDate) => onChange({ ...form, startDate }, "typing")}
+          onDate={(startDate, state) => onChange({ ...form, startDate }, state)}
           onTime={(startTime, state) => onChange({ ...form, startTime }, state)}
           onApproximate={(startApproximate) => onChange({ ...form, startApproximate }, "done")}
         />
       </fieldset>
-      <fieldset onBlur={onBlur("endTime")}>
+      <fieldset onBlur={onBlur}>
         <legend className="mb-2 text-lg font-semibold">{t("episode.end")}</legend>
         {END_KINDS.map((kind) => (
           <label key={kind} className="flex min-h-11 items-center gap-3">
@@ -93,7 +91,7 @@ export function TimeFields({
               dateError={errors.endDate}
               timeError={errors.endTime}
               today={today}
-              onDate={(endDate) => onChange({ ...form, endDate }, "typing")}
+              onDate={(endDate, state) => onChange({ ...form, endDate }, state)}
               onTime={(endTime, state) => onChange({ ...form, endTime }, state)}
               onApproximate={(endApproximate) =>
                 onChange({ ...form, endApproximate }, form.endDate ? "done" : "unfinished")
@@ -128,7 +126,7 @@ function DateAndTime({
   timeError?: Problem;
   timeHint?: string;
   today: LocalDate;
-  onDate: (date: string) => void;
+  onDate: (date: string, state: ChangeState) => void;
   onTime: (time: string, state: ChangeState) => void;
   onApproximate: (approximate: boolean) => void;
 }) {
@@ -137,13 +135,12 @@ function DateAndTime({
     <div className="space-y-3">
       <Field label={t(`episode.${name}Date`)} error={dateError && t(`problems.${dateError}`)}>
         {(props) => (
-          <input
+          <DateField
             {...props}
-            type="date"
             min="1900-01-01"
             max={today}
             value={date}
-            onChange={(event) => onDate(event.target.value)}
+            onChange={(value, partial) => onDate(value, partial ? "unfinished" : "typing")}
           />
         )}
       </Field>
@@ -157,11 +154,12 @@ function DateAndTime({
               className="min-w-0 flex-1"
             >
               {(props) => (
-                <input
+                <TimeField
                   {...props}
-                  type="time"
                   value={time === PARTIAL_TIME ? "" : time}
-                  onChange={(event) => onTime(readTime(event.target), "typing")}
+                  onChange={(value, partial) =>
+                    partial ? onTime(PARTIAL_TIME, "unfinished") : onTime(value, "typing")
+                  }
                 />
               )}
             </Field>
@@ -196,9 +194,6 @@ function DateAndTime({
     </div>
   );
 }
-
-const readTime = (input: HTMLInputElement) =>
-  input.validity.badInput ? PARTIAL_TIME : input.value;
 
 /** Asked in place, because a dialog would interrupt someone still choosing. */
 export function LongEpisodeQuestion({ onConfirm }: { onConfirm: () => void }) {

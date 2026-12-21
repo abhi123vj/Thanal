@@ -76,6 +76,7 @@ export function HeadFigure({
   paint,
   counts,
   onArea,
+  selected,
   features = true,
   className,
 }: {
@@ -86,6 +87,8 @@ export function HeadFigure({
   counts?: ReadonlyMap<string, number>;
   /** Tapping anywhere in an area works, not only on its button. */
   onArea?: (id: string) => void;
+  /** One area with a dark edge, for the maps that look back. */
+  selected?: string | null;
   /** Off for small pictures, where a face would only be noise. */
   features?: boolean;
   className?: string;
@@ -111,8 +114,8 @@ export function HeadFigure({
             fill: color,
             fillOpacity: strength,
             // Only a marked area has an edge, so that the face is not cut up.
-            stroke: strength > 0 ? "var(--surface)" : "none",
-            strokeWidth: 2,
+            stroke: a.id === selected ? "var(--text)" : strength > 0 ? "var(--surface)" : "none",
+            strokeWidth: a.id === selected ? 5 : 2,
             transition: "fill-opacity 150ms ease-out",
           }}
         />
@@ -164,7 +167,7 @@ export function HeadFigure({
         areas.map((a) => {
           const count = counts.get(a.id);
           return count ? (
-            <g key={a.id}>
+            <g key={a.id} pointerEvents="none">
               <circle cx={a.x} cy={a.y} r="13" fill="var(--surface)" stroke="var(--control)" />
               <text
                 x={a.x}

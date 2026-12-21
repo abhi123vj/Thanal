@@ -16,6 +16,21 @@ export function countedDays(e: Dated, from: LocalDate, to: LocalDate): LocalDate
   return eachDay(e.startDate > from ? e.startDate : from, last < to ? last : to);
 }
 
+/**
+ * Milliseconds covered by any of these spans. Episodes may overlap (D-08), and
+ * an hour that two of them share is still one hour.
+ */
+export function coveredMs(spans: readonly (readonly [number, number])[]): number {
+  let total = 0;
+  let reached = -Infinity;
+  for (const [from, to] of [...spans].sort((a, b) => a[0] - b[0])) {
+    if (to <= reached) continue;
+    total += to - Math.max(from, reached);
+    reached = to;
+  }
+  return total;
+}
+
 /** What a check-in says about its day. */
 export type ReportedDay = {
   date: LocalDate;

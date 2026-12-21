@@ -8,7 +8,7 @@ Design for someone in a dark room, one eye open, holding a phone in one hand.
 2. Short sentences and familiar words.
 3. Tap before typing. Typing is never required to log an attack.
 4. Optional fields need no label saying so; empty ones read "Not recorded".
-5. Show that something was saved, in words.
+5. Show whether everything has synced, in one quiet place, in words (D-64).
 6. Never interrupt an attack with prompts, tips or requests.
 
 ## Colour
@@ -82,15 +82,17 @@ The theme follows the system by default, and the switch is reachable from Home, 
 - No action depends on a swipe, long press or hover.
 - Animation uses `motion`, only for sheets and sections. Never for data, which must show even if an animation does not run.
 - Content that appears moves up a little and is never faint, so it can be read at once.
-- Transitions at most 150 ms, and none under `prefers-reduced-motion`. No flashing, confetti, sound or vibration.
+- One exception: the sun or moon over an episode that has just ended rises once, over 1.4 s (D-63).
+- Transitions at most 150 ms, and none under `prefers-reduced-motion` or **Reduce movement** in Settings. No flashing, confetti, sound or vibration.
 
 ## Key components
 
 **Navigation:** along the bottom on a phone; at the side from 1024 px.
 
 **Home**, in order:
-1. Greeting and date.
+1. Greeting by name and date, with the weather under it and the profile at the side (D-62).
 2. Ongoing episode, if any, with **Update** and **It's over**. Otherwise "No episode in progress."
+   After **It's over** the card turns quiet: "It has passed" beside a sun or moon over hills, then start, end and duration in one line. Its colours follow the hour it ended: amber, sage, rose or slate blue (D-63).
 3. **Start migraine**, full width, at least 72 px high. Smaller, as **Start another**, during an episode.
 4. **Log medication**.
 5. One "Add details" prompt at most.
@@ -101,16 +103,20 @@ The theme follows the system by default, and the switch is reachable from Home, 
 A new user sees the start button and one sentence, not a page of zeros.
 
 **Quick-log sheet**
-- "Saved" status and start time at the top; **Done** fixed at the bottom.
+- Start time at the top; **Done** fixed at the bottom.
 - Severity: a slider, with two rows of five for 1–10 and "No pain" below it. Both set the same number. The slider saves when let go, its thumb is hollow while nothing is recorded, and a vertical swipe on it scrolls.
 - Labels: 1–3 mild, 4–6 moderate, 7–10 severe. Tapping the selected number clears it.
 - Symptoms are toggle chips with a check mark when selected. The order is fixed while the sheet is open, so targets never move.
 
+**Settings** (D-67): sections with hairlines, not cards. `Group`, `Row`, `FactRow`, `SwitchRow` and `LinkRow` in `features/account/components/settings/parts.tsx`; `Segmented` for one of a few, `Switch` for on or off. Say where a choice is kept.
+
 **Components:** shadcn/ui Button, Tabs, Collapsible and Progress in `components/ui`, in our tokens.
+
+**Date and time pickers (D-66):** `DateField` and `TimeField`, never the browser's. Targets at least 44 px high (days are 40 px or wider at 320 px), 12 px corners inside a 24 px panel. Times follow the person's format (D-65).
 
 **Episode detail:** collapsible sections in four groups, each showing its value when closed.
 
-**Calendar:** filled dot for migraine, ring for other headache, plus the count if there are several. One to three small bars below show mild, moderate or severe pain. Each day has a full spoken label, such as "20 December, migraine, 2 episodes, highest severity 7".
+**Calendar:** keep each day plain (D-68). A filled dot for migraine, a ring for other headache, a half-filled dot for both, a soft background tint in three steps for the worst pain, and a small number only when there are several episodes. Today is a ring round the date; the selected day a strong border. No durations or bars in the cell. Each day has a full spoken label, such as "20 December, migraine, 2 episodes, highest severity 7". The legend has two rows: types, then "Worst pain" mild, moderate, severe.
 
 **Head map:** a calm figure with short hair, closed eyes and shoulders, in sage and sand. Areas have no lines until marked. One large head with a Front and Back switch, or both where the space is at least 512 px wide. Tapping anywhere in an area chooses it; each also has a named 44 px button. Chosen places are listed below and can be removed there. "Show as a list" is always offered.
 
@@ -126,7 +132,7 @@ A new user sees the start button and one sentence, not a page of zeros.
 |---|---|
 | Loading | Placeholder shapes without shimmer. The start button is usable as soon as sign-in is known |
 | Empty | One sentence and one action |
-| Offline | Small text: "Offline. Entries are saved on this device." |
+| Sync | The indicator (D-64): "Synced", "Syncing…", "Waiting for connection", "Sync needs attention". No message for each save |
 | Error | What happened, what was kept, what to do |
 | Destructive | A dialog naming exactly what will be deleted |
 
@@ -136,7 +142,7 @@ Calm, brief and factual. No exclamation marks, cheerfulness about attacks, strea
 
 | Write | Avoid |
 |---|---|
-| "Started 14:32. Saved." | "Migraine successfully logged!" |
+| "Started 14:32." | "Migraine successfully logged!" |
 | "Add details when you feel up to it" | "Your entry is incomplete" |
 | "It's over" | "Terminate episode" |
 | "Nothing recorded in March" | "You missed March" |
@@ -147,7 +153,7 @@ See also the safety language in [PRIVACY_AND_SECURITY.md](PRIVACY_AND_SECURITY.m
 
 - [ ] Works by keyboard, with visible focus and focus kept inside open sheets
 - [ ] Every control has a name; toggles announce their state
-- [ ] "Saved" and errors are announced politely
+- [ ] Sync trouble and errors are announced politely; ordinary syncing is not
 - [ ] No information is carried by colour alone
 - [ ] Usable at 320 px width and at 200% zoom
 - [ ] Checked with VoiceOver on iOS and TalkBack on Android

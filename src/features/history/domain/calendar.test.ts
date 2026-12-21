@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildMonth, episodesOn, hasOpenEpisode, hasSpreadSeverity, lastCalendarDay, moveDay, severityLevel,
+  buildMonth, episodesOn, hasOpenEpisode, hasSpreadSeverity, lastCalendarDay, severityLevel,
 } from "./calendar";
+import { moveDay } from "@/lib/dates";
 import { getText } from "@/lib/i18n";
 
 const en = getText("en");
@@ -38,10 +39,11 @@ describe("buildMonth", () => {
   it("counts several on a day, and migraine decides the mark", () => {
     const days = month([episode("2026-12-20"), episode("2026-12-19", "2026-12-20", { type: "unsure" })]);
     expect(days.get("2026-12-20")).toMatchObject({
-      mark: "migraine", episodeCount: 2, label: "20 December, migraine and other headache, 2 episodes",
+      mark: "migraine", kind: "both", episodeCount: 2, migraineCount: 1,
+      label: "20 December, migraine and other headache, 2 episodes, 1 migraine, 1 other",
     });
     expect(days.get("2026-12-19")).toMatchObject({
-      mark: "headache", episodeCount: 1, label: "19 December, other headache, 1 episode",
+      mark: "headache", kind: "headache", episodeCount: 1, label: "19 December, other headache, 1 episode",
     });
   });
   it("says what a day holds, and never calls a day with a dose empty", () => {
@@ -69,6 +71,29 @@ describe("buildMonth", () => {
       severity: null, label: "12 December, migraine, 1 episode",
     });
     expect([0, 1, 3, 4, 6, 7, 10].map(severityLevel)).toEqual([0, 1, 1, 2, 2, 3, 3]);
+  });
+  it("gives each day its own part of an episode, in the episode's zone, and shared hours once", () => {
+    const timed = (start: string, end: string, days: [string, string], more: Partial<Input> = {}) =>
+      episode(days[0], days[1], {
+        startAt: new Date(start), endAt: new Date(end), startPrecision: "exact", endPrecision: "exact",
+        timeZone: "Asia/Kolkata", ...more,
+      });
+    // 22:00 on the 5th to 02:30 on the 6th in India.
+    const night = timed("2026-12-05T16:30:00Z", "2026-12-05T21:00:00Z", ["2026-12-05", "2026-12-06"]);
+    const overlapping = timed("2026-12-05T17:30:00Z", "2026-12-05T18:00:00Z", ["2026-12-05", "2026-12-05"]);
+    const days = month([night, overlapping, ongoing("2026-12-08")]);
+    expect(days.get("2026-12-05")?.recordedMs).toBe(2 * 3_600_000);
+    expect(days.get("2026-12-06")).toMatchObject({
+      recordedMs: 2.5 * 3_600_000, label: "6 December, migraine, 1 episode, 2 h 30 min recorded",
+    });
+    expect(days.get("2026-12-08")?.recordedMs).toBeNull();
+    expect(month([{ ...night, endPrecision: "dateOnly" }]).get("2026-12-06")?.recordedMs).toBeNull();
+  });
+  it("lays out a leap February, and a month of six weeks", () => {
+    expect(buildMonth(en, "2028-02", [], [], TODAY).flat().filter(Boolean)).toHaveLength(29);
+    expect(buildMonth(en, "2026-02", [], [], TODAY).flat().filter(Boolean)).toHaveLength(28);
+    // 1 August 2027 is a Sunday.
+    expect(buildMonth(en, "2027-08", [], [], TODAY)).toHaveLength(6);
   });
   it("does not offer future days", () => {
     const days = month([]);

@@ -78,14 +78,19 @@ describe("medication", () => {
     expect(medicationStats(DOSES, range)).toEqual({
       days: 3,
       doses: 5,
+      // Doses 2 and 3 were both for B.
+      episodes: 1,
+      categories: {
+        acute: { days: 3, doses: 5 }, preventive: { days: 0, doses: 0 }, other: { days: 0, doses: 0 },
+      },
       medications: [
         {
           name: "Ibuprofen", medicationIds: ["m2"], category: "acute", days: 1, doses: 1,
-          effects: { none: 1, some: 0, good: 0, notRecorded: 0 },
+          episodes: 0, amounts: [], effects: { none: 1, some: 0, good: 0, notRecorded: 0 },
         },
         {
           name: "Sumatriptan", medicationIds: ["m1"], category: "acute", days: 3, doses: 4,
-          effects: { none: 0, some: 1, good: 2, notRecorded: 1 },
+          episodes: 1, amounts: ["50 mg"], effects: { none: 0, some: 1, good: 2, notRecorded: 1 },
         },
       ],
     });
@@ -105,22 +110,35 @@ describe("medication", () => {
 
 describe("months", () => {
   const months = (from: string, to: string, episodes = EPISODES, doses = DOSES) =>
-    monthlyStats(episodes, { from, to }, TODAY, firstRecordDate(episodes, doses));
+    monthlyStats(episodes, { from, to }, TODAY, firstRecordDate(episodes, doses), [], doses);
 
   it("splits days at month boundaries, and adds up to the whole range", () => {
     expect(months(range.from, range.to)).toEqual([
-      { month: "2026-10", coverage: "full", episodes: 3, migraineDays: 3, headacheDays: 3 },
-      { month: "2026-11", coverage: "full", episodes: 2, migraineDays: 2, headacheDays: 5 },
-      { month: "2026-12", coverage: "soFar", episodes: 3, migraineDays: 2, headacheDays: 3 },
+      { month: "2026-10", since: null, coverage: "full", episodes: 3, migraineDays: 3, headacheDays: 3 },
+      { month: "2026-11", since: null, coverage: "full", episodes: 2, migraineDays: 2, headacheDays: 5 },
+      { month: "2026-12", since: null, coverage: "soFar", episodes: 3, migraineDays: 2, headacheDays: 3 },
     ]);
   });
-  it("has no data before the first record, but 0 in a later gap", () => {
+  it("has no data before the first record, and no figures for a later month with nothing", () => {
     const list = [
       episode("1", ["2026-09-15", "10:00"], "unknown"),
       episode("2", ["2026-11-15", "10:00"], "unknown"),
     ];
     expect(months("2026-08-01", TODAY, list, []).map((m) => [m.coverage, m.headacheDays])).toEqual([
-      ["none", null], ["full", 1], ["full", 0], ["full", 1], ["soFar", 0],
+      ["none", null], ["full", 1], ["empty", null], ["full", 1], ["empty", null],
+    ]);
+    // A dose in October is a record, so October has 0 headache days, not "nothing recorded".
+    const withDose = months("2026-08-01", TODAY, list, [dose("d", ["2026-10-03"])]);
+    expect(withDose.map((m) => [m.coverage, m.headacheDays])).toEqual([
+      ["none", null], ["full", 1], ["full", 0], ["full", 1], ["empty", null],
+    ]);
+  });
+  it("says when recording began partway through a month", () => {
+    const list = [episode("1", ["2026-12-21", "10:00"], ["2026-12-21", "11:00"])];
+    expect(months("2026-10-01", TODAY, list, [])).toEqual([
+      { month: "2026-10", since: null, coverage: "none", episodes: null, migraineDays: null, headacheDays: null },
+      { month: "2026-11", since: null, coverage: "none", episodes: null, migraineDays: null, headacheDays: null },
+      { month: "2026-12", since: "2026-12-21", coverage: "soFar", episodes: 1, migraineDays: 1, headacheDays: 1 },
     ]);
   });
   it("counts a dose as a first record", () => {

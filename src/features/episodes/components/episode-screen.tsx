@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  Activity, Armchair, Clock, Eye, Gauge, Leaf, ListChecks, MapPin, NotebookPen, Pill, Search,
-  Shapes,
+  Activity, Armchair, Clock, Eye, Gauge, Leaf, ListChecks, MapPin, NotebookPen, Pill,
+  Search, Shapes,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,14 +11,17 @@ import { Page } from "@/components/page";
 import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Card } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { DoseList } from "@/features/medications/components/dose-list";
 import { DoseSheet } from "@/features/medications/components/dose-sheet";
+import { describeTaken } from "@/features/medications/domain/doses";
+import type { Dose } from "@/features/medications/domain/medication";
 import { SymptomPicker } from "@/features/options/components/symptom-picker";
 import { OptionPicker } from "@/features/options/components/option-picker";
 import { optionLabel, symptomLabel } from "@/features/options/domain/options";
 import { useRecords } from "@/features/records/components/records-provider";
-import { useOnline, useSavedText } from "@/features/records/components/sync-status";
+import { useOnline } from "@/features/records/components/use-sync";
 import { deviceTimeZone } from "@/lib/dates";
 import type { Text } from "@/lib/i18n";
 import { deleteEpisode, updateEpisode } from "../data/episodes";
@@ -36,6 +39,7 @@ import {
   qualityLabel,
 } from "../domain/details";
 import { hasSameClock } from "../domain/time-form";
+import { useBackLink } from "./back-link";
 import { AuraPicker, ListPicker, ReliefPicker } from "./detail-pickers";
 import { HeadPreview } from "./head-figure";
 import { LocationPicker } from "./head-map";
@@ -44,6 +48,8 @@ import { NotesField } from "./notes-field";
 import { Section, SectionGroup } from "./section";
 import { SeverityPicker } from "./severity-picker";
 import { TimeEditor, zoneName } from "./time-editor";
+import { Timeline } from "./timeline";
+import { trackHref } from "./track-href";
 import { TypePicker } from "./type-picker";
 
 export function EpisodeScreen({ id }: { id: string }) {
@@ -51,6 +57,7 @@ export function EpisodeScreen({ id }: { id: string }) {
   const { userId, episodes, doses, isComplete } = useRecords();
   const online = useOnline();
   const router = useRouter();
+  const back = useBackLink();
   const [isDeleted, setIsDeleted] = useState(false);
   const episode = episodes.find((e) => e.id === id);
 
@@ -74,42 +81,58 @@ export function EpisodeScreen({ id }: { id: string }) {
   return (
     <EpisodeDetails
       episode={episode}
+      back={{ href: back.href, label: t(back.label) }}
       onDelete={() => {
         deleteEpisode(userId, id, doses);
         setIsDeleted(true);
-        router.replace("/home");
+        router.replace(back.href);
       }}
     />
   );
 }
 
-function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () => void }) {
+function EpisodeDetails({
+  episode,
+  back,
+  onDelete,
+}: {
+  episode: Episode;
+  back: { href: string; label: string };
+  onDelete: () => void;
+}) {
   const text = useText();
   const { t } = text;
   const { userId, customOptions, doses } = useRecords();
-  const [hasChanged, setHasChanged] = useState(false);
   const [addingDose, setAddingDose] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const savedText = useSavedText(episode.id);
   const ownDoses = doses.filter((d) => d.episodeId === episode.id);
 
   const save = (changes: Partial<EpisodeFields>) => {
     updateEpisode(userId, episode, changes);
-    setHasChanged(true);
   };
 
   return (
     <Page
       title={episode.type === "unsure" ? t("episode.episode") : t(`labels.type.${episode.type}`)}
-      back={{ href: "/home", label: t("nav.home") }}
+      back={back}
       wide
     >
-      <p
-        role="status"
-        className="sticky top-0 z-10 -mx-4 bg-background px-4 py-2 lg:mx-0 lg:px-0 text-sm text-text-muted empty:hidden"
-      >
-        {hasChanged && savedText}
-      </p>
+      <div className="mb-8 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Overview episode={episode} doses={ownDoses} />
+        <Card>
+          <Timeline episode={episode} save={save} review />
+          {episode.status === "ongoing" && (
+            <Link
+              href={trackHref(episode.id)}
+              className="mt-3 inline-flex min-h-11 items-center text-primary-strong underline"
+            >
+              {t("episode.addUpdate")}
+            </Link>
+          )}
+        </Card>
+      </div>
+      <h2 className="text-lg font-semibold">{t("episode.details")}</h2>
+      <p className="mb-4 text-sm text-text-muted">{t("episode.detailsNote")}</p>
       {/* The longest group has the second column to itself, so the first has no gap. */}
       <div className="grid items-start gap-6 lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr]">
         <SectionGroup title={t("episode.groups.attack")}>
@@ -186,7 +209,7 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
               href="/settings/symptoms"
               className="mt-2 inline-flex min-h-11 items-center text-primary-strong underline"
             >
-              Change this list
+              {t("common.changeList")}
             </Link>
           </Section>
           <Section title={t("episode.aura")} icon={Eye} value={describeAura(text, episode)}>
@@ -215,7 +238,7 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
               href="/settings/triggers"
               className="mt-2 inline-flex min-h-11 items-center text-primary-strong underline"
             >
-              Change this list
+              {t("common.changeList")}
             </Link>
           </Section>
         </SectionGroup>
@@ -223,7 +246,12 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
           <Section
             title={t("episode.medication")}
             icon={Pill}
-            value={[...new Set(ownDoses.map((d) => d.medicationName))].join(", ") || null}
+            value={
+              ownDoses
+                .toReversed()
+                .map((d) => [d.medicationName, d.dose, describeTaken(text, d)].filter(Boolean).join(", "))
+                .join("\n") || null
+            }
           >
             <DoseList doses={ownDoses} />
             <Button variant="outline" className="mt-3" onClick={() => setAddingDose(true)}>
@@ -255,7 +283,7 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
               href="/settings/relief"
               className="mt-2 inline-flex min-h-11 items-center text-primary-strong underline"
             >
-              Change this list
+              {t("common.changeList")}
             </Link>
           </Section>
         </SectionGroup>
@@ -285,6 +313,51 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
   );
 }
 
+/** The attack at a glance. Everything here is changed under Details. */
+function Overview({ episode, doses }: { episode: Episode; doses: readonly Dose[] }) {
+  const text = useText();
+  const { t } = text;
+  const notRecorded = t("common.notRecorded");
+  const facts = [
+    { name: t("episode.times"), value: describeTimes(text, episode, false), large: false },
+    {
+      name: t("episode.duration"),
+      value:
+        episode.status === "ongoing"
+          ? t("episode.stillOngoing")
+          : (describeDuration(text, episode) ?? notRecorded),
+      large: describeDuration(text, episode) !== null,
+    },
+    {
+      name: t("episode.worst"),
+      value: episode.painPeak === null ? notRecorded : severityText(text, episode.painPeak),
+      large: episode.painPeak !== null,
+    },
+    {
+      name: t("episode.medication"),
+      value: doses.length > 0 ? t("units.doses", { count: doses.length }) : notRecorded,
+      large: false,
+    },
+  ];
+  return (
+    <section aria-labelledby="overview" className="rounded-card bg-sunk p-4 sm:p-5">
+      <h2 id="overview" className="text-lg font-semibold">
+        {t("episode.overview")}
+      </h2>
+      <dl>
+        {facts.map(({ name, value, large }) => (
+          <div key={name} className="mt-3 border-t border-control/40 pt-2">
+            <dt className="text-sm text-text-muted">{name}</dt>
+            <dd className={large ? "font-display text-2xl leading-tight" : "whitespace-pre-line"}>
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function describeAura(text: Text, { aura }: Episode): string | null {
   if (!aura) return null;
   const { t } = text;
@@ -293,14 +366,14 @@ function describeAura(text: Text, { aura }: Episode): string | null {
   return types ? t("common.labelled", { label: answer, value: types }) : answer;
 }
 
-function describeTimes(text: Text, episode: Episode): string {
+function describeTimes(text: Text, episode: Episode, withDuration = true): string {
   const { t } = text;
   const duration = describeDuration(text, episode);
   const end = describeEnd(text, episode);
   return [
     describeStart(text, episode),
     episode.endDate ? t("episode.endedAt", { when: end }) : end,
-    duration && t("episode.lasted", { duration }),
+    withDuration && duration && t("episode.lasted", { duration }),
     !hasSameClock(episode.timeZone, deviceTimeZone(), episode.startAt) &&
       t("episode.timeZone", { zone: zoneName(episode.timeZone) }),
   ]

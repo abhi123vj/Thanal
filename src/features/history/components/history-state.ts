@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { type DateRange, type Recent, recentRange } from "@/features/insights/domain/ranges";
+import type { Category } from "@/features/medications/domain/medication";
 import { type LocalDate, type LocalMonth, monthOf } from "@/lib/dates";
-import { type Filters, NO_FILTERS } from "../domain/filter";
+import { type Filters, NO_FILTERS, type Sort } from "../domain/filter";
 import { readToday } from "./use-today";
 
 /** How many rows a list shows at first, and adds each time. */
@@ -8,12 +10,19 @@ export const STEP = 30;
 
 export type HistoryState = {
   view: "calendar" | "list" | "medication";
+  /** Dates of the summary only. null: the person's own, in `ownRange`. */
+  recent: Recent | null;
+  ownRange: DateRange;
   month: LocalMonth;
   day: LocalDate | null;
   filters: Filters;
+  sort: Sort;
   episodesShown: number;
   /** A logged name, or null for all. */
   medication: string | null;
+  category: Category | null;
+  dosesFrom: LocalDate | null;
+  dosesTo: LocalDate | null;
   dosesShown: number;
 };
 
@@ -25,11 +34,17 @@ let kept: { userId: string; state: HistoryState } | null = null;
 
 const initialState = (day: LocalDate): HistoryState => ({
   view: "calendar",
+  recent: "30days",
+  ownRange: recentRange("30days", readToday()),
   month: monthOf(day),
   day,
   filters: NO_FILTERS,
+  sort: "newest",
   episodesShown: STEP,
   medication: null,
+  category: null,
+  dosesFrom: null,
+  dosesTo: null,
   dosesShown: STEP,
 });
 

@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useText } from "@/components/text-provider";
 import { Field } from "@/components/ui/field";
+import { useUnsent } from "@/features/records/components/use-sync";
 import { MAX_NOTES } from "../domain/episode";
 
 const PAUSE_MS = 700;
@@ -34,6 +35,7 @@ export function NotesField({
 }) {
   const { t, number } = useText();
   const [draft, setDraft] = useState<Draft | null>(null);
+  useUnsent(draft !== null && !draft.isSaved);
   const [focused, setFocused] = useState(false);
 
   // Until the saved text comes back from the store, `value` is still the old one.
