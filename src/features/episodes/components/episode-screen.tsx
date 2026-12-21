@@ -11,6 +11,7 @@ import { Page } from "@/components/page";
 import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { DoseList } from "@/features/medications/components/dose-list";
 import { DoseSheet } from "@/features/medications/components/dose-sheet";
 import { SymptomPicker } from "@/features/options/components/symptom-picker";
@@ -56,7 +57,7 @@ export function EpisodeScreen({ id }: { id: string }) {
   // Deleted here: Home is about to open, so there is nothing to explain.
   if (isDeleted) return null;
   if (!episode) {
-    if (!isComplete && online) return <p className="p-4 text-text-muted">{t("common.loading")}</p>;
+    if (!isComplete && online) return <PageSkeleton label={t("common.loading")} />;
     return (
       <Page title={t("episode.notFound")}>
         <p>

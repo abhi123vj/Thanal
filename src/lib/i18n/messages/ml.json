@@ -214,6 +214,7 @@
     "email": "Email",
     "password": "Password",
     "passwordHint": "കുറഞ്ഞത് {min} അക്ഷരങ്ങൾ.",
+    "or": "അല്ലെങ്കിൽ",
     "google": "Google ഉപയോഗിച്ച് തുടരുക",
     "googleWaiting": "Google-നായി കാത്തിരിക്കുന്നു",
     "sharedComputer": "നിങ്ങൾ sign out ചെയ്യുന്നതുവരെ രേഖകളുടെ ഒരു പകർപ്പ് ഈ ഉപകരണത്തിൽ ഉണ്ടാകും. മറ്റുള്ളവരും ഉപയോഗിക്കുന്ന computer ആണെങ്കിൽ, കഴിയുമ്പോൾ sign out ചെയ്യുക.",

@@ -1,10 +1,5 @@
-import { PublicHeader } from "@/components/public-header";
+import { AuthShell } from "@/features/auth/components/auth-shell";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <PublicHeader />
-      {children}
-    </>
-  );
+  return <AuthShell>{children}</AuthShell>;
 }

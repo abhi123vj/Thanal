@@ -1,55 +1,75 @@
 "use client";
 
 import { cn } from "cn";
-import { ChevronDown, Languages } from "lucide-react";
+import { Check, ChevronDown, Languages } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import { useLanguage } from "@/components/text-provider";
 import { LOCALE_NAMES, LOCALES } from "@/lib/i18n";
 import { isLocale } from "@/lib/i18n/language";
 
 /**
- * The device's own list of choices, under a button. It works by touch, keyboard
- * and screen reader everywhere, also before the person has signed in.
+ * A button that opens a short menu of languages, each named in itself. Radix
+ * gives it keyboard use, focus return and the menu roles; the menu is drawn in
+ * place rather than in a portal, so it takes the colours of the page it is on.
  */
 export function LanguageSwitch({
   compact = false,
   className,
 }: {
-  /** Only the icon, where space is short. */
+  /** The icon and an arrow only, where space is short. */
   compact?: boolean;
   className?: string;
 }) {
   const { text, setLocale } = useLanguage();
+  const label = text.t("language.label");
+  const current = LOCALE_NAMES[text.locale];
   return (
-    <span
-      className={cn(
-        "relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl hover:bg-accent has-focus-visible:ring-[3px] has-focus-visible:ring-ring print:hidden",
-        !compact && "border border-control bg-surface px-3",
-        className,
-      )}
-    >
-      <Languages aria-hidden className="size-5" />
-      {!compact && (
-        <>
-          <span aria-hidden>{LOCALE_NAMES[text.locale]}</span>
-          <ChevronDown aria-hidden className="size-4 text-text-muted" />
-        </>
-      )}
-      <select
-        aria-label={text.t("language.label")}
-        title={text.t("language.label")}
-        value={text.locale}
-        onChange={(event) => {
-          if (isLocale(event.target.value)) setLocale(event.target.value);
-        }}
-        className="absolute inset-0 size-full cursor-pointer appearance-none bg-surface text-base text-text opacity-0"
+    <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Trigger
+        aria-label={`${label}: ${current}`}
+        title={label}
+        className={cn(
+          "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 outline-none transition-colors duration-150 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring data-[state=open]:bg-accent print:hidden",
+          !compact && "gap-2 border border-control bg-surface px-3",
+          className,
+        )}
       >
-        {LOCALES.map((locale) => (
-          <option key={locale} value={locale} lang={locale}>
-            {LOCALE_NAMES[locale]}
-          </option>
-        ))}
-      </select>
-    </span>
+        <Languages aria-hidden className="size-5 shrink-0" />
+        {!compact && <span lang={text.locale}>{current}</span>}
+        <ChevronDown
+          aria-hidden
+          className="size-4 shrink-0 text-text-muted transition-transform duration-150 [[data-state=open]>&]:rotate-180"
+        />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content
+        align="end"
+        sideOffset={8}
+        collisionPadding={12}
+        className="z-50 min-w-[11rem] rounded-2xl border border-border bg-surface p-1.5 text-text shadow-soft outline-none data-[state=open]:animate-fade"
+      >
+        <DropdownMenu.Label className="px-3 pt-1.5 pb-1 text-sm text-text-muted">{label}</DropdownMenu.Label>
+        <DropdownMenu.RadioGroup
+          value={text.locale}
+          onValueChange={(next) => {
+            if (isLocale(next)) setLocale(next);
+          }}
+        >
+          {LOCALES.map((locale) => (
+            <DropdownMenu.RadioItem
+              key={locale}
+              value={locale}
+              lang={locale}
+              className="flex min-h-11 cursor-pointer items-center justify-between gap-6 rounded-xl px-3 text-base outline-none select-none data-[highlighted]:bg-primary-soft data-[state=checked]:font-medium"
+            >
+              {LOCALE_NAMES[locale]}
+              <DropdownMenu.ItemIndicator>
+                <Check aria-hidden className="size-4 text-primary-strong" />
+              </DropdownMenu.ItemIndicator>
+            </DropdownMenu.RadioItem>
+          ))}
+        </DropdownMenu.RadioGroup>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
   );
 }
 

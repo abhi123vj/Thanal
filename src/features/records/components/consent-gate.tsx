@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useText } from "@/components/text-provider";
+import { AppSkeleton } from "@/components/ui/skeleton";
 import { CONSENT_VERSION } from "@/features/account/domain/profile";
 import { useRecords } from "./records-provider";
 
@@ -16,7 +17,7 @@ export function RequireConsent({ children }: { children: React.ReactNode }) {
     if (missing) router.replace("/welcome");
   }, [missing, router]);
   if (missing) return null;
-  if (status === "loading") return <p className="p-4 text-text-muted">{t("common.loading")}</p>;
+  if (status === "loading") return <AppSkeleton label={t("common.loading")} />;
   if (status === "error") {
     return (
       <div role="alert" className="mx-auto max-w-[40rem] p-4">

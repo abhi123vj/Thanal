@@ -29,10 +29,12 @@ export function Page({
           {back.label}
         </Link>
       )}
-      <div className="mb-5 flex min-h-11 items-center justify-between gap-2">
+      <div className="mb-4 flex min-h-11 items-start justify-between gap-2 sm:mb-6">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">{title}</h1>
-          {subtitle && <p className="text-sm text-text-muted">{subtitle}</p>}
+          <h1 className="font-display text-[1.75rem] leading-tight sm:text-[2rem] lg:text-[2.5rem] [:lang(ml)_&]:text-[1.6rem] lg:[:lang(ml)_&]:text-[2.1rem]">
+            {title}
+          </h1>
+          {subtitle && <p className="mt-0.5 text-text-muted">{subtitle}</p>}
         </div>
         {actions}
       </div>

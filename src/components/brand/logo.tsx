@@ -46,12 +46,17 @@ export function LogoMalayalam({ className }: { className?: string }) {
   );
 }
 
-/** The symbol beside the name, for headers. */
+/**
+ * The symbol beside the name, for headers. The name is written in the page's
+ * language: both are drawn and the page's lang picks one, so it is right on the
+ * server's first paint and changes at once with the language.
+ */
 export function LogoLockup({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <LogoSymbol className="size-9" />
-      <LogoWordmark className="h-6 w-auto" />
+      <LogoWordmark className="h-6 w-auto [:lang(ml)_&]:hidden" />
+      <LogoMalayalam className="hidden h-7 w-auto [:lang(ml)_&]:block" />
     </span>
   );
 }

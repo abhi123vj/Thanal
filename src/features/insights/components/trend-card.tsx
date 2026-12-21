@@ -14,7 +14,7 @@ import { ChartLoading } from "./chart-loading";
 
 const TrendChart = dynamic(() => import("./trend-chart").then((m) => m.TrendChart), {
   ssr: false,
-  loading: () => <ChartLoading className="h-56 text-text-muted" />,
+  loading: () => <ChartLoading className="h-56" />,
 });
 
 /** A measure of each episode over time, as a chart and as a table. */

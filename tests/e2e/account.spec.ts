@@ -4,12 +4,13 @@ import { expectNoSidewaysScroll, profileFieldOnServer, recordsLeft, seed, signIn
 
 const AUTH = `http://localhost:${process.env.AUTH_EMULATOR_PORT ?? 59099}`;
 const PASSWORD = "correct-horse";
-const DARK = "rgb(27, 25, 34)";
-const LIGHT = "rgb(245, 242, 250)";
+const DARK = "rgb(26, 26, 22)";
+const LIGHT = "rgb(244, 239, 230)";
 
 const newEmail = () => `e2e-${crypto.randomUUID()}@example.com`;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const introduction = (page: Page) => page.getByRole("link", { name: "Create an account" }).first();
+// The front page, by its main call to action.
+const introduction = (page: Page) => page.getByRole("link", { name: "Start your diary" }).first();
 
 async function fillIn(page: Page, email: string, password: string) {
   await page.getByLabel("Email").fill(email);

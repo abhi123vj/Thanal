@@ -28,15 +28,16 @@ export function MonthOverview() {
       {stats.headacheDays === 0 ? (
         <p className="text-text-muted">{t("insights.nothingThisMonth")}</p>
       ) : (
-        <dl className="grid gap-1">
+        // Three figures side by side, each a large numeral over its name.
+        <dl className="grid grid-cols-3 gap-3 sm:gap-5">
           {[
             { name: t("insights.migraineDays"), value: stats.migraineDays },
             { name: t("insights.headacheDays"), value: stats.headacheDays },
             { name: t("insights.episodes"), value: stats.episodes },
           ].map(({ name, value }) => (
-            <div key={name} className="flex items-baseline justify-between gap-4">
-              <dt>{name}</dt>
-              <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+            <div key={name} className="flex flex-col-reverse justify-end border-t border-border pt-3">
+              <dt className="mt-1 text-sm text-text-muted">{name}</dt>
+              <dd className="font-display text-[2.5rem] leading-none tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>
@@ -63,7 +64,7 @@ function Frequency({ months, today }: { months: readonly MonthStats[]; today: Lo
   if (recorded.length < 2) return null;
   const most = Math.max(1, ...recorded.map((m) => m.migraineDays ?? 0));
   return (
-    <div className="mt-4 border-t border-border pt-4">
+    <div className="mt-6">
       <h3 id="frequency" className="mb-3 text-sm font-medium">
         {t("insights.lastMonths", { count: MONTHS })}
       </h3>

@@ -6,8 +6,8 @@ import { useText } from "@/components/text-provider";
 import { describeDuration, describeStart } from "../domain/describe";
 import { type Episode, severityBand } from "../domain/episode";
 
-/** One episode in a list. Opens its page. */
-export function EpisodeRow({ episode }: { episode: Episode }) {
+/** One episode in a list. Opens its page. `plain` drops the card, for a list inside one. */
+export function EpisodeRow({ episode, plain = false }: { episode: Episode; plain?: boolean }) {
   const text = useText();
   const { t } = text;
   const peak = episode.painPeak;
@@ -22,7 +22,11 @@ export function EpisodeRow({ episode }: { episode: Episode }) {
   return (
     <Link
       href={`/episodes/${episode.id}`}
-      className="flex min-h-14 items-center gap-3 rounded-card border border-border bg-surface shadow-soft p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+      className={
+        plain
+          ? "flex min-h-14 items-center gap-3 rounded-2xl p-3 outline-none transition-colors hover:bg-primary-soft focus-visible:ring-[3px] focus-visible:ring-ring"
+          : "flex min-h-14 items-center gap-3 rounded-card border border-border bg-surface p-4 shadow-soft outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+      }
     >
       <span
         aria-hidden

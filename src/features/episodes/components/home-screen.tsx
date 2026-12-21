@@ -13,6 +13,7 @@ import { ThemeSwitch } from "@/features/account/components/theme-switch";
 import { CheckInCard } from "@/features/check-ins/components/check-in-card";
 import { MonthPreview } from "@/features/history/components/month-preview";
 import { MonthOverview } from "@/features/insights/components/month-overview";
+import { ProfileHead } from "@/features/landing/components/profile-head";
 import { DoseSheet } from "@/features/medications/components/dose-sheet";
 import { useRecords } from "@/features/records/components/records-provider";
 import { deviceTimeZone, localDateOf, localTimeOf } from "@/lib/dates";
@@ -29,6 +30,7 @@ import { StartButton } from "./start-button";
 // They depend only on the records, so opening a sheet need not draw them again.
 const Overview = memo(MonthOverview);
 const Calendar = memo(MonthPreview);
+const NOTHING_MARKED: ReadonlySet<string> = new Set();
 
 /** `created` stands in until the records include the new episode. */
 type OpenSheet = { id: string; isNew: boolean; created: Episode | null };
@@ -102,44 +104,51 @@ export function HomeScreen() {
       {/* In reading order on a phone. The second column starts at 1024 px. */}
       <div className={hasEpisodes ? "grid items-start gap-4 lg:grid-cols-2 lg:gap-6" : ""}>
         <div className="min-w-0 space-y-4">
-          <p className="text-text-muted">
-            {ongoing.length > 0 ? t("home.gently") : t("home.noEpisode")}
-          </p>
-          {cards.map((episode) => (
-            <OngoingCard
-              key={episode.id}
-              episode={episode}
-              now={now}
-              onUpdate={(button) => {
-                opener.current = button;
-                setSheet({ id: episode.id, isNew: false, created: null });
+          {/*
+            Today: what is happening, and the two things to do about it. Compact
+            on a phone, so that the start button stays above where the quick-log
+            sheet's severity numbers appear (start-button.tsx).
+          */}
+          <div className="space-y-2 rounded-[2rem] bg-sunk p-2.5 pt-2 sm:space-y-3 sm:p-5">
+            <p className="px-1 text-text-muted">
+              {ongoing.length > 0 ? t("home.gently") : t("home.noEpisode")}
+            </p>
+            {cards.map((episode) => (
+              <OngoingCard
+                key={episode.id}
+                episode={episode}
+                now={now}
+                onUpdate={(button) => {
+                  opener.current = button;
+                  setSheet({ id: episode.id, isNew: false, created: null });
+                }}
+                onEnded={() => {
+                  setNow(new Date());
+                  setEndedHere([...endedHere, episode.id]);
+                }}
+                onDone={() => {
+                  setEndedHere(endedHere.filter((id) => id !== episode.id));
+                  startButton.current?.focus({ preventScroll: true });
+                }}
+              />
+            ))}
+            <p role="status" className="sr-only">
+              {undone && t("home.startUndone")}
+            </p>
+            <StartButton ref={startButton} another={ongoing.length > 0} onClick={start} />
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full rounded-2xl"
+              onClick={(event) => {
+                opener.current = event.currentTarget;
+                setLoggingDose(true);
               }}
-              onEnded={() => {
-                setNow(new Date());
-                setEndedHere([...endedHere, episode.id]);
-              }}
-              onDone={() => {
-                setEndedHere(endedHere.filter((id) => id !== episode.id));
-                startButton.current?.focus({ preventScroll: true });
-              }}
-            />
-          ))}
-          <p role="status" className="sr-only">
-            {undone && t("home.startUndone")}
-          </p>
-          <StartButton ref={startButton} another={ongoing.length > 0} onClick={start} />
-          <Button
-            variant="secondary"
-            size="lg"
-            className="w-full"
-            onClick={(event) => {
-              opener.current = event.currentTarget;
-              setLoggingDose(true);
-            }}
-          >
-            <Pill aria-hidden />
-            {t("home.logMedication")}
-          </Button>
+            >
+              <Pill aria-hidden className="text-primary-strong" />
+              {t("home.logMedication")}
+            </Button>
+          </div>
           {toComplete && (
             <AddDetailsCard
               episode={toComplete}
@@ -158,9 +167,11 @@ export function HomeScreen() {
             <Overview />
           ) : (
             isComplete && (
-              <p className="text-text-muted">
-                {t("home.firstUse")}
-              </p>
+              // A first visit: one sentence, and the drawing from the front page.
+              <div className="flex flex-col items-center gap-6 pt-2 sm:flex-row sm:items-center">
+                <p className="text-text-muted sm:flex-1">{t("home.firstUse")}</p>
+                <ProfileHead marked={NOTHING_MARKED} className="w-40 shrink-0 opacity-90 sm:w-36" />
+              </div>
             )
           )}
         </div>
@@ -173,17 +184,17 @@ export function HomeScreen() {
                 title={t("home.recent")}
                 link={{ href: "/history", label: t("home.seeAll") }}
               />
-              <ul className="space-y-2">
+              <ul className="divide-y divide-border rounded-card border border-border bg-surface p-1.5 shadow-soft">
                 {episodes.slice(0, 3).map((episode) => (
-                  <li key={episode.id}>
-                    <EpisodeRow episode={episode} />
+                  <li key={episode.id} className="py-0.5">
+                    <EpisodeRow episode={episode} plain />
                   </li>
                 ))}
               </ul>
             </section>
             <Link
               href="/insights"
-              className="flex min-h-14 items-center gap-3 rounded-card border border-border bg-secondary p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+              className="flex min-h-14 items-center gap-3 rounded-card bg-secondary p-4 outline-none transition-colors hover:bg-sunk focus-visible:ring-[3px] focus-visible:ring-ring"
             >
               <IconBadge icon={ChartColumn} />
               <span className="min-w-0 flex-1">

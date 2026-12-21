@@ -214,6 +214,7 @@
     "email": "Email",
     "password": "Password",
     "passwordHint": "At least {min} characters.",
+    "or": "or",
     "google": "Continue with Google",
     "googleWaiting": "Waiting for Google",
     "sharedComputer": "Thanal keeps a copy of your records on this device until you sign out. On a shared computer, sign out when you finish.",

@@ -207,7 +207,7 @@ Not red to green (see the UI guidelines). Nothing is drawn when severity was not
 
 ## Decisions from the lavender and sage redesign, 21 December 2026
 
-### D-49 Lavender and sage, as pale fills with darker inks (Accepted, by the owner)
+### D-49 Lavender and sage, as pale fills with darker inks (Superseded by D-56)
 The owner's palette replaces the green. Its pastels are fills only; darker shades of the same hues carry text, icons, outlines and data. The first data pair was too alike to tell apart, so `migraine` and `headache` were made stronger until they passed the separation checks for full-colour and colour-blind sight. The green stays slightly below the usual vividness floor for charts on purpose; stripes and rings back it up.
 
 ### D-50 A slider and number buttons for severity (Accepted, by the owner)
@@ -234,7 +234,14 @@ The reading order is the same as on a phone.
 - **Why:** the brief asked for a warm, editorial look rather than lavender. Scoping it keeps D-49 in force inside the app until the owner chooses; adopting it everywhere is a matter of moving the `.editorial` values into `:root`.
 - **Motion:** an exception to D-51 for this page only. Sections rise 20 px into place over 0.7 s the first time they are seen, and the hotspots breathe slowly. Only position moves, never opacity, so text is readable at once; under reduced motion nothing moves.
 - **Cost:** about 62 KB more on the front page in English, 120 KB in Malayalam. Someone who signs up meets the lavender app, until the owner decides.
+- **Sign-in pages:** sign in, create an account and reset password use the same colours and type (`auth-shell.tsx`), so the step from the front page is not a change of brand. The welcome page after sign-up belongs to the app and is unchanged.
 - **Examples:** every figure on the page comes from one invented person's records (`example-records.ts`), shown through the app's own calendar logic, and labelled as an example.
+
+### D-56 Warm paper, sage and clay everywhere (Accepted, at the owner's request)
+- **Decision:** the palette D-55 gave the public pages is now the app's own: the tokens in `:root` in `globals.css`, and the scoped `.editorial` set is gone. The rule of D-49 stands: pale colours are fills, darker shades of the same hues carry text, icons, outlines and data. Data colours are clay for migraine and slate-teal for other headache, still backed by shape (filled dot or ring). The display serif is loaded on every page, and every page title uses it. App icons and logo files were regenerated in forest and sage (`scripts/brand-assets.mjs`).
+- **Why:** the owner asked for Home to match the new front page. Sheets and dialogs are drawn outside the page, and the navigation is shared, so a palette for Home alone would have left them lavender; one set for the whole app is the only consistent choice.
+- **Home:** the two actions sit together on a recessed "today" panel; this month's figures are three large numerals; the recent episodes are one list rather than three cards; a first visit shows the profile drawing beside its one sentence.
+- **Cost:** contrast was rechecked for every text and fill pair (text 4.5:1, control 3:1). Screenshots in old documents show the lavender.
 
 ## Open questions
 

@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { signInWithGoogleAsNewUser, test } from "./helpers";
 
-// The front page's warm paper (D-55), not the app's background.
+// The warm paper of every page (D-56).
 const background = { light: "rgb(244, 239, 230)", dark: "rgb(26, 26, 22)" };
 
 test("the page renders at 320 px in the system theme", async ({

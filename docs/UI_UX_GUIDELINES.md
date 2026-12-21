@@ -13,30 +13,33 @@ Design for someone in a dark room, one eye open, holding a phone in one hand.
 
 ## Colour
 
-Soft lavender and sage, with low saturation because bright colour can be uncomfortable. No gradients. Dark mode avoids pure black and pure white.
+Warm paper, sage and clay (D-56), with low saturation because bright colour can be uncomfortable. No gradients. Dark mode avoids pure black and pure white.
 
 The pale colours are **fills under dark text only**. They are too light to be text, icons or outlines; the darker tokens do that.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `background` | `#F5F2FA` | `#1B1922` | Page |
-| `surface` | `#FAF7F0` | `#25222D` | Cards, sheets |
-| `text` | `#34313B` | `#E3DFEA` | Main text |
-| `text-muted` | `#625B70` | `#B1AABF` | Secondary text, never on `primary` |
-| `primary` | `#DCD3EF` | `#4A4164` | Main action, selected answers |
-| `on-primary` | `#34313B` | `#E3DFEA` | Text on primary |
-| `primary-strong` | `#5F5288` | `#C3B5E3` | Links, icons, focus ring, outline of a selected answer |
-| `secondary` | `#DCE9E2` | `#2F3D36` | Second action, sage areas |
-| `info` | `#DFEAF3` | `#2C3843` | Offline text, offers, questions in place |
-| `control` | `#857C97` | `#837B94` | Input and button outlines |
-| `border` | `#DED7E9` | `#3A3546` | Card edges and dividers, decoration only |
+| `background` | `#F4EFE6` | `#1A1A16` | Page |
+| `surface` | `#FBF8F2` | `#23231E` | Cards, sheets |
+| `sunk` | `#ECE5D8` | `#2A2924` | Recessed bands and panels, such as Home's "today" |
+| `text` | `#26261F` | `#E8E3D6` | Main text |
+| `text-muted` | `#5C584C` | `#B3AD9C` | Secondary text, never on `primary` |
+| `primary` | `#D9E2CF` | `#3A4A3C` | Main action, selected answers |
+| `on-primary` | `#26261F` | `#E8E3D6` | Text on primary |
+| `primary-strong` | `#3F5E45` | `#A8C3A0` | Links, icons, focus ring, outline of a selected answer |
+| `secondary` | `#E7DFCF` | `#353127` | Second action, sand areas |
+| `info` | `#E3E7DA` | `#2C3229` | Offline text, offers, questions in place |
+| `control` | `#857F70` | `#8A8577` | Input and button outlines |
+| `border` | `#DED5C4` | `#36352D` | Card edges and dividers, decoration only |
 | `danger` | `#963F4A` | `#E3A3A9` | Destructive actions, errors |
-| `migraine` | `#7259A8` | `#A08BD4` | Migraine data |
-| `headache` | `#2E7553` | `#62A581` | Other headache data |
-| `primary-soft` | `#EDE8F6` | `#322C40` | Behind icons, chosen places, the head map |
-| `migraine-soft` | `#E9E3F5` | `#302A42` | Behind an ongoing migraine |
+| `migraine` | `#A04E2E` | `#E0977A` | Migraine data (clay) |
+| `headache` | `#2F6070` | `#7FB3C2` | Other headache data (slate-teal) |
+| `primary-soft` | `#E6EADD` | `#2B3329` | Behind icons, chosen places, the head map |
+| `migraine-soft` | `#F1DFD3` | `#3D2B22` | Behind an ongoing migraine |
+| `brand` | `#2F4A37` | `#D9E4CF` | The logo, the main button of the public pages |
+| `brand-deep` | `#2B3D30` | `#22301F` | A large dark band; dark in both themes |
 
-Calculated contrast on the page and on cards: text and data colours are at least 4.5:1, and `control` is at least 3:1. The two data colours were also checked as a pair for colour-blind users (D-49), and always differ in shape or pattern too. Recheck whenever a token changes.
+Calculated contrast on the page and on cards: text and data colours are at least 4.5:1, and `control` is at least 3:1. The two data colours were also checked as a pair for colour-blind users (D-56), and always differ in shape or pattern too. Recheck whenever a token changes.
 
 Severity is not coloured red to green. That reads as judgement and fails for colour-blind users. Use the number and a word.
 
@@ -45,7 +48,8 @@ The theme follows the system by default, and the switch is reachable from Home, 
 ## Type and spacing
 
 - Anek Malayalam, self-hosted (D-54): one design for English and Malayalam, so both scripts sit at the same weight and height. The system font is the fallback.
-- Scale: page title 24 px (30 px from 1024 px), section 18 px semibold, card title 16 px semibold, body 16 px, notes 14 px and never smaller. Main action 20 px. Weights 400, 500 for buttons and labels, 600 for headings.
+- Page titles in the display serif (Fraunces, or Noto Serif Malayalam), set light: 32 px (40 px from 1024 px).
+- Scale: section 18 px semibold, card title 16 px semibold, body 16 px, notes 14 px and never smaller. Main action 20 px. Weights 400, 500 for buttons and labels, 600 for headings.
 - Line height 1.5 for English text, 1.65 for Malayalam, whose letters reach further above and below the line. No letter-spacing on Malayalam: it pulls joined letters apart.
 - Malayalam runs 30 to 60% longer than English. Buttons and headings wrap rather than cut words, and no control has a fixed width for its text.
 
@@ -64,7 +68,7 @@ The theme follows the system by default, and the switch is reachable from Home, 
 
 ## The public page (D-55)
 
-- Its own colours, `.editorial` in `globals.css`: cream paper `#F4EFE6`, card `#FBF8F2`, a sunk band `#ECE5D8`, ink `#26261F`, sage ink `#3F5E45`, clay `#A04E2E` for migraine and marked places, slate-teal `#2F6070` for other headache, deep forest `#2B3D30` for the closing band. Dark versions are in the same rule. Text passes 4.5:1 on every fill.
+- The app's colours (above), with `brand` for the main button and `brand-deep` for the closing band.
 - Headings in a display serif, set light (weight 380, Malayalam 500): Fraunces for English, Noto Serif Malayalam for Malayalam. Never bold. Body text stays Anek Malayalam.
 - One primary action, "Start your diary", in the hero and at the close; "Get started" in the header from 400 px.
 - Few cards: sections are separated by hairlines and bands of colour. Cards are kept for pieces of the app.
@@ -108,7 +112,7 @@ A new user sees the start button and one sentence, not a page of zeros.
 
 **Calendar:** filled dot for migraine, ring for other headache, plus the count if there are several. One to three small bars below show mild, moderate or severe pain. Each day has a full spoken label, such as "20 December, migraine, 2 episodes, highest severity 7".
 
-**Head map:** a calm figure with short hair, closed eyes and shoulders, in lavender and sage. Areas have no lines until marked. One large head with a Front and Back switch, or both where the space is at least 512 px wide. Tapping anywhere in an area chooses it; each also has a named 44 px button. Chosen places are listed below and can be removed there. "Show as a list" is always offered.
+**Head map:** a calm figure with short hair, closed eyes and shoulders, in sage and sand. Areas have no lines until marked. One large head with a Front and Back switch, or both where the space is at least 512 px wide. Tapping anywhere in an area chooses it; each also has a named 44 px button. Chosen places are listed below and can be removed there. "Show as a list" is always offered.
 
 **Icons:** small line icons on a soft tint beside section titles. Decoration only; the words carry the meaning.
 

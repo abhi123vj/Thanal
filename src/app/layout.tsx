@@ -7,7 +7,7 @@ import { SessionProvider } from "@/features/auth/components/session-provider";
 import { ServiceWorker } from "@/features/offline/components/service-worker";
 import { requestLocale, requestText } from "@/lib/i18n/server";
 import { getFirebaseSettings } from "@/server/env";
-import { latin, malayalam } from "./fonts";
+import { displayLatin, displayMalayalam, latin, malayalam } from "./fonts";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,8 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f2fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#1b1922" },
+    { media: "(prefers-color-scheme: light)", color: "#f4efe6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1a16" },
   ],
   // Text enlargement must keep working (NFR-2).
   width: "device-width",
@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     // offline may be in the other language until the provider corrects lang.
     <html
       lang={locale}
-      className={`${latin.variable} ${malayalam.variable}`}
+      className={`${latin.variable} ${malayalam.variable} ${displayLatin.variable} ${displayMalayalam.variable}`}
       suppressHydrationWarning
     >
       <head>

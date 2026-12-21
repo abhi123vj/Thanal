@@ -7,6 +7,7 @@ import { useState } from "react";
 import { LogoLockup, LogoMalayalam, LogoSymbol } from "@/components/brand/logo";
 import { LanguageSwitch } from "@/components/language-switch";
 import { useText } from "@/components/text-provider";
+import { getText } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { MotionProvider } from "@/components/ui/motion";
 import { LocationPicker } from "@/features/episodes/components/head-map";
@@ -23,14 +24,13 @@ const title = "font-display text-[2rem] leading-[1.1] sm:text-[2.6rem] lg:text-[
 const eyebrow = "text-sm font-medium tracking-[0.08em] text-primary-strong uppercase [:lang(ml)_&]:normal-case [:lang(ml)_&]:tracking-normal";
 
 /**
- * The public page. Its colours are the editorial set in globals.css (D-55),
- * and its order is the order of a migraine: the attack, the hours after, the
+ * The public page. Its order is the order of a migraine: the attack, the hours after, the
  * months that add up.
  */
-export function LandingPage({ fonts }: { fonts: string }) {
+export function LandingPage() {
   return (
     <MotionProvider>
-      <div className={cn("editorial editorial-root min-h-dvh", fonts)}>
+      <div className="min-h-dvh">
         <Header />
         <main>
           <Hero />
@@ -56,9 +56,19 @@ const NAV = [
 
 function Header() {
   const { t } = useText();
+  // The header's links stay in English in every language: the Malayalam names
+  // are too long to sit in one row beside the language and sign-in buttons.
+  const en = getText("en").t;
   return (
-    <header className={`${frame} flex min-h-20 items-center justify-between gap-2 py-3`}>
-      <Link href="/" aria-label={t("landing.frontPage")} className={`inline-flex min-h-11 shrink-0 items-center ${focus}`}>
+    // Three columns from 1280 px, so the section links sit in the true middle.
+    <header
+      className={`${frame} flex min-h-20 items-center justify-between gap-2 py-3 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-6`}
+    >
+      <Link
+        href="/"
+        aria-label={t("landing.frontPage")}
+        className={`inline-flex min-h-11 shrink-0 items-center xl:justify-self-start ${focus}`}
+      >
         <LogoLockup />
       </Link>
       <nav aria-label={t("landing.onThisPage")} className="hidden lg:block">
@@ -67,27 +77,34 @@ function Header() {
             <li key={href}>
               <a
                 href={href}
-                className={`inline-flex min-h-11 items-center px-3 text-text-muted transition-colors hover:text-text ${focus}`}
+                lang="en"
+                className={`inline-flex min-h-11 items-center px-3 whitespace-nowrap text-text-muted transition-colors hover:text-text ${focus}`}
               >
-                {t(label)}
+                {en(label)}
               </a>
             </li>
           ))}
         </ul>
       </nav>
       <div className="flex items-center justify-end gap-1 sm:gap-2">
-        <LanguageSwitch compact className="sm:hidden" />
-        <LanguageSwitch className="hidden border-border bg-transparent sm:inline-flex" />
-        <DimButton />
+        {/* The page's settings, as two quiet icons, then the way in. */}
+        <div className="flex items-center">
+          <LanguageSwitch compact />
+          <DimButton />
+        </div>
+        <span aria-hidden className="mx-1 hidden h-6 w-px bg-border md:block" />
         <Link
           href="/login"
-          className={`hidden min-h-11 items-center px-3 hover:underline md:inline-flex ${focus}`}
+          lang="en"
+          className={`hidden min-h-11 items-center px-3 whitespace-nowrap hover:underline md:inline-flex ${focus}`}
         >
-          {t("auth.signIn")}
+          {en("auth.signIn")}
         </Link>
         {/* Below 400 px there is no room, and the hero's own button is just below. */}
         <Button asChild variant="brand" className="hidden rounded-full px-4 min-[400px]:inline-flex sm:px-5">
-          <Link href="/signup">{t("landing.getStarted")}</Link>
+          <Link href="/signup" lang="en">
+            {en("landing.getStarted")}
+          </Link>
         </Button>
       </div>
     </header>

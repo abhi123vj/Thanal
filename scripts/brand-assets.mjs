@@ -7,12 +7,13 @@ import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import { MALAYALAM, SYMBOL, SYMBOL_SMALL, SYMBOL_TINY, WORDMARK } from "../src/components/brand/paths.mjs";
 
-const INK = "#57476e";
-const LEAF = "#a9beaf";
-const LAVENDER = "#e6dff3";
+const INK = "#2f4a37";
+const LEAF = "#a9be9c";
+/** The tile behind the symbol: pale sage (D-56). */
+const TILE = "#e6eadd";
 const COLOUR = { ink: INK, leaf: LEAF };
-const ON_DARK = { ink: "#f5f2fa", leaf: "#c3b5e3" };
-const MONO = { ink: "#34313b", leaf: "#34313b" };
+const ON_DARK = { ink: "#f4efe6", leaf: "#a9be9c" };
+const MONO = { ink: "#26261f", leaf: "#26261f" };
 
 const at = (x, y, scale, inner) => `<g transform="translate(${x} ${y}) scale(${scale})">${inner}</g>`;
 const stroke = (lines, width, ink) =>
@@ -49,7 +50,7 @@ const tile = (share, radius, shape = SYMBOL) => {
     512,
     512,
     at(start, start, scale, symbol(COLOUR, shape)),
-    `<rect width="512" height="512" rx="${radius}" fill="${LAVENDER}"/>`,
+    `<rect width="512" height="512" rx="${radius}" fill="${TILE}"/>`,
   );
 };
 

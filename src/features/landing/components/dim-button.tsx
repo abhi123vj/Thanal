@@ -29,7 +29,7 @@ export function DimButton() {
   const { t } = useText();
   const Icon = dark ? Sun : Moon;
   const key = dark ? "landing.brighten" : "landing.dim";
-  // Only the icon until there is room for the words in every language.
+  // Only the icon; the words are for screen readers.
   return (
     <Button
       variant="ghost"
@@ -38,8 +38,8 @@ export function DimButton() {
       onClick={() => applyTheme(dark ? "light" : "dark")}
     >
       <Icon aria-hidden className="size-5" />
-      <span className="sr-only 2xl:not-sr-only">
-        {t.rich(key, { hidden: (words) => <span className="sr-only">{words}</span> })}
+      <span className="sr-only">
+        {t.markup(key, { hidden: (words) => words })}
       </span>
     </Button>
   );

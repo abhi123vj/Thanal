@@ -38,6 +38,9 @@ test("scrolling the sheet from the slider changes nothing", async ({ page }) => 
   await page.getByRole("button", { name: "Start migraine" }).click();
   await page.getByRole("button", { name: "4, moderate" }).click();
   await page.waitForTimeout(450);
+  // Clicking a number can leave the slider scrolled up under the sheet's
+  // title, where a swipe starts on the title and scrolls nothing.
+  await page.locator('[data-slot="slider"]').scrollIntoViewIfNeeded();
   const track = (await page.locator('[data-slot="slider"]').boundingBox())!;
   const x = Math.round(track.x + track.width * 0.9);
   const y = Math.round(track.y + track.height / 2);

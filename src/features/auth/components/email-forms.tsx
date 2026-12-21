@@ -102,7 +102,13 @@ export function PasswordForm({ mode }: { mode: "signIn" | "signUp" }) {
       <p role="alert" className="text-danger empty:hidden">
         {say(message)}
       </p>
-      <Button type="submit" size="lg" className="w-full" disabled={busy || session === undefined}>
+      <Button
+        type="submit"
+        variant="brand"
+        size="lg"
+        className="min-h-13 w-full rounded-full text-lg"
+        disabled={busy || session === undefined}
+      >
         {t(isNew ? "auth.createAccount" : "auth.signIn")}
       </Button>
     </form>
@@ -140,8 +146,9 @@ export function ResetForm() {
       </p>
       <Button
         type="submit"
+        variant="brand"
         size="lg"
-        className="w-full"
+        className="min-h-13 w-full rounded-full text-lg"
         disabled={state === "busy" || session === undefined}
       >
         {t("auth.sendReset")}

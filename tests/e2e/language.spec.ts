@@ -5,7 +5,10 @@ import { expectNoSidewaysScroll, test } from "./helpers";
 test("a visitor can switch to Malayalam, and it is remembered", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await page.getByRole("combobox", { name: "Language" }).first().selectOption("ml");
+  await page.getByRole("button", { name: "Language: English" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "English" })).toBeChecked();
+  await page.getByRole("menuitemradio", { name: "മലയാളം" }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
 
   await expect(page.locator("html")).toHaveAttribute("lang", "ml");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("ഒറ്റ tap മതി");
@@ -22,7 +25,12 @@ test("a visitor can switch to Malayalam, and it is remembered", async ({ page })
   await expect(page.getByText("നിങ്ങളുടെ password നൽകുക.")).toBeVisible();
   await expectNoSidewaysScroll(page);
 
-  await page.getByRole("combobox", { name: "ഭാഷ" }).selectOption("en");
+  // By keyboard this time: the menu opens on the current choice.
+  const language = page.getByRole("button", { name: "ഭാഷ: മലയാളം" });
+  await language.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("menuitemradio", { name: "English" }).press("Enter");
+  await expect(language.or(page.getByRole("button", { name: "Language: English" }))).toBeFocused();
   await expect(page.getByRole("heading", { name: "Sign in to Thanal" })).toBeVisible();
 });
 

@@ -116,6 +116,10 @@ test("the head map from quick logging, offline", async ({ page, context }) => {
   await context.setOffline(true);
   await page.getByRole("button", { name: "Start migraine" }).click();
   const sheet = page.getByRole("dialog");
+  // At a person's pace. A tap near the start button within 400 ms is taken for
+  // the second half of a double tap and ignored (second-tap.ts); this row is
+  // below the fold, so no hand reaches it that fast, but a test can.
+  await page.waitForTimeout(400);
   await sheet.getByRole("button", { name: "Where does it hurt?" }).click();
   for (const name of ["Around the left eye", "Forehead"]) {
     await sheet.getByRole("button", { name, exact: true }).click();

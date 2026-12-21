@@ -7,7 +7,7 @@ import { SyncStatus } from "@/features/records/components/sync-status";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <RequireSession>
+    <RequireSession shell>
       <RecordsProvider>
         <RequireConsent>
           <MotionProvider>
