@@ -212,6 +212,18 @@ test("notes are kept when leaving at once and when another device writes", async
   await expect(section(page, "Notes")).toContainText("Written just before the page was hidden");
 });
 
+test("a note typed just before a reload is kept", async ({ page }) => {
+  const user = await startAsNewUser(page);
+  await seed(user, "episodes", [episode({ id: "one" })]);
+  await page.goto("/episodes/one");
+  await toggle(page, "Notes");
+  await page.getByRole("textbox", { name: "Notes" }).pressSequentially("Reloaded at once");
+  // The browser asks before leaving; the person agrees.
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.reload();
+  await expect(section(page, "Notes")).toContainText("Reloaded at once");
+});
+
 test("deleting an episode keeps its doses", async ({ page }) => {
   const user = await startAsNewUser(page);
   await seed(user, "episodes", [episode({ id: "one" }), episode({ id: "two" })]);

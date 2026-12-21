@@ -68,6 +68,19 @@ export function NotesField({
     };
   }, []);
 
+  // A reload or a closed tab ends the page before the device has stored a
+  // save started on the way out. Asking first gives it that time.
+  const isDirty = Boolean(draft && !draft.isSaved);
+  useEffect(() => {
+    if (!isDirty) return;
+    const onLeave = (event: BeforeUnloadEvent) => {
+      saveLatest();
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, [isDirty]);
+
   const text = draft?.text ?? value ?? "";
   const over = text.length - MAX_NOTES;
   const number = (n: number) => n.toLocaleString("en-GB");
