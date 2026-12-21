@@ -56,7 +56,7 @@ const EAR = "M35 96C24 90 19 102 23 117C26 130 34 135 41 132Z";
 
 /** What an area looks like: 0 is untouched, 1 is the strongest. */
 export type Paint = { color: string; strength: number };
-const UNTOUCHED: Paint = { color: "var(--primary)", strength: 0 };
+const UNTOUCHED: Paint = { color: "var(--primary-strong)", strength: 0 };
 
 /**
  * A calm, neutral head. Decoration for screen readers: whoever shows it also
@@ -174,7 +174,7 @@ export function HeadFigure({
 export function HeadPreview({ ids }: { ids: readonly string[] }) {
   const whole = ids.includes("whole_head");
   const paint = (id: string) =>
-    whole || ids.includes(id) ? { color: "var(--primary)", strength: 0.75 } : null;
+    whole || ids.includes(id) ? { color: "var(--primary-strong)", strength: 0.75 } : null;
   return (
     <span aria-hidden className="flex shrink-0 gap-1">
       <HeadFigure side="front" paint={paint} features={false} className="w-10" />

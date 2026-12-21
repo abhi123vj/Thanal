@@ -32,7 +32,7 @@ export function SyncStatus() {
   const [confirming, setConfirming] = useState(false);
   return (
     <div className="mx-auto max-w-[40rem] px-4 print:hidden">
-      <p role="status" className="pt-3 text-sm text-text-muted empty:hidden">
+      <p role="status" className="mt-3 rounded-xl bg-info px-3 py-2 text-sm empty:hidden">
         {!online && "Offline. Entries are saved on this device."}
       </p>
       {unreadableCount > 0 && (

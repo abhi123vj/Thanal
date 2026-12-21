@@ -82,7 +82,7 @@ export function ReportDocument({
   };
 
   return (
-    <article aria-label="Report preview" className="report grid gap-6 rounded-xl bg-surface p-4 [&_h2]:text-lg [&_h2]:font-semibold">
+    <article aria-label="Report preview" className="report grid gap-6 rounded-card border border-border bg-surface p-4 print:border-0 sm:p-6 [&_h2]:text-lg [&_h2]:font-semibold">
       <header>
         <h2>Headache and migraine record</h2>
         <p className="font-medium">{formatRange(range)}</p>
@@ -258,7 +258,7 @@ export function ReportDocument({
           {listed.map((e) => {
             const taken = doses.filter((d) => d.episodeId === e.id).toReversed();
             return (
-              <li key={e.id} className="border-t border-control/40 py-2">
+              <li key={e.id} className="border-t border-border py-2">
                 <h3 className="font-medium">
                   {describeStart(e)}: {TYPE_LABELS[e.type]}
                 </h3>
@@ -294,7 +294,7 @@ export function ReportDocument({
             {takenDoses
               .filter((d) => !d.episodeId || !listedIds.has(d.episodeId))
               .map((d) => (
-                <li key={d.id} className="border-t border-control/40 py-1 break-words">
+                <li key={d.id} className="border-t border-border py-1 break-words">
                   {formatDate(d.takenDate)}
                   {timeText(d)}: {doseText(d)}
                   {includeNotes && d.notes && <Notes text={d.notes} />}
@@ -354,7 +354,7 @@ function ComparisonTable({
     <table className="w-full">
       <caption className="sr-only">This period and the one before it</caption>
       <thead>
-        <tr className="border-b border-control/40 text-left align-bottom">
+        <tr className="border-b border-border text-left align-bottom">
           <th scope="col" className="py-1.5 pr-3 font-normal">
             <span className="sr-only">Figure</span>
           </th>
@@ -368,7 +368,7 @@ function ComparisonTable({
       </thead>
       <tbody>
         {rows.map(({ name, now, then }) => (
-          <tr key={name} className="border-b border-control/40 align-top">
+          <tr key={name} className="border-b border-border align-top">
             <th scope="row" className="py-1.5 pr-3 text-left font-normal">
               {name}
             </th>
@@ -395,7 +395,7 @@ function FactTable({ facts }: { facts: readonly Fact[] }) {
       <caption className="sr-only">Summary figures</caption>
       <tbody>
         {facts.map(({ name, value, basis }) => (
-          <tr key={name} className="border-b border-control/40 align-top">
+          <tr key={name} className="border-b border-border align-top">
             <th scope="row" className="py-1.5 pr-3 text-left font-normal">
               {name}
             </th>

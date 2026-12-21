@@ -52,9 +52,9 @@ export function LocationPicker({
       ) : (
         <>
           <p className="text-sm text-text-muted">Tap where it hurts. Left and right are yours.</p>
-          {/* One large picture on a phone, both where there is room. */}
-          <Tabs value={side} onValueChange={(next) => setSide(next as HeadSide)}>
-            <TabsList aria-label="Side of the head" className="mb-3 sm:hidden">
+          {/* One large picture in a narrow space, both where there is room for them. */}
+          <Tabs className="@container" value={side} onValueChange={(next) => setSide(next as HeadSide)}>
+            <TabsList aria-label="Side of the head" className="mb-3 @lg:hidden">
               {SIDES.map((s) => {
                 const count = countOn(s.side, value);
                 return (
@@ -70,14 +70,14 @@ export function LocationPicker({
                 );
               })}
             </TabsList>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               {SIDES.map((s) => (
                 <TabsContent
                   key={s.side}
                   value={s.side}
                   forceMount
                   tabIndex={-1}
-                  className="data-[state=inactive]:max-sm:hidden"
+                  className="data-[state=inactive]:@max-lg:hidden"
                 >
                   <View {...s} value={value} onToggle={toggle} />
                 </TabsContent>
@@ -111,7 +111,7 @@ export function LocationPicker({
                     type="button"
                     aria-label={`Remove ${locationLabel(id)}`}
                     onClick={() => toggle(id)}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-soft px-3 text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-soft px-3 text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                   >
                     {locationLabel(id)}
                     <X aria-hidden className="size-4 shrink-0 text-text-muted" />
@@ -125,7 +125,7 @@ export function LocationPicker({
       <Button
         type="button"
         variant="ghost"
-        className="-ml-4 text-primary"
+        className="-ml-4 text-primary-strong"
         onClick={() => setAsList(!asList)}
       >
         {asList ? "Show on a map" : "Show as a list"}
@@ -149,7 +149,7 @@ function View({
   const edge = "absolute top-0 text-sm text-text-muted";
   return (
     <div role="group" aria-label={`Head from the ${title.toLowerCase()}`}>
-      <p aria-hidden className="mb-1 hidden text-center text-sm font-medium sm:block">
+      <p aria-hidden className="mb-1 hidden text-center text-sm font-medium @lg:block">
         {title}
       </p>
       <div className="relative mx-auto w-full max-w-72 min-w-60">
@@ -158,9 +158,9 @@ function View({
           onArea={onToggle}
           paint={(id) =>
             value.includes(id)
-              ? { color: "var(--primary)", strength: 0.6 }
+              ? { color: "var(--primary-strong)", strength: 0.45 }
               : whole
-                ? { color: "var(--primary)", strength: 0.25 }
+                ? { color: "var(--primary-strong)", strength: 0.2 }
                 : null
           }
           className="block w-full"
@@ -190,7 +190,7 @@ function View({
                 className={cn(
                   "flex items-center justify-center rounded-full transition-transform duration-150",
                   pressed
-                    ? "size-7 bg-primary text-on-primary"
+                    ? "size-7 border-2 border-primary-strong bg-primary text-on-primary"
                     : "size-3 border-2 border-control bg-surface",
                 )}
               >

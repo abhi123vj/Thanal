@@ -14,7 +14,7 @@ export function AddDetailsCard({
   onDismiss: React.MouseEventHandler;
 }) {
   return (
-    <Card aria-labelledby="add-details">
+    <Card aria-labelledby="add-details" className="bg-info">
       <h2 id="add-details" className="font-medium">
         Add details when you feel up to it
       </h2>

@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { signInWithGoogleAsNewUser, test } from "./helpers";
 
-const background = { light: "rgb(246, 247, 244)", dark: "rgb(18, 24, 22)" };
+const background = { light: "rgb(245, 242, 250)", dark: "rgb(27, 25, 34)" };
 
 test("the page renders at 320 px in the system theme", async ({
   page,

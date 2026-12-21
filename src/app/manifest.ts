@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     // The dark background, so opening the app never flashes white.
-    background_color: "#121816",
-    theme_color: "#2f6b5e",
+    background_color: "#1b1922",
+    theme_color: "#dcd3ef",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

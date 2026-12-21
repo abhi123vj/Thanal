@@ -37,7 +37,7 @@ export function MedicationView({
         </Button>
         <Link
           href="/settings/medications"
-          className="inline-flex min-h-11 items-center text-primary underline"
+          className="inline-flex min-h-11 items-center text-primary-strong underline"
         >
           Manage your list
         </Link>

@@ -4,8 +4,8 @@ import { expectNoSidewaysScroll, profileFieldOnServer, recordsLeft, seed, signIn
 
 const AUTH = `http://localhost:${process.env.AUTH_EMULATOR_PORT ?? 59099}`;
 const PASSWORD = "correct-horse";
-const DARK = "rgb(18, 24, 22)";
-const LIGHT = "rgb(246, 247, 244)";
+const DARK = "rgb(27, 25, 34)";
+const LIGHT = "rgb(245, 242, 250)";
 
 const newEmail = () => `e2e-${crypto.randomUUID()}@example.com`;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });

@@ -1,29 +1,37 @@
 "use client";
 
+import {
+  CalendarDays, Gauge, HeartPulse, Leaf, ListChecks, MapPin, NotebookPen, Pill, Search, Timer,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Page } from "@/components/page";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { describePeriod, EFFECT_LABELS, type Effect } from "@/features/medications/domain/medication";
 import { locationLabel } from "@/features/episodes/domain/details";
+import { durationOf, type Episode, severityWord } from "@/features/episodes/domain/episode";
 import { optionLabel, symptomLabel } from "@/features/options/domain/options";
 import { useRecords } from "@/features/records/components/records-provider";
-import { formatDate, type LocalDate, monthOf, startOfMonth } from "@/lib/dates";
+import { formatDate, formatDuration, type LocalDate, monthOf, startOfMonth } from "@/lib/dates";
 import {
   checkInFacts, count, episodeFacts, type Fact, medicationFacts, scaleFact, startDayNote,
 } from "../domain/facts";
 import { type DateRange, formatRange } from "../domain/ranges";
 import {
-  checkInStats, episodeStats, firstRecordDate, medicationStats, monthlyStats, type Tally,
+  checkInStats, episodeSeries, episodeStats, firstRecordDate, medicationStats, monthComparison,
+  monthlyStats, type Tally,
 } from "../domain/stats";
+import { MonthComparisonCard } from "./month-comparison";
 import { MonthTable } from "./month-table";
 import { PainMap } from "./pain-map";
 import { RangePicker, useRange } from "./range-picker";
 import { ReliefList } from "./relief-list";
+import { TrendCard } from "./trend-card";
 import { useToday } from "./use-today";
 
-// The only place that loads the chart library, and only when it is shown.
+// The chart library is loaded only here and in trend-card, and only when shown.
 const MonthChart = dynamic(() => import("./month-chart").then((m) => m.MonthChart), {
   ssr: false,
   loading: () => <p className="text-text-muted">Loading the chart</p>,
@@ -51,7 +59,7 @@ export function InsightsView() {
       {!error && <Figures range={range} today={today} isCustom={months === null} />}
       <Link
         href="/reports"
-        className="mt-4 inline-flex min-h-11 items-center text-primary underline"
+        className="mt-4 inline-flex min-h-11 items-center text-primary-strong underline"
       >
         Create a report or export
       </Link>
@@ -95,7 +103,7 @@ function Figures({
               <p>Nothing recorded yet. Figures appear here after your first record.</p>
               <Link
                 href="/home"
-                className="mt-1 inline-flex min-h-11 items-center text-primary underline"
+                className="mt-1 inline-flex min-h-11 items-center text-primary-strong underline"
               >
                 Go to Home
               </Link>
@@ -105,17 +113,13 @@ function Figures({
       ) : (
         <div className="mt-4 grid gap-6">
           <section aria-labelledby="episodes">
-            <h2 id="episodes" className="mb-2 text-lg font-semibold">
-              Episodes
-            </h2>
+            <SectionHeading id="episodes" title="Episodes" icon={HeartPulse} />
             <FactCards facts={episodeFacts(stats)} />
             <p className="mt-2 text-sm text-text-muted">{startDayNote(stats.startDayOnly)}</p>
           </section>
 
           <Card aria-labelledby="by-month">
-            <h2 id="by-month" className="mb-2 text-lg font-semibold">
-              Days by month
-            </h2>
+            <SectionHeading id="by-month" title="Days by month" icon={CalendarDays} />
             {firstRecord && startOfMonth(monthOf(firstRecord)) > range.from && (
               <p className="mb-2 text-sm text-text-muted">
                 Your first record is from {formatDate(firstRecord)}. Months before that have no
@@ -128,11 +132,42 @@ function Figures({
             </div>
           </Card>
 
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <TrendCard
+              title="Pain level"
+              icon={Gauge}
+              basis="The worst pain of each episode, from 0 to 10."
+              empty="No severity recorded in this range."
+              missing="a severity"
+              series={episodeSeries(episodes, range, (e) => e.painPeak)}
+              range={range}
+              max={10}
+              tick={String}
+              format={(n) => (n === 0 ? severityWord(0) : `${n}, ${severityWord(n)}`)}
+            />
+            <TrendCard
+              title="Duration"
+              icon={Timer}
+              basis="How long each episode lasted, in hours."
+              empty="No episode in this range has both a start and an end time."
+              missing="start and end times"
+              series={episodeSeries(episodes, range, hoursOf)}
+              range={range}
+              tick={(hours) => `${hours} h`}
+              format={(hours) => formatDuration(hours * HOUR_MS)}
+            />
+          </div>
+
+          {!isCustom && (
+            <MonthComparisonCard
+              comparison={monthComparison(episodes, today, firstRecord, checkIns)}
+              firstRecord={firstRecord}
+            />
+          )}
+
           {stats.locations.answered > 0 && (
             <Card aria-labelledby="locations">
-              <h2 id="locations" className="text-lg font-semibold">
-                Where it hurt
-              </h2>
+              <SectionHeading id="locations" title="Where it hurt" icon={MapPin} />
               <p className="mb-3 text-sm text-text-muted">
                 Darker where you recorded pain more often. From the{" "}
                 {count(stats.locations.answered, "episode")} with a place recorded, out of{" "}
@@ -146,9 +181,7 @@ function Figures({
           )}
 
           <Card aria-labelledby="symptoms">
-            <h2 id="symptoms" className="text-lg font-semibold">
-              Symptoms
-            </h2>
+            <SectionHeading id="symptoms" title="Symptoms" icon={ListChecks} />
             {stats.symptoms.answered === 0 ? (
               <p className="mt-1 text-text-muted">No symptoms recorded in this range.</p>
             ) : (
@@ -164,9 +197,7 @@ function Figures({
 
           {stats.triggers.answered > 0 && (
             <Card aria-labelledby="triggers">
-              <h2 id="triggers" className="text-lg font-semibold">
-                Possible triggers
-              </h2>
+              <SectionHeading id="triggers" title="Possible triggers" icon={Search} />
               <p className="text-sm text-text-muted">
                 How often each was recorded alongside an episode. This shows what you noticed
                 beforehand, not what caused an attack.
@@ -179,9 +210,7 @@ function Figures({
           )}
 
           <section aria-labelledby="medication">
-            <h2 id="medication" className="mb-2 text-lg font-semibold">
-              Medication
-            </h2>
+            <SectionHeading id="medication" title="Medication" icon={Pill} />
             {medication.doses === 0 ? (
               <p className="text-text-muted">No medication recorded in this range.</p>
             ) : (
@@ -217,9 +246,7 @@ function Figures({
 
           {stats.relief.answered > 0 && (
             <Card aria-labelledby="relief">
-              <h2 id="relief" className="text-lg font-semibold">
-                Other relief
-              </h2>
+              <SectionHeading id="relief" title="Other relief" icon={Leaf} />
               <p className="text-sm text-text-muted">
                 From the {count(stats.relief.answered, "episode")} with any recorded. Your own
                 answers to &ldquo;Did it help?&rdquo;, listed by name, not by how well they worked.
@@ -230,9 +257,7 @@ function Figures({
 
           {checkIn.days > 0 && (
             <section aria-labelledby="check-ins">
-              <h2 id="check-ins" className="mb-2 text-lg font-semibold">
-                Daily check-ins
-              </h2>
+              <SectionHeading id="check-ins" title="Daily check-ins" icon={NotebookPen} />
               <FactCards
                 facts={[
                   ...checkInFacts(checkIn),
@@ -248,6 +273,13 @@ function Figures({
     </>
   );
 }
+
+const HOUR_MS = 3_600_000;
+/** In hours, so that the scale has round numbers. */
+const hoursOf = (e: Episode) => {
+  const ms = durationOf(e);
+  return ms === null ? null : ms / HOUR_MS;
+};
 
 const EFFECT_ORDER: Effect[] = ["good", "some", "none"];
 
@@ -292,7 +324,7 @@ function FactCards({ facts }: { facts: readonly Fact[] }) {
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {facts.map(({ name, value, basis }) => (
-        <div key={name} className="rounded-2xl bg-surface shadow-soft p-3">
+        <div key={name} className="rounded-card border border-border bg-surface shadow-soft p-3">
           <dt className="text-sm">{name}</dt>
           {value !== null && <dd className="text-2xl font-semibold">{value}</dd>}
           {basis && <dd className="text-sm text-text-muted">{basis}</dd>}

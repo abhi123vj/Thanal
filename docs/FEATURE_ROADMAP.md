@@ -199,6 +199,11 @@ There are no dates; a solo project moves to the next release when the current on
 - **Acceptance criteria:** The map stores the same location IDs as the list and is fully usable by keyboard and screen reader; compared periods have equal length.
 - **Testing:** Accessibility checks; unit tests for period comparison.
 
+## Lavender and sage redesign
+- **Problem:** The app looked plain, used one narrow column on a desktop, and showed no trend over time.
+- **Added:** The new look (D-49), a severity slider beside the numbers (D-50), Home's six-month bars and calendar, pain and duration by episode and a comparison with last month in Insights (D-52), and a desktop layout (D-53).
+- **Unchanged:** Records, rules, sync, addresses of pages and the one-tap start.
+
 ---
 
 # v2.x: Intelligence and integrations

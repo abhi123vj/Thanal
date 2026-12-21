@@ -23,19 +23,25 @@ export type HistoryState = {
  */
 let kept: { userId: string; state: HistoryState } | null = null;
 
+const initialState = (day: LocalDate): HistoryState => ({
+  view: "calendar",
+  month: monthOf(day),
+  day,
+  filters: NO_FILTERS,
+  episodesShown: STEP,
+  medication: null,
+  dosesShown: STEP,
+});
+
+/** Call just before going to History, to open it on one day. */
+export function openHistoryOn(userId: string, day: LocalDate) {
+  kept = { userId, state: initialState(day) };
+}
+
 export function useHistoryState(userId: string) {
   const [state, setState] = useState<HistoryState>(() => {
     if (kept?.userId === userId) return kept.state;
-    const today = readToday();
-    return {
-      view: "calendar",
-      month: monthOf(today),
-      day: today,
-      filters: NO_FILTERS,
-      episodesShown: STEP,
-      medication: null,
-      dosesShown: STEP,
-    };
+    return initialState(readToday());
   });
   useEffect(() => {
     kept = null;

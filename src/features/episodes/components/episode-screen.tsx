@@ -100,14 +100,15 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
   };
 
   return (
-    <Page title={episode.type === "unsure" ? "Episode" : TYPE_LABELS[episode.type]} back={HOME}>
+    <Page title={episode.type === "unsure" ? "Episode" : TYPE_LABELS[episode.type]} back={HOME} wide>
       <p
         role="status"
-        className="sticky top-0 z-10 -mx-4 bg-background px-4 py-2 text-sm text-text-muted empty:hidden"
+        className="sticky top-0 z-10 -mx-4 bg-background px-4 py-2 lg:mx-0 lg:px-0 text-sm text-text-muted empty:hidden"
       >
         {hasChanged && savedText}
       </p>
-      <div className="space-y-6">
+      {/* The longest group has the second column to itself, so the first has no gap. */}
+      <div className="grid items-start gap-6 lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr]">
         <SectionGroup title="The attack">
           <Section title="Time" icon={Clock} value={describeTimes(episode)}>
             <TimeEditor episode={episode} onSave={save} />
@@ -124,7 +125,7 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
             <ImpactPicker value={episode.impact} onChange={(impact) => save({ impact })} />
           </Section>
         </SectionGroup>
-        <SectionGroup title="What it felt like">
+        <SectionGroup title="What it felt like" className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
           <Section
             title="Pain location"
             icon={MapPin}
@@ -171,7 +172,7 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
             )}
             <Link
               href="/settings/symptoms"
-              className="mt-2 inline-flex min-h-11 items-center text-primary underline"
+              className="mt-2 inline-flex min-h-11 items-center text-primary-strong underline"
             >
               Change this list
             </Link>
@@ -205,7 +206,7 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
             />
             <Link
               href="/settings/triggers"
-              className="mt-2 inline-flex min-h-11 items-center text-primary underline"
+              className="mt-2 inline-flex min-h-11 items-center text-primary-strong underline"
             >
               Change this list
             </Link>
@@ -242,7 +243,7 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
             />
             <Link
               href="/settings/relief"
-              className="mt-2 inline-flex min-h-11 items-center text-primary underline"
+              className="mt-2 inline-flex min-h-11 items-center text-primary-strong underline"
             >
               Change this list
             </Link>

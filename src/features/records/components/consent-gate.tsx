@@ -21,7 +21,7 @@ export function RequireConsent({ children }: { children: React.ReactNode }) {
         <p>Your records could not be loaded. Nothing has been deleted.</p>
         <button
           type="button"
-          className="mt-2 min-h-11 text-primary underline"
+          className="mt-2 min-h-11 text-primary-strong underline"
           onClick={() => window.location.reload()}
         >
           Try again

@@ -61,7 +61,7 @@ export function ReportsView() {
         <label className="flex min-h-11 items-center gap-3">
           <input
             type="checkbox"
-            className="size-6 shrink-0 accent-primary"
+            className="size-6 shrink-0 accent-primary-strong"
             checked={includeNotes}
             onChange={(e) => setIncludeNotes(e.target.checked)}
           />

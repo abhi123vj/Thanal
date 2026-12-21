@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f7f4" },
-    { media: "(prefers-color-scheme: dark)", color: "#121816" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f2fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#1b1922" },
   ],
   // Text enlargement must keep working (NFR-2).
   width: "device-width",

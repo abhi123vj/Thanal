@@ -27,7 +27,7 @@ export function ConfirmDialog({
         <AlertDialog.Overlay className="fixed inset-0 z-50 animate-fade bg-black/50" />
         <AlertDialog.Content
           {...(!description && { "aria-describedby": undefined })}
-          className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-control/40 bg-surface p-4 outline-none"
+          className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-card border border-border bg-surface p-5 shadow-soft outline-none"
         >
           <AlertDialog.Title className="text-lg font-semibold">{title}</AlertDialog.Title>
           {description && (

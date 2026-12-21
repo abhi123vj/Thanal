@@ -17,7 +17,7 @@ IDs in brackets refer to [PRD.md](PRD.md). All flows are v1.0 unless marked.
 | `/reports` | PDF and CSV export |
 | `/settings` | Theme, symptoms, medications, data, account |
 
-Bottom navigation has four items: Home, History, Insights, Settings. Reports is reached from Insights and Settings.
+Navigation (at the bottom on a phone, at the side on a desktop) has four items: Home, History, Insights, Settings. Reports is reached from Insights and Settings.
 
 ## 1. First use [AUTH-1, 4, 6, 9]
 

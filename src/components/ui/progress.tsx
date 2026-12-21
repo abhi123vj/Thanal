@@ -17,7 +17,7 @@ function Progress({
     >
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
-        className="h-full rounded-full bg-primary"
+        className="h-full rounded-full bg-primary-strong/75"
         style={{ width: `${value}%` }}
       />
     </ProgressPrimitive.Root>

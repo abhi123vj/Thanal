@@ -1,5 +1,5 @@
 import {
-  eachMonth, endOfMonth, type LocalDate, type LocalMonth, monthOf, startOfMonth,
+  addDays, addMonths, daysBetween, eachMonth, endOfMonth, type LocalDate, type LocalMonth, monthOf, startOfMonth,
 } from "@/lib/dates";
 import { countDays, countedDays, type ReportedDay, touchesRange } from "../../episodes/domain/days";
 import {
@@ -215,6 +215,59 @@ export function monthlyStats(
             : "full";
     return { month, coverage, episodes: count, migraineDays, headacheDays };
   });
+}
+
+export type SeriesPoint = { id: string; date: LocalDate; type: Episode["type"]; value: number };
+/** `missing` episodes have no value. They are left out, never drawn as 0. */
+export type Series = { points: SeriesPoint[]; missing: number };
+
+/** One value for each episode that starts in the range, oldest first. Not averages. */
+export function episodeSeries(
+  all: readonly Episode[],
+  range: DateRange,
+  valueOf: (e: Episode) => number | null,
+): Series {
+  const episodes = all
+    .filter((e) => within(e.startDate, range))
+    .toSorted((a, b) => a.startAt.getTime() - b.startAt.getTime());
+  const points = episodes.flatMap((e) => {
+    const value = valueOf(e);
+    return value === null ? [] : [{ id: e.id, date: e.startDate, type: e.type, value }];
+  });
+  return { points, missing: episodes.length - points.length };
+}
+
+export type PeriodCounts = { range: DateRange } & MonthCounts;
+export type MonthComparison = {
+  current: PeriodCounts;
+  /** The same days of last month. null when recording had not begun, which is not zero. */
+  previous: PeriodCounts | null;
+  /** Recording began during those days, so they may be missing some. */
+  previousIsPartial: boolean;
+};
+
+/** This month so far, beside the same days of last month (or all of a shorter one). */
+export function monthComparison(
+  episodes: readonly Episode[],
+  today: LocalDate,
+  firstRecord: LocalDate | null,
+  checkIns: readonly ReportedDay[] = [],
+): MonthComparison {
+  const counts = (range: DateRange): PeriodCounts => {
+    const { episodes: count, migraineDays, headacheDays } = episodeStats(episodes, range, checkIns);
+    return { range, episodes: count, migraineDays, headacheDays };
+  };
+  const from = startOfMonth(monthOf(today));
+  const before = addMonths(monthOf(today), -1);
+  const sameDay = addDays(startOfMonth(before), daysBetween(from, today));
+  const last = endOfMonth(before);
+  const previous = { from: startOfMonth(before), to: sameDay < last ? sameDay : last };
+  const hasPrevious = firstRecord !== null && firstRecord <= previous.to;
+  return {
+    current: counts({ from, to: today }),
+    previous: hasPrevious ? counts(previous) : null,
+    previousIsPartial: hasPrevious && firstRecord > previous.from,
+  };
 }
 
 export type ScaleSummary = { count: number; average: number | null };

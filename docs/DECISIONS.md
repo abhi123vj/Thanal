@@ -34,7 +34,7 @@ Tapping **Start migraine** writes the episode immediately. Severity and symptoms
 - An episode crossing midnight counts for each day it touches.
 - An episode that is ongoing, or whose end date is unknown, counts for its start day only. The UI says so. This may undercount, but a forgotten open episode can never inflate the totals.
 
-### D-07 Severity is one optional 0–10 number, the worst pain so far (Accepted)
+### D-07 Severity is one optional 0–10 number, the worst pain so far (Accepted; "not a slider" is superseded by D-50)
 Eleven tap targets, not a slider: sliders need fine motor control. 0 is valid, because migraine can occur without head pain. "Not recorded" is stored as `null`, never 0. Pain readings over time are out of scope until there is evidence people want them.
 
 ### D-08 Multiple ongoing episodes are allowed (Accepted)
@@ -204,6 +204,23 @@ Only an explicit No in a check-in counts, and only if no migraine or "not sure" 
 
 ### D-48 Severity on the calendar is one to three bars (Accepted)
 Not red to green (see the UI guidelines). Nothing is drawn when severity was not recorded; "no pain" is only in the spoken label and the day's list.
+
+## Decisions from the lavender and sage redesign, 21 December 2026
+
+### D-49 Lavender and sage, as pale fills with darker inks (Accepted, by the owner)
+The owner's palette replaces the green. Its pastels are fills only; darker shades of the same hues carry text, icons, outlines and data. The first data pair was too alike to tell apart, so `migraine` and `headache` were made stronger until they passed the separation checks for full-colour and colour-blind sight. The green stays slightly below the usual vividness floor for charts on purpose; stripes and rings back it up.
+
+### D-50 A slider and number buttons for severity (Accepted, by the owner)
+Supersedes "not a slider" in D-07. The buttons stay for the reason given there. The slider saves only when let go, shows "Not recorded" with a hollow thumb, and lets a vertical swipe scroll the page without changing the answer.
+
+### D-51 `motion` for animation (Accepted, by the owner)
+Loaded in its smaller form (`LazyMotion`). At most 150 ms, position and size only, nothing under reduced motion.
+
+### D-52 Trends show episodes, not averages (Accepted)
+Averages of fewer than three values are hidden, so a monthly average line would be mostly gaps. Each dot is one episode; those without a value are counted in words. The comparison with last month uses the same days of each month and never says better or worse.
+
+### D-53 Side navigation and two columns from 1024 px (Accepted)
+The reading order is the same as on a phone.
 
 ## Open questions
 

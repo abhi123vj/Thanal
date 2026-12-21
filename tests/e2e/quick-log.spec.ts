@@ -162,7 +162,11 @@ test("everything works by keyboard", async ({ page }) => {
   // A second Enter must not reach Undo.
   await page.keyboard.press("Enter");
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
-  for (const name of ["Undo", "1, mild", "2, mild"]) {
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Undo" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("slider", { name: "Pain level" })).toBeFocused();
+  for (const name of ["1, mild", "2, mild"]) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name })).toBeFocused();
   }
@@ -197,7 +201,7 @@ test("an episode logged offline syncs once, and a second device sees it", async 
   await other.context().close();
 });
 
-test("the sheet appears within 100 ms of the tap", async ({ page }) => {
+test("the sheet appears within 100 ms of the tap @timing", async ({ page }) => {
   await startAsNewUser(page);
   await page.evaluate(() => {
     document.addEventListener("click", () => {

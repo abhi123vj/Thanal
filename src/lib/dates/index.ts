@@ -155,6 +155,7 @@ const day = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options });
 const dayLong = day({ day: "numeric", month: "long", year: "numeric" });
 const dayShort = day({ day: "numeric", month: "short" });
+const dayWeek = day({ weekday: "long", day: "numeric", month: "long" });
 const monthLong = day({ month: "long", year: "numeric" });
 const monthShort = day({ month: "short" });
 
@@ -162,6 +163,8 @@ const monthShort = day({ month: "short" });
 export const formatDate = (date: LocalDate) => dayLong.format(toUtc(date));
 /** "20 Dec" */
 export const formatShortDate = (date: LocalDate) => dayShort.format(toUtc(date));
+/** "Monday, 21 December" */
+export const formatWeekday = (date: LocalDate) => dayWeek.format(toUtc(date)).replace(/^(\w+) /, "$1, ");
 /** "December 2026" */
 export const formatMonth = (month: LocalMonth) =>
   monthLong.format(toUtc(startOfMonth(month)));

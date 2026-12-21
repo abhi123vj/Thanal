@@ -33,7 +33,7 @@ export function CheckInSettings() {
           <label className="flex min-h-11 items-center gap-3 font-medium">
             <input
               type="checkbox"
-              className="size-6 shrink-0 accent-primary"
+              className="size-6 shrink-0 accent-primary-strong"
               checked={enabled}
               onChange={(event) => {
                 setEnabled(event.target.checked);
@@ -60,7 +60,7 @@ export function CheckInSettings() {
                 <label className="flex min-h-11 items-center gap-3">
                   <input
                     type="checkbox"
-                    className="size-5 shrink-0 accent-primary"
+                    className="size-5 shrink-0 accent-primary-strong"
                     checked={shown.includes(q)}
                     onChange={(event) => {
                       const others = shown.filter((id) => id !== q);

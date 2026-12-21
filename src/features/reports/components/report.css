@@ -32,7 +32,10 @@
     --text: #000;
     --text-muted: #333;
     --control: #666;
+    --border: #bbb;
+    --primary-strong: #444;
     --migraine: #444;
+    --headache: #666;
     --primary-soft: #f4f4f4;
   }
 

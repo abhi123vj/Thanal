@@ -74,7 +74,7 @@ export function ThemeChoice() {
             <input
               type="radio"
               name="theme"
-              className="size-5 shrink-0 accent-primary"
+              className="size-5 shrink-0 accent-primary-strong"
               checked={theme === value}
               onChange={() => setTheme(value)}
             />

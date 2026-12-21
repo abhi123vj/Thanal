@@ -36,12 +36,12 @@ function DoseRow({ dose, onOpen }: { dose: Dose; onOpen: () => void }) {
   const { userId } = useRecords();
   const row = useRef<HTMLButtonElement>(null);
   return (
-    <li className="rounded-2xl bg-surface shadow-soft">
+    <li className="rounded-card border border-border bg-surface shadow-soft">
       <button
         ref={row}
         type="button"
         onClick={onOpen}
-        className="flex min-h-14 w-full items-center gap-3 rounded-xl p-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="flex min-h-14 w-full items-center gap-3 rounded-xl p-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
       >
         <span className="min-w-0 flex-1">
           <span className="block font-medium wrap-anywhere">{dose.medicationName}</span>
@@ -71,7 +71,7 @@ function DoseRow({ dose, onOpen }: { dose: Dose; onOpen: () => void }) {
             <button
               key={effect}
               type="button"
-              className="min-h-11 min-w-11 rounded-md px-2 text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="min-h-11 min-w-11 rounded-md px-2 text-primary-strong outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
               onClick={(event) => {
                 ignoreSecondTap(event);
                 updateDose(userId, dose, { effect });

@@ -16,11 +16,15 @@ let records: Records;
 vi.mock("@/features/records/components/records-provider", () => ({ useRecords: () => records }));
 vi.mock("@/features/account/components/theme-switch", () => ({ ThemeSwitch: () => null }));
 vi.mock("@/features/insights/components/month-overview", () => ({ MonthOverview: () => null }));
+vi.mock("@/features/history/components/month-preview", () => ({ MonthPreview: () => null }));
 vi.mock("@/features/medications/components/dose-list", () => ({ DoseList: () => null }));
 vi.mock("@/features/medications/components/dose-sheet", () => ({ DoseSheet: () => null }));
 vi.mock("next/link", () => ({
   default: (props: React.ComponentProps<"a">) => <a {...props} />,
 }));
+
+// The slider measures itself, which jsdom cannot do.
+vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 
 const zone = "Asia/Kolkata";
 const episode = (id: string, change: Partial<EpisodeFields> = {}): Episode => ({

@@ -129,7 +129,7 @@ export function OptionSettings({ kind }: { kind: OptionKind }) {
                       type="checkbox"
                       checked={!hiddenIds.includes(id)}
                       onChange={(event) => setShown(id, label, event.target.checked)}
-                      className="size-5 shrink-0 accent-primary"
+                      className="size-5 shrink-0 accent-primary-strong"
                     />
                     {label}
                   </label>
@@ -286,7 +286,7 @@ function OwnOption({
       <span className="flex">
         <Button
           variant="ghost"
-          className="px-3 text-primary"
+          className="px-3 text-primary-strong"
           aria-label={`Rename ${option.label}`}
           onClick={() => {
             setLabel(option.label);
@@ -297,7 +297,7 @@ function OwnOption({
         </Button>
         <Button
           variant="ghost"
-          className="px-3 text-primary"
+          className="px-3 text-primary-strong"
           aria-label={`Archive ${option.label}`}
           onClick={onArchive}
         >

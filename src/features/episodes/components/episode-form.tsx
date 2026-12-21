@@ -76,7 +76,7 @@ export function TimeFields({
               name={id}
               checked={form.end === kind}
               onChange={() => chooseEnd(kind)}
-              className="size-5 shrink-0 accent-primary"
+              className="size-5 shrink-0 accent-primary-strong"
             />
             {END_LABELS[kind]}
           </label>
@@ -166,7 +166,7 @@ function DateAndTime({
               <Button
                 type="button"
                 variant="ghost"
-                className="mt-7 px-3 text-primary"
+                className="mt-7 px-3 text-primary-strong"
                 aria-label="Clear start time"
                 onClick={() => onTime("", "done")}
               >
@@ -200,7 +200,7 @@ const readTime = (input: HTMLInputElement) =>
 /** Asked in place, because a dialog would interrupt someone still choosing. */
 export function LongEpisodeQuestion({ onConfirm }: { onConfirm: () => void }) {
   return (
-    <div role="alert" className="mt-4 rounded-lg border border-control p-3">
+    <div role="alert" className="mt-4 rounded-xl bg-info p-4">
       <p>This is longer than 72 hours, so it is not saved yet. Are the start and end right?</p>
       <Button type="button" className="mt-3" onClick={onConfirm}>
         Yes, save it

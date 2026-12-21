@@ -85,7 +85,7 @@ function Rows({
           <button
             type="button"
             onClick={() => onEdit(m)}
-            className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-surface shadow-soft p-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="flex min-h-14 w-full items-center gap-3 rounded-card border border-border bg-surface shadow-soft p-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
           >
             <span className="min-w-0 flex-1">
               <span className="block font-medium wrap-anywhere">{m.name}</span>

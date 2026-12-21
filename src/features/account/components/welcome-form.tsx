@@ -33,7 +33,7 @@ export function WelcomeForm() {
       <label className="mt-6 flex min-h-11 items-start gap-3">
         <input
           type="checkbox"
-          className="mt-0.5 size-5 shrink-0 accent-primary"
+          className="mt-0.5 size-5 shrink-0 accent-primary-strong"
           checked={agreed}
           onChange={(e) => setAgreed(e.target.checked)}
         />
@@ -47,7 +47,7 @@ export function WelcomeForm() {
       >
         Agree and continue
       </Button>
-      <section className="mt-8 border-t border-control/40 pt-4">
+      <section className="mt-8 border-t border-border pt-4">
         <h2 className="font-semibold">If you do not agree</h2>
         <p className="mt-1 mb-3 text-text-muted">
           {profile

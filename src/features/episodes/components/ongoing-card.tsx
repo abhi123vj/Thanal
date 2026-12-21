@@ -83,7 +83,7 @@ export function OngoingCard({
   return (
     <Card
       aria-label={`${name}, started ${startText(episode, now)}`}
-      className={episode.type === "migraine" ? "bg-migraine-soft" : "bg-primary-soft"}
+      className={episode.type === "migraine" ? "bg-migraine-soft" : "bg-secondary"}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

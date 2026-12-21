@@ -1,5 +1,5 @@
 import {
-  addDays, addMonths, daysBetween, formatDate, isLocalDate, type LocalDate, monthOf, startOfMonth,
+  addDays, addMonths, daysBetween, formatDate, formatShortDate, isLocalDate, type LocalDate, monthOf, startOfMonth,
 } from "@/lib/dates";
 
 /** Both days included. */
@@ -34,3 +34,7 @@ export function previousRange({ from, to }: DateRange): DateRange {
   const length = daysBetween(from, to) + 1;
   return { from: addDays(from, -length), to: addDays(from, -1) };
 }
+
+/** "1–21 Dec", "5 Dec". For two days of the same month. */
+export const formatDays = ({ from, to }: DateRange) =>
+  from === to ? formatShortDate(to) : `${Number(from.slice(8))}–${formatShortDate(to)}`;

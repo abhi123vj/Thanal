@@ -3,20 +3,29 @@
 /* Colour tokens from docs/UI_UX_GUIDELINES.md. Recheck contrast on change. */
 :root {
   color-scheme: light dark;
-  --background: light-dark(#f6f7f4, #121816);
-  --surface: light-dark(#ffffff, #1b2321);
-  --text: light-dark(#1f2a28, #d6ddd9);
-  --text-muted: light-dark(#55635f, #9aa8a3);
-  --primary: light-dark(#2f6b5e, #7fb8a8);
-  --on-primary: light-dark(#ffffff, #0f1a17);
-  --control: light-dark(#7a8883, #6b7b75);
-  --danger: light-dark(#a13d3d, #e09a94);
-  --migraine: light-dark(#6b4e8e, #b9a0db);
-  --headache: light-dark(#8f5d18, #d0a566);
+  --background: light-dark(#f5f2fa, #1b1922);
+  --surface: light-dark(#faf7f0, #25222d);
+  --text: light-dark(#34313b, #e3dfea);
+  --text-muted: light-dark(#625b70, #b1aabf);
+  /* Pale fills, always under dark text. Too light to be text, icons or lines. */
+  --primary: light-dark(#dcd3ef, #4a4164);
+  --on-primary: light-dark(#34313b, #e3dfea);
+  --secondary: light-dark(#dce9e2, #2f3d36);
+  --info: light-dark(#dfeaf3, #2c3843);
+  /* The same lavender, dark enough for links, icons, focus and outlines. */
+  --primary-strong: light-dark(#5f5288, #c3b5e3);
+  --control: light-dark(#857c97, #837b94);
+  /* Card edges and dividers. Decoration only: too faint to carry meaning. */
+  --border: light-dark(#ded7e9, #3a3546);
+  --danger: light-dark(#963f4a, #e3a3a9);
+  --on-danger: light-dark(#ffffff, #2a1c20);
+  /* Data. Checked as a pair, also for colour-blind users (D-49). */
+  --migraine: light-dark(#7259a8, #a08bd4);
+  --headache: light-dark(#2e7553, #62a581);
   /* Tints behind icons and areas of the head map. Text on them stays 4.5:1. */
-  --primary-soft: light-dark(#e4eee9, #22332e);
-  --migraine-soft: light-dark(#ece6f3, #2c2638);
-  --card-shadow: light-dark(rgb(31 42 40 / 0.07), rgb(0 0 0 / 0.25));
+  --primary-soft: light-dark(#ede8f6, #322c40);
+  --migraine-soft: light-dark(#e9e3f5, #302a42);
+  --card-shadow: light-dark(rgb(95 82 136 / 0.06), rgb(0 0 0 / 0.2));
 }
 /* The theme setting. Without it, the system decides. */
 :root[data-theme="light"] {
@@ -33,22 +42,19 @@
   --color-text-muted: var(--text-muted);
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-info: var(--info);
   --color-control: var(--control);
+  --color-on-danger: var(--on-danger);
   --color-danger: var(--danger);
   --color-migraine: var(--migraine);
   --color-headache: var(--headache);
   --color-primary-soft: var(--primary-soft);
   --color-migraine-soft: var(--migraine-soft);
-  --shadow-soft: 0 1px 2px var(--card-shadow), 0 6px 20px -8px var(--card-shadow);
+  --shadow-soft: 0 1px 2px var(--card-shadow), 0 8px 24px -10px var(--card-shadow);
+  --radius-card: 1.25rem;
 
-  /* Position only for content: text is never faint, even for a moment. */
-  --animate-rise: rise 150ms ease-out;
   --animate-fade: fade 150ms ease-out;
-  @keyframes rise {
-    from {
-      transform: translateY(0.75rem);
-    }
-  }
   @keyframes fade {
     from {
       opacity: 0;
@@ -62,16 +68,16 @@
   --color-popover: var(--surface);
   --color-popover-foreground: var(--text);
   --color-primary-foreground: var(--on-primary);
-  --color-secondary: var(--surface);
+  --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--text);
   --color-muted: var(--background);
   --color-muted-foreground: var(--text-muted);
-  --color-accent: var(--background);
+  --color-accent: var(--primary-soft);
   --color-accent-foreground: var(--text);
   --color-destructive: var(--danger);
-  --color-border: var(--control);
+  --color-border: var(--border);
   --color-input: var(--control);
-  --color-ring: var(--primary);
+  --color-ring: var(--primary-strong);
 }
 
 body {

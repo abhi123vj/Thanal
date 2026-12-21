@@ -23,7 +23,7 @@ export function VerifyEmail() {
       {state !== "sent" && (
         <button
           type="button"
-          className="min-h-11 text-primary underline disabled:opacity-50"
+          className="min-h-11 text-primary-strong underline disabled:opacity-50"
           disabled={state === "busy"}
           onClick={handleClick}
         >

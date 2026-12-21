@@ -1,6 +1,9 @@
 "use client";
 
-import { ArrowLeftRight, ChevronDown, Clock, type LucideIcon, MapPin, Pill } from "lucide-react";
+import {
+  ArrowLeftRight, ChevronDown, ChevronRight, Clock, type LucideIcon, MapPin, Pill,
+} from "lucide-react";
+import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -154,11 +157,17 @@ export function QuickLogSheet({
               className="h-auto min-h-12 w-full justify-start gap-3 px-3"
               onClick={() => setLoggingDose(true)}
             >
-              <Pill aria-hidden className="size-5 text-primary" />
+              <Pill aria-hidden className="size-5 text-primary-strong" />
               Took medication
             </Button>
           </div>
           {linked.length > 0 && <DoseList doses={linked} />}
+          <Button asChild variant="ghost" size="lg" className="w-full text-primary-strong">
+            <Link href={`/episodes/${episode.id}`}>
+              Add more details
+              <ChevronRight aria-hidden />
+            </Link>
+          </Button>
         </div>
       </Sheet>
       <DoseSheet
@@ -195,7 +204,7 @@ function Reveal({
           size="lg"
           className="h-auto min-h-12 w-full gap-3 px-3 text-left whitespace-normal"
         >
-          <Icon aria-hidden className="size-5 text-primary" />
+          <Icon aria-hidden className="size-5 text-primary-strong" />
           <span className="min-w-0 flex-1">
             {label}
             {!open && value && (

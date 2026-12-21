@@ -45,7 +45,7 @@ export function MonthTable({ months }: { months: readonly MonthStats[] }) {
       </thead>
       <tbody>
         {months.map((m) => (
-          <tr key={m.month} className="border-b border-control/40">
+          <tr key={m.month} className="border-b border-border">
             <th scope="row" className="py-2 pr-1 text-left align-top font-normal">
               {formatShortMonth(m.month)} {m.month.slice(0, 4)}
               {m.coverage !== "full" && m.coverage !== "none" && (

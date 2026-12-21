@@ -11,7 +11,7 @@ function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimi
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
-      className={cn("flex rounded-xl border border-control bg-surface p-0.5", className)}
+      className={cn("flex gap-1 rounded-xl border border-border bg-primary-soft p-1", className)}
       {...props}
     />
   );
@@ -22,7 +22,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "min-h-11 flex-auto rounded-[0.625rem] px-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=active]:bg-primary data-[state=active]:font-semibold data-[state=active]:text-on-primary",
+        "min-h-11 flex-auto rounded-lg border border-transparent px-1 outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-ring data-[state=active]:border-primary-strong data-[state=active]:bg-surface data-[state=active]:font-semibold data-[state=active]:text-text",
         className,
       )}
       {...props}
@@ -35,7 +35,7 @@ function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Content
       data-slot="tabs-content"
       className={cn(
-        "rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
         className,
       )}
       {...props}
