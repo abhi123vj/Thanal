@@ -1,5 +1,5 @@
-import { Page } from "@/components/page";
+import { HistoryPage } from "@/features/history/components/history-page";
 
-export default function Placeholder() {
-  return <Page title="Not built yet">{null}</Page>;
+export default function Page() {
+  return <HistoryPage />;
 }
