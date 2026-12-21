@@ -2,11 +2,12 @@
 
 import { ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { ignoreSecondTap } from "@/features/episodes/components/second-tap";
 import { useRecords } from "@/features/records/components/records-provider";
 import { updateDose } from "../data/medications";
 import { describeTaken } from "../domain/doses";
-import { type Dose, EFFECT_LABELS, EFFECTS } from "../domain/medication";
+import { type Dose, EFFECTS } from "../domain/medication";
 import { DoseSheet } from "./dose-sheet";
 
 /** Doses in the order given. Tapping one opens it for editing. */
@@ -33,6 +34,8 @@ export function DoseList({ doses }: { doses: readonly Dose[] }) {
 }
 
 function DoseRow({ dose, onOpen }: { dose: Dose; onOpen: () => void }) {
+  const text = useText();
+  const { t } = text;
   const { userId } = useRecords();
   const row = useRef<HTMLButtonElement>(null);
   return (
@@ -45,12 +48,13 @@ function DoseRow({ dose, onOpen }: { dose: Dose; onOpen: () => void }) {
       >
         <span className="min-w-0 flex-1">
           <span className="block font-medium wrap-anywhere">{dose.medicationName}</span>
-          <span className="block">{describeTaken(dose)}</span>
+          <span className="block">{describeTaken(text, dose)}</span>
           <span className="block text-sm text-text-muted wrap-anywhere">
             {[
               dose.dose,
-              dose.effect && `Did it help? ${EFFECT_LABELS[dose.effect]}`,
-              dose.sideEffects && `Side effects: ${dose.sideEffects}`,
+              dose.effect &&
+                t("medication.helpedValue", { answer: t(`labels.effect.${dose.effect}`) }),
+              dose.sideEffects && t("medication.sideEffectsValue", { text: dose.sideEffects }),
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -61,11 +65,14 @@ function DoseRow({ dose, onOpen }: { dose: Dose; onOpen: () => void }) {
       {dose.effect === null && (
         <div
           role="group"
-          aria-label={`Did it help? ${dose.medicationName}, ${describeTaken(dose)}`}
-          className="-mt-3 flex items-center px-4 pb-1 text-sm"
+          aria-label={t("medication.helpedOn", {
+            name: dose.medicationName,
+            when: describeTaken(text, dose),
+          })}
+          className="-mt-3 flex flex-wrap items-center px-4 pb-1 text-sm"
         >
           <span aria-hidden className="mr-1 text-text-muted">
-            Did it help?
+            {t("common.didItHelp")}
           </span>
           {EFFECTS.map((effect) => (
             <button
@@ -79,7 +86,7 @@ function DoseRow({ dose, onOpen }: { dose: Dose; onOpen: () => void }) {
                 row.current?.focus({ preventScroll: true });
               }}
             >
-              {EFFECT_LABELS[effect]}
+              {t(`labels.effect.${effect}`)}
             </button>
           ))}
         </div>

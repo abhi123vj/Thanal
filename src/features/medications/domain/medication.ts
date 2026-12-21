@@ -1,22 +1,13 @@
 import { z } from "zod";
-import { formatDate, isLocalDate, isTimeZone, localDateOf } from "@/lib/dates";
+import { isLocalDate, isTimeZone, localDateOf } from "@/lib/dates";
+import type { Problem, Text } from "@/lib/i18n";
 
 export const CATEGORIES = ["acute", "preventive", "other"] as const;
+/** Answers to "Did it help?" */
 export const EFFECTS = ["none", "some", "good"] as const;
 export type Category = (typeof CATEGORIES)[number];
 export type Effect = (typeof EFFECTS)[number];
 
-export const CATEGORY_LABELS: Record<Category, string> = {
-  acute: "For attacks",
-  preventive: "Preventive",
-  other: "Other",
-};
-/** Answers to "Did it help?" */
-export const EFFECT_LABELS: Record<Effect, string> = {
-  none: "No",
-  some: "A little",
-  good: "Yes",
-};
 
 const dose = z.string().trim().min(1).max(60).nullable();
 const name = z
@@ -90,18 +81,23 @@ export function periodProblem(
   startedOn: string | null,
   stoppedOn: string | null,
   today: string,
-): string | null {
+): Problem | null {
   if ((startedOn && startedOn > today) || (stoppedOn && stoppedOn > today)) {
-    return "That is in the future.";
+    return "future";
   }
   return startedOn && stoppedOn && stoppedOn < startedOn
-    ? "It stopped before it started."
+    ? "stoppedBeforeStarted"
     : null;
 }
 
 /** "Since 1 October 2026", "1 October 2026 to 3 December 2026", or null (MED-8). */
-export function describePeriod(m: Pick<MedicationFields, "startedOn" | "stoppedOn">): string | null {
-  if (m.startedOn && m.stoppedOn) return `${formatDate(m.startedOn)} to ${formatDate(m.stoppedOn)}`;
-  if (m.startedOn) return `Since ${formatDate(m.startedOn)}`;
-  return m.stoppedOn ? `Stopped ${formatDate(m.stoppedOn)}` : null;
+export function describePeriod(
+  { t, date }: Text,
+  m: Pick<MedicationFields, "startedOn" | "stoppedOn">,
+): string | null {
+  if (m.startedOn && m.stoppedOn) {
+    return t("dates.range", { from: date(m.startedOn), to: date(m.stoppedOn) });
+  }
+  if (m.startedOn) return t("medication.since", { date: date(m.startedOn) });
+  return m.stoppedOn ? t("medication.stopped", { date: date(m.stoppedOn) }) : null;
 }

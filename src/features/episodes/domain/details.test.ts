@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import { locationLabel, PAIN_LOCATIONS } from "./details";
 import { episodeFieldsSchema, newEpisode } from "./episode";
+import { getText } from "@/lib/i18n";
+
+const en = getText("en");
 
 const base = newEpisode(new Date("2026-12-20T16:30:00Z"), "Asia/Kolkata");
 
@@ -41,8 +44,8 @@ it("records whether each relief method helped, or not recorded", () => {
 });
 
 it("has unique location keys, and shows a newer one without failing", () => {
-  const ids = PAIN_LOCATIONS.map((l) => l.id);
+  const ids = [...PAIN_LOCATIONS];
   expect(new Set(ids).size).toBe(ids.length);
-  expect(locationLabel("forehead")).toBe("Forehead");
-  expect(locationLabel("from_a_later_version")).toBe("Another place");
+  expect(locationLabel(en, "forehead")).toBe("Forehead");
+  expect(locationLabel(en, "from_a_later_version")).toBe("Another place");
 });

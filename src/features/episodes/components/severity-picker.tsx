@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Chip } from "@/components/ui/chip";
 import { Slider } from "@/components/ui/slider";
-import { severityWord } from "../domain/episode";
-
-const describe = (n: number) => (n === 0 ? "No pain" : `${n}, ${severityWord(n)}`);
+import { severityText } from "../domain/describe";
 
 /**
  * A slider and buttons for the same number (D-50). The buttons are easier to
@@ -19,6 +18,9 @@ export function SeverityPicker({
   value: number | null;
   onChange: (value: number | null) => void;
 }) {
+  const text = useText();
+  const { t } = text;
+  const describe = (n: number) => severityText(text, n);
   /** Where the slider is while it moves. Saved only when it is let go. */
   const [moving, setMoving] = useState<number | null>(null);
   const shown = moving ?? value;
@@ -30,22 +32,22 @@ export function SeverityPicker({
       className={className}
       onClick={() => onChange(value === n ? null : n)}
     >
-      {n === 0 ? "No pain" : n}
+      {n === 0 ? t("labels.severity.none") : n}
     </Chip>
   );
   return (
-    <div role="group" aria-label="Severity">
+    <div role="group" aria-label={t("episode.severity")}>
       {/* Its own line at a fixed height, so that nothing moves while sliding. */}
       <p aria-hidden data-severity className="text-lg font-semibold">
         {shown === null ? (
-          <span className="font-normal text-text-muted">Not recorded</span>
+          <span className="font-normal text-text-muted">{t("common.notRecorded")}</span>
         ) : (
           describe(shown)
         )}
       </p>
       <Slider
-        aria-label="Pain level"
-        aria-valuetext={shown === null ? "Not recorded" : describe(shown)}
+        aria-label={t("episode.painLevel")}
+        aria-valuetext={shown === null ? t("common.notRecorded") : describe(shown)}
         empty={shown === null}
         min={0}
         max={10}
@@ -62,7 +64,7 @@ export function SeverityPicker({
       <div className="mt-2 grid grid-cols-5 gap-2">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => option(n, "gap-0.5 px-1"))}
       </div>
-      <p className="my-2 text-sm text-text-muted">1–3 mild, 4–6 moderate, 7–10 severe</p>
+      <p className="my-2 text-sm text-text-muted">{t("episode.severityScale")}</p>
       {option(0)}
     </div>
   );

@@ -3,19 +3,18 @@
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { TYPE_LABELS } from "@/features/episodes/domain/episode";
-import { formatDate } from "@/lib/dates";
-import { count } from "../domain/facts";
 import type { DateRange } from "../domain/ranges";
 import type { Series } from "../domain/stats";
+import { ChartLoading } from "./chart-loading";
 
 const TrendChart = dynamic(() => import("./trend-chart").then((m) => m.TrendChart), {
   ssr: false,
-  loading: () => <p className="h-56 text-text-muted">Loading the chart</p>,
+  loading: () => <ChartLoading className="h-56 text-text-muted" />,
 });
 
 /** A measure of each episode over time, as a chart and as a table. */
@@ -34,14 +33,16 @@ export function TrendCard({
   /** What one dot is. */
   basis: string;
   empty: string;
-  /** What the episodes that are left out lack. */
-  missing: string;
+  /** Says how many episodes are left out, and what they lack. */
+  missing: (count: number) => string;
   series: Series;
   range: DateRange;
   max?: number;
   tick: (value: number) => string;
   format: (value: number) => string;
 }) {
+  const text = useText();
+  const { t } = text;
   const id = useId();
   const [open, setOpen] = useState(false);
   return (
@@ -53,10 +54,10 @@ export function TrendCard({
         <>
           <p className="mb-3 text-sm text-text-muted">
             {basis}
-            {series.missing > 0 && ` ${count(series.missing, "episode")} without ${missing} left out.`}
+            {series.missing > 0 && ` ${missing(series.missing)}`}
           </p>
           <TrendChart
-            label={`${title}: a dot for each episode. The same figures can be shown as a table.`}
+            label={t("insights.trendLabel", { title })}
             points={series.points}
             range={range}
             {...chart}
@@ -64,7 +65,7 @@ export function TrendCard({
           <Collapsible open={open} onOpenChange={setOpen}>
             <CollapsibleTrigger asChild>
               <Button variant="ghost" className="mt-1 -ml-4 text-primary-strong">
-                {open ? "Hide the table" : "Show as a table"}
+                {open ? t("insights.hideTable") : t("insights.showTable")}
                 <ChevronDown
                   aria-hidden
                   className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`}
@@ -76,7 +77,7 @@ export function TrendCard({
                 <caption className="sr-only">{title}</caption>
                 <thead className="border-b border-control">
                   <tr>
-                    {["Started", "Type", title].map((name) => (
+                    {[t("insights.started"), t("common.type"), title].map((name) => (
                       <th key={name} scope="col" className="py-2 pr-2 font-medium last:text-right">
                         {name}
                       </th>
@@ -86,8 +87,8 @@ export function TrendCard({
                 <tbody>
                   {series.points.toReversed().map((p) => (
                     <tr key={p.id} className="border-b border-border">
-                      <td className="py-2 pr-2">{formatDate(p.date)}</td>
-                      <td className="py-2 pr-2">{TYPE_LABELS[p.type]}</td>
+                      <td className="py-2 pr-2">{text.date(p.date)}</td>
+                      <td className="py-2 pr-2">{t(`labels.type.${p.type}`)}</td>
                       <td className="py-2 text-right tabular-nums">{chart.format(p.value)}</td>
                     </tr>
                   ))}

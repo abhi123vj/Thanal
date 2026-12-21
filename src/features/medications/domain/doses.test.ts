@@ -9,6 +9,9 @@ import {
   takenOn,
 } from "./doses";
 import { doseFieldsSchema, type Medication, newDose } from "./medication";
+import { getText } from "@/lib/i18n";
+
+const en = getText("en");
 
 const med = (id: string, archived = false): Medication => ({
   id,
@@ -76,7 +79,7 @@ describe("describeTaken", () => {
     [null, false, "20 December 2026"],
   ] as const)("%s, approximate %s", (time, approximate, text) => {
     const taken = takenOn("2026-12-20", time, zone, approximate);
-    expect(describeTaken({ ...taken, timeZone: zone })).toBe(text);
+    expect(describeTaken(en, { ...taken, timeZone: zone })).toBe(text);
   });
 });
 

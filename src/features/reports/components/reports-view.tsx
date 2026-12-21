@@ -3,11 +3,11 @@
 import { Download, Printer } from "lucide-react";
 import { useState } from "react";
 import { Page } from "@/components/page";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RangePicker, useRange } from "@/features/insights/components/range-picker";
 import { useToday } from "@/features/insights/components/use-today";
-import { count } from "@/features/insights/domain/facts";
 import { formatRange } from "@/features/insights/domain/ranges";
 import { episodeStats, medicationStats } from "@/features/insights/domain/stats";
 import { useRecords } from "@/features/records/components/records-provider";
@@ -20,6 +20,8 @@ import { ReportDocument } from "./report-document";
 import "./report.css";
 
 export function ReportsView() {
+  const text = useText();
+  const { t } = text;
   const records = useRecords();
   const { episodes, doses, customOptions, checkIns, isComplete, hasUnsynced, unreadableCount } =
     records;
@@ -38,23 +40,19 @@ export function ReportsView() {
   const blocked = Boolean(error) || empty;
 
   const warnings = [
-    (!isComplete || !online) &&
-      "This device could not check for newer records, so this may be incomplete.",
-    hasUnsynced && "Some changes made on this device have not synced yet. They are included here.",
-    unreadableCount > 0 &&
-      `${count(unreadableCount, "record")} could not be read by this version of Thanal and ${
-        unreadableCount === 1 ? "is" : "are"
-      } left out.`,
+    (!isComplete || !online) && t("reports.warnings.notChecked"),
+    hasUnsynced && t("reports.warnings.unsynced"),
+    unreadableCount > 0 && t("reports.warnings.unreadable", { count: unreadableCount }),
   ].filter((w) => w !== false);
 
   return (
-    <Page title="Report" back={{ href: "/insights", label: "Insights" }}>
+    <Page title={t("reports.title")} back={{ href: "/insights", label: t("nav.insights") }}>
       <div className="mb-4 grid gap-4 print:hidden">
         <div>
           <RangePicker state={state} today={today} />
           {!error && (
             <p className="mt-3" aria-live="polite">
-              {formatRange(range)}
+              {formatRange(text, range)}
             </p>
           )}
         </div>
@@ -65,11 +63,11 @@ export function ReportsView() {
             checked={includeNotes}
             onChange={(e) => setIncludeNotes(e.target.checked)}
           />
-          Include notes
+          {t("reports.includeNotes")}
         </label>
         {empty && (
           <p role="status">
-            Nothing recorded in this range, so there is nothing to export. Choose other dates.
+            {t("reports.empty")}
           </p>
         )}
         <div>
@@ -80,15 +78,15 @@ export function ReportsView() {
             onClick={() => printReport(fileName("report", range))}
           >
             <Printer aria-hidden />
-            Save as PDF
+            {t("reports.savePdf")}
           </Button>
           <p className="mt-1 text-sm text-text-muted">
-            Opens your device&rsquo;s print dialog, where you can save a PDF or print.
+            {t("reports.savePdfNote")}
           </p>
         </div>
         <Card>
-          <h2 className="font-semibold">Export CSV</h2>
-          <p className="text-sm text-text-muted">Files for a spreadsheet, for the same dates.</p>
+          <h2 className="font-semibold">{t("reports.csv")}</h2>
+          <p className="text-sm text-text-muted">{t("reports.csvNote")}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button
               variant="outline"
@@ -96,12 +94,12 @@ export function ReportsView() {
               onClick={() =>
                 downloadCsv(
                   fileName("episodes", range),
-                  episodeTable(episodesIn(episodes, range), customOptions, includeNotes),
+                  episodeTable(text, episodesIn(episodes, range), customOptions, includeNotes),
                 )
               }
             >
               <Download aria-hidden />
-              Episodes
+              {t("reports.episodes")}
             </Button>
             <Button
               variant="outline"
@@ -109,12 +107,12 @@ export function ReportsView() {
               onClick={() =>
                 downloadCsv(
                   fileName("doses", range),
-                  doseTable(dosesIn(doses, range), episodes, includeNotes),
+                  doseTable(text, dosesIn(doses, range), episodes, includeNotes),
                 )
               }
             >
               <Download aria-hidden />
-              Doses
+              {t("reports.doses")}
             </Button>
             {rangeCheckIns.length > 0 && (
               <Button
@@ -123,18 +121,18 @@ export function ReportsView() {
                 onClick={() =>
                   downloadCsv(
                     fileName("check-ins", range),
-                    checkInTable(rangeCheckIns, customOptions),
+                    checkInTable(text, rangeCheckIns, customOptions),
                   )
                 }
               >
                 <Download aria-hidden />
-                Check-ins
+                {t("reports.checkIns")}
               </Button>
             )}
           </div>
         </Card>
         <p className="text-sm text-text-muted">
-          Saved files are not protected. Anyone who can open them can read your records.
+          {t("reports.unprotected")}
         </p>
       </div>
       {!blocked && (

@@ -1,16 +1,11 @@
-import { formatDate, type LocalDate } from "@/lib/dates";
+import type { LocalDate } from "@/lib/dates";
+import { getText, LOCALES, type Text } from "@/lib/i18n";
 import { touchesRange } from "../../episodes/domain/days";
-import { type Episode, type EpisodeType, severityWord, TYPE_LABELS } from "../../episodes/domain/episode";
+import { type Episode, type EpisodeType, severityBand } from "../../episodes/domain/episode";
 import { type CustomOption, symptomLabel } from "../../options/domain/options";
 
-export const SEVERITY_LABELS = {
-  not_recorded: "Severity not recorded",
-  no_pain: "No pain (0)",
-  mild: "Mild (1–3)",
-  moderate: "Moderate (4–6)",
-  severe: "Severe (7–10)",
-};
-export type SeverityFilter = keyof typeof SEVERITY_LABELS;
+export const SEVERITY_FILTERS = ["not_recorded", "no_pain", "mild", "moderate", "severe"] as const;
+export type SeverityFilter = (typeof SEVERITY_FILTERS)[number];
 
 export type Filters = {
   from: LocalDate | null;
@@ -29,7 +24,8 @@ export const NO_FILTERS: Filters = {
 
 function severityOf(painPeak: number | null): SeverityFilter {
   if (painPeak === null) return "not_recorded";
-  return painPeak === 0 ? "no_pain" : (severityWord(painPeak) as SeverityFilter);
+  const band = severityBand(painPeak);
+  return band === "none" ? "no_pain" : band;
 }
 
 /** Some keyboards type these Malayalam letters as one character, others as three. */
@@ -51,7 +47,10 @@ export function normalize(text: string): string {
     .toLowerCase();
 }
 
-/** What can be searched in each episode, by ID. Built once per change to the records. */
+/**
+ * What can be searched in each episode, by ID. Built once per change to the
+ * records. Symptoms are found by their name in either language.
+ */
 export function searchIndex(
   episodes: readonly Episode[],
   doses: readonly { episodeId: string | null; medicationName: string }[],
@@ -70,7 +69,9 @@ export function searchIndex(
       normalize(
         [
           e.notes ?? "",
-          ...e.symptomIds.map((id) => symptomLabel(id, custom)),
+          ...e.symptomIds.flatMap((id) =>
+            LOCALES.map((locale) => symptomLabel(getText(locale), id, custom)),
+          ),
           ...(medications.get(e.id) ?? []),
         ].join("\n"),
       ),
@@ -95,12 +96,15 @@ export function filterEpisodes(
 }
 
 /** The filters in use, in words. Empty when there are none. */
-export function describeFilters({ from, to, severity, type, search }: Filters): string[] {
+export function describeFilters(
+  { t, date }: Text,
+  { from, to, severity, type, search }: Filters,
+): string[] {
   return [
-    type && TYPE_LABELS[type],
-    severity && SEVERITY_LABELS[severity],
-    from && `From ${formatDate(from)}`,
-    to && `To ${formatDate(to)}`,
-    search.trim() && `“${search.trim()}”`,
+    type && t(`labels.type.${type}`),
+    severity && t(`labels.severityFilter.${severity}`),
+    from && t("history.fromDate", { date: date(from) }),
+    to && t("history.toDate", { date: date(to) }),
+    search.trim() && t("history.searched", { words: search.trim() }),
   ].filter((text): text is string => Boolean(text));
 }

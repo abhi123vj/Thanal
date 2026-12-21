@@ -2,6 +2,9 @@ import { expect, it } from "vitest";
 import { checkInTable } from "../../reports/domain/tables";
 import { type CheckIn, checkInFieldsSchema, isAnswered, reportsClearDay } from "./check-in";
 import { describeCheckIn } from "./describe";
+import { getText } from "@/lib/i18n";
+
+const en = getText("en");
 
 const day = { date: "2026-12-21", timeZone: "Asia/Kolkata" };
 
@@ -37,7 +40,7 @@ const checkIn: CheckIn = {
 const custom = [{ id: "f1", kind: "check_in_factor" as const, label: "Screen time", archived: true }];
 
 it("describes only what was answered", () => {
-  expect(describeCheckIn(checkIn, custom)).toEqual([
+  expect(describeCheckIn(en, checkIn, custom)).toEqual([
     "Headache: no",
     "Sleep: Badly",
     "Screen time: 5, high",
@@ -45,7 +48,7 @@ it("describes only what was answered", () => {
 });
 
 it("exports one row a day, with blanks for questions not answered", () => {
-  const [header, row] = checkInTable([checkIn], custom);
+  const [header, row] = checkInTable(en, [checkIn], custom);
   expect(header).toEqual([
     "Date", "Headache", "Migraine", "Wellbeing (1-5)", "Sleep quality (1-5)", "Stress (1-5)",
     "Drinking (1-5)", "Screen time (1-5)",

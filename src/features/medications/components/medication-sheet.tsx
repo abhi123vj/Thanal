@@ -1,20 +1,25 @@
 "use client";
 
 import { type FormEvent, useId, useRef, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { useRecords } from "@/features/records/components/records-provider";
 import { createMedication, updateMedication } from "../data/medications";
 import { localDateOf, deviceTimeZone } from "@/lib/dates";
+import type { Problem } from "@/lib/i18n";
 import { type Medication, periodProblem } from "../domain/medication";
 import { CategoryPicker, NameField } from "./medication-fields";
 import { useReturnFocus } from "./use-return-focus";
 
+/** What was done, as the name of its message. */
+export type MedicationChange = "added" | "updated" | "isArchived" | "isRestored";
+
 type Props = {
   /** Without one, adds a new medication. */
   medication?: Medication;
-  onDone: (id: string, text: string) => void;
+  onDone: (id: string, name: string, change: MedicationChange) => void;
 };
 
 export function MedicationSheet({
@@ -22,16 +27,17 @@ export function MedicationSheet({
   onOpenChange,
   ...props
 }: Props & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useText();
   const formId = useId();
   useReturnFocus(open);
   return (
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={props.medication ? "Edit medication" : "Add medication"}
+      title={t(props.medication ? "medication.edit" : "medication.add")}
       footer={
         <Button type="submit" form={formId} size="lg" className="w-full">
-          Save
+          {t("common.save")}
         </Button>
       }
     >
@@ -41,6 +47,7 @@ export function MedicationSheet({
 }
 
 function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
+  const { t } = useText();
   const { userId, medications } = useRecords();
   const finished = useRef(false);
   const [name, setName] = useState(medication?.name ?? "");
@@ -48,21 +55,21 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
   const [usualDose, setUsualDose] = useState(medication?.usualDose ?? "");
   const [startedOn, setStartedOn] = useState(medication?.startedOn ?? "");
   const [stoppedOn, setStoppedOn] = useState(medication?.stoppedOn ?? "");
-  const [error, setError] = useState<string>();
-  const [dateError, setDateError] = useState<string | null>(null);
+  const [unnamed, setUnnamed] = useState(false);
+  const [dateProblem, setDateProblem] = useState<Problem | null>(null);
   const [today] = useState(() => localDateOf(new Date(), deviceTimeZone()));
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (finished.current) return;
     if (!name.trim()) {
-      setError("Enter a name.");
+      setUnnamed(true);
       event.currentTarget.querySelector("input")?.focus();
       return;
     }
     const problem = periodProblem(startedOn || null, stoppedOn || null, today);
     if (problem) {
-      setDateError(problem);
+      setDateProblem(problem);
       event.currentTarget.querySelector<HTMLInputElement>("[data-field=period] input")?.focus();
       return;
     }
@@ -76,13 +83,13 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
     };
     if (!medication) {
       const created = createMedication(userId, { ...fields, archived: false });
-      return onDone(created.id, `${created.name} added.`);
+      return onDone(created.id, created.name, "added");
     }
     const changes = Object.fromEntries(
       Object.entries(fields).filter(([key, value]) => value !== medication[key as keyof Medication]),
     );
     if (Object.keys(changes).length > 0) updateMedication(userId, medication, changes);
-    onDone(medication.id, `${fields.name} updated.`);
+    onDone(medication.id, fields.name, "updated");
   }
 
   return (
@@ -90,12 +97,12 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
       <NameField
         value={name}
         onChange={setName}
-        error={error}
+        error={unnamed ? t("problems.enterName") : null}
         medications={medications}
         exceptId={medication?.id}
       />
       <CategoryPicker value={category} onChange={setCategory} />
-      <Field label="Usual dose" hint="Filled in for you when you log a dose.">
+      <Field label={t("medication.usualDose")} hint={t("medication.usualDoseHint")}>
         {(props) => (
           <input
             {...props}
@@ -108,13 +115,12 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
         )}
       </Field>
       <fieldset data-field="period">
-        <legend className="mb-1 font-medium">Taken from and until</legend>
+        <legend className="mb-1 font-medium">{t("medication.period")}</legend>
         <p className="mb-2 text-sm text-text-muted">
-          Optional. Useful for a preventive medication. Leave the end empty while you still take
-          it.
+          {t("medication.periodNote")}
         </p>
         <div className="grid gap-3 min-[26rem]:grid-cols-2">
-          <Field label="Started on">
+          <Field label={t("medication.startedOn")}>
             {(props) => (
               <input
                 {...props}
@@ -123,12 +129,12 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
                 value={startedOn}
                 onChange={(e) => {
                   setStartedOn(e.target.value);
-                  setDateError(null);
+                  setDateProblem(null);
                 }}
               />
             )}
           </Field>
-          <Field label="Stopped on" error={dateError}>
+          <Field label={t("medication.stoppedOn")} error={dateProblem && t(`problems.${dateProblem}`)}>
             {(props) => (
               <input
                 {...props}
@@ -137,7 +143,7 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
                 value={stoppedOn}
                 onChange={(e) => {
                   setStoppedOn(e.target.value);
-                  setDateError(null);
+                  setDateProblem(null);
                 }}
               />
             )}
@@ -147,7 +153,7 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
       {medication && (
         <>
           <p className="text-sm text-text-muted">
-            Doses you already logged keep the name, category and dose they were logged with.
+            {t("medication.pastDosesNote")}
           </p>
           <div>
             <Button
@@ -159,15 +165,14 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
                 finished.current = true;
                 const archived = !medication.archived;
                 updateMedication(userId, medication, { archived });
-                onDone(medication.id, `${medication.name} ${archived ? "archived" : "restored"}.`);
+                onDone(medication.id, medication.name, archived ? "isArchived" : "isRestored");
               }}
             >
-              {medication.archived ? "Restore" : "Archive"}
+              {t(medication.archived ? "common.restore" : "common.archive")}
             </Button>
             {!medication.archived && (
               <p className="mt-1 text-sm text-text-muted">
-                It will not be offered when you log a dose. Past doses are kept, and you can
-                restore it.
+                {t("medication.archiveNote")}
               </p>
             )}
           </div>

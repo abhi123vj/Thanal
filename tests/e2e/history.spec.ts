@@ -1,5 +1,8 @@
 import { expect, type Page } from "@playwright/test";
-import { deviceTimeZone, addDays, addMonths, formatDate, formatMonth, localDateOf, monthOf, startOfMonth, toInstant } from "../../src/lib/dates";
+import { deviceTimeZone, addDays, addMonths, localDateOf, monthOf, startOfMonth, toInstant } from "../../src/lib/dates";
+import { getText } from "../../src/lib/i18n";
+
+const en = getText("en");
 import { expectNoSidewaysScroll, seed, startAsNewUser, test, type User } from "./helpers";
 
 // Playwright's browser uses this machine's zone.
@@ -8,7 +11,7 @@ const today = localDateOf(new Date(), zone);
 const lastMonth = addMonths(monthOf(today), -1);
 const inLastMonth = (day: number) => `${lastMonth}-${String(day).padStart(2, "0")}`;
 /** "5 November", as spoken in the calendar. */
-const spoken = (date: string) => formatDate(date).replace(/ \d+$/, "");
+const spoken = (date: string) => en.date(date).replace(/ \d+$/, "");
 
 type Row = Parameters<typeof seed>[2][number];
 const episode = (date: string, more: Row = {}): Row => ({
@@ -75,7 +78,7 @@ test("the calendar: months, marks that differ in shape, days and keys", async ({
   await seedAFew(user);
   await openHistory(page);
   const month = page.getByRole("grid");
-  await expect(page.getByRole("heading", { name: formatMonth(monthOf(today)), exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en.month(monthOf(today)), exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Next month" })).toBeDisabled();
   await expect(month.getByRole("columnheader").first()).toHaveAccessibleName("Monday");
   const tomorrow = addDays(today, 1);
@@ -84,7 +87,7 @@ test("the calendar: months, marks that differ in shape, days and keys", async ({
   }
 
   await page.getByRole("button", { name: "Previous month" }).click();
-  await expect(page.getByRole("heading", { name: formatMonth(lastMonth), exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en.month(lastMonth), exact: true })).toBeVisible();
   await expect(page.getByText("marked on its start day only")).toBeVisible();
   await expectNoSidewaysScroll(page);
 
@@ -122,18 +125,18 @@ test("the calendar: months, marks that differ in shape, days and keys", async ({
   await both.press("ArrowLeft");
   await carried.press("ArrowLeft");
   const before = addDays(inLastMonth(1), -1);
-  await expect(page.getByRole("heading", { name: formatMonth(monthOf(before)), exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en.month(monthOf(before)), exact: true })).toBeVisible();
   const day = month.getByRole("button", { name: spoken(before) });
   await expect(day).toBeFocused();
   await day.press("ArrowUp");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: formatDate(addDays(before, -7)) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en.date(addDays(before, -7)) })).toBeVisible();
   await expect(page.getByText("Nothing recorded", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: "Add episode on this day" }).click();
   await expect(page).toHaveURL(/\/episodes\/new$/);
   await page.goBack();
-  await expect(page.getByRole("heading", { name: formatDate(addDays(before, -7)) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en.date(addDays(before, -7)) })).toBeVisible();
   await expect(page).toHaveURL(/\/history$/);
 });
 
@@ -192,7 +195,7 @@ test("medication: by month, and by the logged name", async ({ page, context }) =
   await openHistory(page);
   await page.getByRole("tab", { name: "Medication" }).click();
   await expect(page.getByText("40 doses")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(formatMonth(monthOf(today)));
+  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(en.month(monthOf(today)));
   await expect(page.getByText("Showing 30 of 40")).toBeVisible();
   await expectNoSidewaysScroll(page);
   await page.getByRole("button", { name: "Show more" }).click();
@@ -206,7 +209,7 @@ test("medication: by month, and by the logged name", async ({ page, context }) =
   await expect(page.getByText("Older records may be missing until you are online.")).toBeVisible();
 });
 
-test("500 episodes stay quick", async ({ page }, info) => {
+test("500 episodes stay quick @timing", async ({ page }, info) => {
   const user = await startAsNewUser(page);
   const all = Array.from({ length: 500 }, (_, i) =>
     episode(addDays(today, -1 - i), {

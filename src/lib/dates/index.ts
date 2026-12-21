@@ -1,6 +1,7 @@
 /**
  * The only code that converts between instants and local dates. Every function
  * takes the time zone; none reads the device's zone except deviceTimeZone().
+ * Dates in words are in lib/i18n, because they depend on the language.
  */
 
 /** YYYY-MM-DD */
@@ -149,39 +150,4 @@ export function eachMonth(from: LocalMonth, to: LocalMonth): LocalMonth[] {
 /** 0 for Monday to 6 for Sunday. */
 export function weekdayOf(date: LocalDate): number {
   return (new Date(toUtc(date)).getUTCDay() + 6) % 7;
-}
-
-const day = (options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options });
-const dayLong = day({ day: "numeric", month: "long", year: "numeric" });
-const dayShort = day({ day: "numeric", month: "short" });
-const dayWeek = day({ weekday: "long", day: "numeric", month: "long" });
-const monthLong = day({ month: "long", year: "numeric" });
-const monthShort = day({ month: "short" });
-
-/** "20 December 2026" */
-export const formatDate = (date: LocalDate) => dayLong.format(toUtc(date));
-/** "20 Dec" */
-export const formatShortDate = (date: LocalDate) => dayShort.format(toUtc(date));
-/** "Monday, 21 December" */
-export const formatWeekday = (date: LocalDate) => dayWeek.format(toUtc(date)).replace(/^(\w+) /, "$1, ");
-/** "December 2026" */
-export const formatMonth = (month: LocalMonth) =>
-  monthLong.format(toUtc(startOfMonth(month)));
-/** "Dec" */
-export const formatShortMonth = (month: LocalMonth) =>
-  monthShort.format(toUtc(startOfMonth(month)));
-
-/** "45 min", "4 h 30 min", "3 days 2 h" */
-export function formatDuration(ms: number): string {
-  const minutes = Math.max(0, Math.round(ms / 60_000));
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  const rest = minutes % 60;
-  const parts = [
-    days > 0 && `${days} ${days === 1 ? "day" : "days"}`,
-    hours > 0 && `${hours} h`,
-    days === 0 && (rest > 0 || hours === 0) && `${rest} min`,
-  ];
-  return parts.filter(Boolean).join(" ");
 }

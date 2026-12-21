@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import type { Episode } from "@/features/episodes/domain/episode";
 import { useRecords } from "@/features/records/components/records-provider";
-import { KIND_WORDS, optionChoices, optionLabel, type OptionKind } from "../domain/options";
+import { optionChoices, optionLabel, type OptionKind } from "../domain/options";
 
 /** The IDs of this kind an episode uses, for ordering by use (D-09). */
 export const usesOf = (kind: OptionKind) => (e: Episode): readonly string[] =>
@@ -23,14 +24,13 @@ export function OptionPicker({
   value,
   onChange,
   initialCount = 6,
-  label,
 }: {
   kind: OptionKind;
   value: readonly string[];
   onChange: (ids: string[]) => void;
   initialCount?: number;
-  label?: string;
 }) {
+  const text = useText();
   const { episodes, customOptions, profile } = useRecords();
   const [choices] = useState(() => {
     const offered = optionChoices(
@@ -40,33 +40,33 @@ export function OptionPicker({
       profile?.hiddenOptionIds ?? [],
     );
     // Hidden or archived options already on this record can still be removed.
-    const extra = value
-      .filter((id) => !offered.some((o) => o.id === id))
-      .map((id) => ({ id, label: optionLabel(kind, id, customOptions) }));
-    return [...offered, ...extra];
+    return [...offered, ...value.filter((id) => !offered.includes(id))];
   });
   const [all, setAll] = useState(false);
-  const shown = choices.filter((o, i) => all || i < initialCount || value.includes(o.id));
-  const name = label ?? KIND_WORDS[kind].many.replace(/^./, (c) => c.toUpperCase());
+  const shown = choices.filter((id, i) => all || i < initialCount || value.includes(id));
   return (
-    <div role="group" aria-label={name} className="flex flex-wrap gap-2">
-      {shown.map((o) => {
-        const pressed = value.includes(o.id);
+    <div
+      role="group"
+      aria-label={text.t(`options.titles.${kind}`)}
+      className="flex flex-wrap gap-2"
+    >
+      {shown.map((choice) => {
+        const pressed = value.includes(choice);
         return (
           <Chip
-            key={o.id}
+            key={choice}
             pressed={pressed}
             onClick={() =>
-              onChange(pressed ? value.filter((id) => id !== o.id) : [...value, o.id])
+              onChange(pressed ? value.filter((id) => id !== choice) : [...value, choice])
             }
           >
-            {o.label}
+            {optionLabel(text, kind, choice, customOptions)}
           </Chip>
         );
       })}
       {shown.length < choices.length && (
         <Button variant="ghost" size="lg" onClick={() => setAll(true)}>
-          More
+          {text.t("common.more")}
         </Button>
       )}
     </div>

@@ -2,6 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { useRecords } from "@/features/records/components/records-provider";
 import { updateProfile } from "../data/profile";
@@ -38,6 +39,7 @@ function watchSystem(onChange: () => void) {
 /** One tap between light and dark, for when light starts to hurt. */
 export function ThemeSwitch() {
   const { theme, setTheme } = useTheme();
+  const { t } = useText();
   const systemDark = useSyncExternalStore(
     watchSystem,
     () => window.matchMedia(darkQuery).matches,
@@ -49,7 +51,7 @@ export function ThemeSwitch() {
     <Button
       variant="ghost"
       size="icon"
-      aria-label={dark ? "Use light theme" : "Use dark theme"}
+      aria-label={t(dark ? "theme.useLight" : "theme.useDark")}
       onClick={() => setTheme(dark ? "light" : "dark")}
     >
       <Icon aria-hidden className="size-5" />
@@ -57,17 +59,12 @@ export function ThemeSwitch() {
   );
 }
 
-const LABELS: Record<Theme, string> = {
-  system: "Same as this device",
-  light: "Light",
-  dark: "Dark",
-};
-
 export function ThemeChoice() {
   const { theme, setTheme } = useTheme();
+  const { t } = useText();
   return (
     <fieldset>
-      <legend className="text-lg font-semibold">Theme</legend>
+      <legend className="text-lg font-semibold">{t("theme.title")}</legend>
       <div className="mt-1">
         {THEMES.map((value) => (
           <label key={value} className="flex min-h-11 items-center gap-3">
@@ -78,7 +75,7 @@ export function ThemeChoice() {
               checked={theme === value}
               onChange={() => setTheme(value)}
             />
-            {LABELS[value]}
+            {t(`theme.${value}`)}
           </label>
         ))}
       </div>

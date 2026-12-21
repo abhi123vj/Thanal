@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { checkAccount } from "@/features/auth/data/session";
 import { useRecords } from "@/features/records/components/records-provider";
@@ -13,6 +14,7 @@ import { SignOut } from "./sign-out";
 export function WelcomeForm() {
   const { userId, status, profile } = useRecords();
   const router = useRouter();
+  const { t } = useText();
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const done = profile?.consentVersion === CONSENT_VERSION;
@@ -37,7 +39,7 @@ export function WelcomeForm() {
           checked={agreed}
           onChange={(e) => setAgreed(e.target.checked)}
         />
-        I agree to Thanal storing the health information I enter.
+        {t("welcome.agree")}
       </label>
       <Button
         size="lg"
@@ -45,18 +47,18 @@ export function WelcomeForm() {
         disabled={!agreed || busy || done || status !== "ready"}
         onClick={handleAgree}
       >
-        Agree and continue
+        {t("welcome.continue")}
       </Button>
       <section className="mt-8 border-t border-border pt-4">
-        <h2 className="font-semibold">If you do not agree</h2>
+        <h2 className="font-semibold">{t("welcome.disagree")}</h2>
         <p className="mt-1 mb-3 text-text-muted">
-          {profile
-            ? "Your existing records stay as they are until you agree or delete them."
-            : "No health information has been stored. You can sign out, or delete your sign-in account."}
+          {t(profile ? "welcome.keepsRecords" : "welcome.nothingStored")}
         </p>
         <div className="space-y-3">
           <SignOut />
-          <DeleteAccount label={profile ? "Delete account" : "Delete sign-in account"} />
+          <DeleteAccount
+            label={t(profile ? "account.delete.button" : "account.delete.signInButton")}
+          />
         </div>
       </section>
     </>

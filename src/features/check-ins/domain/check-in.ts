@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isLocalDate, isTimeZone, type LocalDate } from "@/lib/dates";
+import type { Text } from "@/lib/i18n";
 
 /** The check-in's built-in questions (CHK-2). Keys are permanent. */
 export const QUESTIONS = ["headache", "wellbeing", "sleep_quality", "stress", "hydration"] as const;
@@ -17,34 +18,15 @@ export const FIELD_OF: Record<ScaleQuestion, ScaleField> = {
 export const SCALE = [1, 2, 3, 4, 5] as const;
 export type ScaleValue = (typeof SCALE)[number];
 
-/** Five words for each answer, from 1 to 5. */
-export const SCALES: Record<ScaleQuestion, { title: string; words: readonly string[] }> = {
-  wellbeing: {
-    title: "How do you feel overall?",
-    words: ["Very poor", "Poor", "Okay", "Good", "Very good"],
-  },
-  sleep_quality: {
-    title: "How did you sleep?",
-    words: ["Very badly", "Badly", "Okay", "Well", "Very well"],
-  },
-  stress: {
-    title: "How stressed are you?",
-    words: ["Not at all", "A little", "Somewhat", "Very", "Extremely"],
-  },
-  hydration: {
-    title: "How much have you drunk?",
-    words: ["Very little", "Less than usual", "As usual", "More than usual", "A lot"],
-  },
-};
-export const CUSTOM_WORDS = ["1, low", "2", "3", "4", "5, high"] as const;
+/** The word for an answer. "custom" is for questions the person added. */
+export const scaleWord = (
+  { t }: Text,
+  question: ScaleQuestion | "custom",
+  value: ScaleValue,
+): string => t(`checkIn.scales.${question}.w${value}`);
 
-export const QUESTION_LABELS: Record<Question, string> = {
-  headache: "Headache or migraine",
-  wellbeing: "Overall wellbeing",
-  sleep_quality: "Sleep quality",
-  stress: "Stress",
-  hydration: "Drinking",
-};
+export const isScaleValue = (value: number): value is ScaleValue =>
+  (SCALE as readonly number[]).includes(value);
 
 export const MAX_CUSTOM_FACTORS = 20;
 

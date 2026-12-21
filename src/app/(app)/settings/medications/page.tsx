@@ -1,10 +1,5 @@
-import { Page } from "@/components/page";
-import { MedicationList } from "@/features/medications/components/medication-list";
+import { MedicationsPage } from "@/features/medications/components/medication-list";
 
-export default function MedicationsPage() {
-  return (
-    <Page title="Medications" back={{ href: "/settings", label: "Settings" }}>
-      <MedicationList />
-    </Page>
-  );
+export default function Page() {
+  return <MedicationsPage />;
 }

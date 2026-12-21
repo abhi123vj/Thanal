@@ -2,9 +2,10 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useId, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { useRecords } from "@/features/records/components/records-provider";
-import { addMonths, formatMonth, monthOf } from "@/lib/dates";
+import { addMonths, monthOf } from "@/lib/dates";
 import { hasOpenEpisode, hasSpreadSeverity, lastCalendarDay } from "../domain/calendar";
 import { DayPanel } from "./day-panel";
 import type { HistoryState } from "./history-state";
@@ -18,6 +19,8 @@ export function CalendarView({
   state: HistoryState;
   update: (change: Partial<HistoryState>) => void;
 }) {
+  const text = useText();
+  const { t } = text;
   const { episodes, doses, checkIns } = useRecords();
   const today = useToday();
   const lastDay = lastCalendarDay(today, episodes, doses, checkIns);
@@ -33,18 +36,18 @@ export function CalendarView({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Previous month"
+            aria-label={t("history.previousMonth")}
             onClick={() => update({ month: addMonths(month, -1) })}
           >
             <ChevronLeft aria-hidden className="size-5" />
           </Button>
           <h2 id={headingId} aria-live="polite" className="text-lg font-semibold">
-            {formatMonth(month)}
+            {text.month(month)}
           </h2>
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Next month"
+            aria-label={t("history.nextMonth")}
             disabled={month >= monthOf(lastDay)}
             onClick={() => update({ month: addMonths(month, 1) })}
           >
@@ -63,12 +66,12 @@ export function CalendarView({
         <CalendarKey />
         {hasSpreadSeverity(episodes, month) && (
           <p className="px-3 pt-1 text-sm text-text-muted">
-            An episode over several days shows its worst pain on each of them.
+            {t("history.spreadNote")}
           </p>
         )}
         {hasOpenEpisode(episodes, month) && (
           <p className="px-3 pt-1 text-sm text-text-muted">
-            An episode with no end date is marked on its start day only.
+            {t("history.openNote")}
           </p>
         )}
       </section>
@@ -81,13 +84,13 @@ export function CalendarView({
             update({ month: monthOf(today) });
           }}
         >
-          Back to this month
+          {t("history.thisMonth")}
         </Button>
       )}
       {selected && monthOf(selected) === month ? (
         <DayPanel key={selected} date={selected} today={today} />
       ) : (
-        <p className="mt-6 text-text-muted">Select a day to see what was recorded.</p>
+        <p className="mt-6 text-text-muted">{t("history.selectDay")}</p>
       )}
     </>
   );

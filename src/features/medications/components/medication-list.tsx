@@ -2,19 +2,31 @@
 
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { Page } from "@/components/page";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { useRecords } from "@/features/records/components/records-provider";
 import { useSavedText } from "@/features/records/components/sync-status";
-import { CATEGORY_LABELS, describePeriod, type Medication } from "../domain/medication";
+import { describePeriod, type Medication } from "../domain/medication";
 import { DoseSheet } from "./dose-sheet";
-import { MedicationSheet } from "./medication-sheet";
+import { type MedicationChange, MedicationSheet } from "./medication-sheet";
+
+export function MedicationsPage() {
+  const { t } = useText();
+  return (
+    <Page title={t("medication.title")} back={{ href: "/settings", label: t("nav.settings") }}>
+      <MedicationList />
+    </Page>
+  );
+}
 
 export function MedicationList() {
+  const { t } = useText();
   const { medications } = useRecords();
   const [logging, setLogging] = useState(false);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Medication>();
-  const [done, setDone] = useState<{ id: string; text: string } | null>(null);
+  const [done, setDone] = useState<{ id: string; name: string; change: MedicationChange } | null>(null);
   const savedText = useSavedText(done?.id ?? null);
 
   const active = medications.filter((m) => !m.archived);
@@ -30,40 +42,39 @@ export function MedicationList() {
       <div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => edit()}>
-            Add medication
+            {t("medication.add")}
           </Button>
           <Button variant="outline" onClick={() => setLogging(true)}>
-            Log a dose
+            {t("medication.logDose")}
           </Button>
         </div>
         <DoseSheet open={logging} onOpenChange={setLogging} />
         <p role="status" className="mt-2 text-sm text-text-muted wrap-anywhere empty:hidden">
-          {done && `${done.text} ${savedText}`}
+          {done && `${t(`medication.${done.change}`, { name: done.name })} ${savedText}`}
         </p>
       </div>
       {active.length > 0 ? (
         <Rows medications={active} onEdit={edit} />
       ) : (
         <p className="text-text-muted">
-          {archived.length > 0 ? "No medications in use." : "No medications added yet."}
+          {t(archived.length > 0 ? "medication.noneInUse" : "medication.noneYet")}
         </p>
       )}
       {archived.length > 0 && (
         <section>
-          <h2 className="mb-2 text-lg font-semibold">Archived</h2>
+          <h2 className="mb-2 text-lg font-semibold">{t("common.archived")}</h2>
           <Rows medications={archived} onEdit={edit} />
         </section>
       )}
       <p className="text-sm text-text-muted">
-        Changing or archiving a medication does not change doses you already logged. They keep the
-        name they were logged with.
+        {t("medication.listNote")}
       </p>
       <MedicationSheet
         open={open}
         onOpenChange={setOpen}
         medication={editing}
-        onDone={(id, text) => {
-          setDone({ id, text });
+        onDone={(id, name, change) => {
+          setDone({ id, name, change });
           setOpen(false);
         }}
       />
@@ -78,6 +89,7 @@ function Rows({
   medications: readonly Medication[];
   onEdit: (medication: Medication) => void;
 }) {
+  const text = useText();
   return (
     <ul className="space-y-2">
       {medications.map((m) => (
@@ -90,7 +102,7 @@ function Rows({
             <span className="min-w-0 flex-1">
               <span className="block font-medium wrap-anywhere">{m.name}</span>
               <span className="block text-sm text-text-muted wrap-anywhere">
-                {[CATEGORY_LABELS[m.category], m.usualDose, describePeriod(m)]
+                {[text.t(`labels.category.${m.category}`), m.usualDose, describePeriod(text, m)]
                   .filter(Boolean)
                   .join(" · ")}
               </span>

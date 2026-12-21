@@ -4,13 +4,14 @@ import {
   daysBetween,
   eachDay,
   endOfMonth,
-  formatDate,
+
   type LocalDate,
   type LocalMonth,
   monthOf,
   startOfMonth,
   weekdayOf,
 } from "@/lib/dates";
+import type { Text } from "@/lib/i18n";
 import {
   countDays, countedDays, lastCountedDay, type ReportedDay, touchesRange,
 } from "../../episodes/domain/days";
@@ -40,6 +41,7 @@ export const episodesOn = <E extends Dated>(episodes: readonly E[], date: LocalD
 
 /** Weeks from Monday to Sunday. null fills the days of other months. */
 export function buildMonth(
+  text: Text,
   month: LocalMonth,
   episodes: readonly Marked[],
   doses: readonly Taken[],
@@ -68,22 +70,26 @@ export function buildMonth(
   }
   const doseCounts = tally(doses.map((d) => d.takenDate));
 
+  const { t } = text;
   const cells: (CalendarDay | null)[] = Array(weekdayOf(from)).fill(null);
   for (const date of eachDay(from, to)) {
     const episodeCount = episodeCounts.get(date) ?? 0;
     const severity = severities.get(date) ?? null;
     const doseCount = doseCounts.get(date) ?? 0;
-    const kinds = [migraine.has(date) && "migraine", others.has(date) && "other headache"];
+    const kind = migraine.has(date)
+      ? others.has(date) ? "both" : "migraine"
+      : others.has(date) ? "other" : null;
     const parts = [
       // The year is in the month heading.
-      formatDate(date).replace(/ \d+$/, ""),
-      kinds.filter(Boolean).join(" and "),
-      episodeCount > 0 && plural(episodeCount, "episode"),
-      severity !== null && (severity === 0 ? "no pain" : `highest severity ${severity}`),
+      text.dayMonth(date),
+      kind && t(`history.day.${kind}`),
+      episodeCount > 0 && t("units.episodes", { count: episodeCount }),
+      severity !== null &&
+        (severity === 0 ? t("history.day.noPain") : t("history.day.highest", { value: severity })),
       episodeCount === 0 &&
-        (doseCount > 0 || checkedIn.has(date) ? "no episodes" : "nothing recorded"),
-      doseCount > 0 && plural(doseCount, "dose"),
-      checkedIn.has(date) && "checked in",
+        t(doseCount > 0 || checkedIn.has(date) ? "history.day.noEpisodes" : "history.day.nothing"),
+      doseCount > 0 && t("units.doses", { count: doseCount }),
+      checkedIn.has(date) && t("history.day.checkedIn"),
     ];
     cells.push({
       date,
@@ -98,7 +104,6 @@ export function buildMonth(
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 function tally(dates: readonly LocalDate[]): Map<LocalDate, number> {
   const counts = new Map<LocalDate, number>();

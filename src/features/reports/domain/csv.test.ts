@@ -3,6 +3,9 @@ import { dose, DOSES, episode, EPISODES, TODAY } from "../../insights/domain/fix
 import { episodeStats, medicationStats } from "../../insights/domain/stats";
 import { toCsv } from "./csv";
 import { dosesIn, doseTable, episodesIn, episodeTable } from "./tables";
+import { getText } from "@/lib/i18n";
+
+const en = getText("en");
 
 const range = { from: "2026-10-01", to: TODAY };
 
@@ -39,6 +42,7 @@ describe("tables", () => {
       { id: "t1", kind: "trigger" as const, label: "Late night", archived: false },
     ];
     const [header, full, open] = episodeTable(
+      en,
       [
         episode("1", ["2026-10-31", "22:00", "approximate"], ["2026-11-01", "06:00"], {
           painPeak: 0, symptomIds: ["nausea", "c1"], impact: "in_bed", notes: "=1",
@@ -66,15 +70,15 @@ describe("tables", () => {
   });
   it("writes a dose", () => {
     const list = [dose("1", ["2026-10-05", "10:30"], { episodeId: "B", effect: "some", notes: "n" })];
-    expect(doseTable(list, EPISODES, true)[1]).toEqual([
+    expect(doseTable(en, list, EPISODES, true)[1]).toEqual([
       "2026-10-05", "10:30", "Exact", "Asia/Kolkata", "Sumatriptan", "For attacks", "50 mg",
       "A little", null, "2026-10-05", "n",
     ]);
   });
   it("leaves notes out completely when asked", () => {
     const tables = [
-      episodeTable([episode("1", ["2026-11-10"], "unknown", { notes: "secret" })], [], false),
-      doseTable([dose("1", ["2026-11-10"], { notes: "secret" })], [], false),
+      episodeTable(en, [episode("1", ["2026-11-10"], "unknown", { notes: "secret" })], [], false),
+      doseTable(en, [dose("1", ["2026-11-10"], { notes: "secret" })], [], false),
     ];
     for (const table of tables) {
       expect(toCsv(table)).not.toMatch(/secret|Notes/);

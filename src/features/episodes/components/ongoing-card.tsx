@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { localDateOf } from "@/lib/dates";
 import { useSavedText } from "@/features/records/components/sync-status";
 import {
-  ENDED_UNKNOWN, endedAt, type Episode, severityWord, STILL_GOING,
+  ENDED_UNKNOWN, endedAt, type Episode, severityBand, STILL_GOING,
 } from "../domain/episode";
 import {
   endNow, endText, episodeName, isLong, soFarText, startText, timeProblem,
@@ -49,6 +50,8 @@ export function OngoingCard({
   onEnded: () => void;
   onDone: () => void;
 }) {
+  const text = useText();
+  const { t } = text;
   const [episode, save] = useEpisodeEdits(stored);
   const [quietUntil, setQuietUntil] = useState(() => readQuietUntil(stored.id));
   const heading = useRef<HTMLHeadingElement>(null);
@@ -69,33 +72,36 @@ export function OngoingCard({
       onEnded();
     });
 
-  const name = episodeName(episode.type);
+  const name = episodeName(text, episode.type);
   const ended = episode.status === "ended";
   const asking = !ended && isLong(episode, now) && now.getTime() >= quietUntil;
-  const ending = endText(episode, now);
+  const ending = endText(text, episode, now);
+  const started = startText(text, episode, now);
+  const peak = episode.painPeak;
   const facts = [
-    !ended && soFarText(episode, now),
-    episode.painPeak !== null &&
-      (episode.painPeak === 0
-        ? severityWord(0)
-        : `Severity ${episode.painPeak}, ${severityWord(episode.painPeak)}`),
+    !ended && soFarText(text, episode, now),
+    peak !== null &&
+      (peak === 0
+        ? t("labels.severity.none")
+        : t("labels.severity.named", { value: peak, word: t(`labels.severity.${severityBand(peak)}`) })),
   ].filter(Boolean);
   return (
     <Card
-      aria-label={`${name}, started ${startText(episode, now)}`}
+      aria-label={t("home.startedLabel", { name, when: started })}
       className={episode.type === "migraine" ? "bg-migraine-soft" : "bg-secondary"}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
-            {name} since {startText(episode, now)}
+            {t("home.since", { name, when: started })}
           </h2>
           {facts.length > 0 && <p className="text-text-muted">{facts.join(" · ")}</p>}
         </div>
         {episode.painLocationIds.length > 0 && <HeadPreview ids={episode.painLocationIds} />}
       </div>
       <p role="status" className="empty:hidden">
-        {ended && `Ended${ending ? ` ${ending}` : ". The time is not recorded"}. ${savedText}`}
+        {ended &&
+          `${ending ? t("home.ended", { when: ending }) : t("home.endedUnknown")} ${savedText}`}
       </p>
       {ended ? (
         <div className="mt-4 space-y-4">
@@ -111,7 +117,7 @@ export function OngoingCard({
               size="lg"
               onClick={(event) => swap(event, () => save(STILL_GOING))}
             >
-              Undo
+              {t("common.undo")}
             </Button>
             <Button
               size="lg"
@@ -121,13 +127,13 @@ export function OngoingCard({
                 onDone();
               }}
             >
-              Done
+              {t("common.done")}
             </Button>
           </div>
         </div>
       ) : (
         <>
-          {asking && <p className="mt-1">Is this still going on?</p>}
+          {asking && <p className="mt-1">{t("home.stillGoingQuestion")}</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             {asking ? (
               <Button
@@ -142,7 +148,7 @@ export function OngoingCard({
                   })
                 }
               >
-                Still going
+                {t("home.stillGoing")}
               </Button>
             ) : (
               <Button
@@ -151,11 +157,11 @@ export function OngoingCard({
                 className="flex-1"
                 onClick={(event) => onUpdate(event.currentTarget)}
               >
-                Update
+                {t("home.update")}
               </Button>
             )}
             <Button size="lg" className="flex-1" onClick={finish}>
-              It&apos;s over
+              {t("home.over")}
             </Button>
           </div>
         </>
@@ -176,6 +182,7 @@ function EndOptions({
   long: boolean;
   save: (changes: Partial<Episode>) => void;
 }) {
+  const { t } = useText();
   // After days, "now" is probably not when it ended, so the choice is shown.
   const [earlier, setEarlier] = useState(long);
   return (
@@ -187,15 +194,15 @@ function EndOptions({
           aria-expanded={earlier}
           onClick={() => setEarlier(!earlier)}
         >
-          Ended earlier?
+          {t("home.endedEarlierQuestion")}
         </Button>
         <Button variant="outline" size="lg" onClick={() => save(ENDED_UNKNOWN)}>
-          Not sure when
+          {t("home.notSureWhen")}
         </Button>
       </div>
       {earlier && (
         <EarlierPicker
-          label="Ended earlier"
+          label={t("home.endedEarlier")}
           from={first?.endAt ?? null}
           current={episode.endAt}
           fallbackDate={episode.endDate ?? localDateOf(new Date(), episode.timeZone)}

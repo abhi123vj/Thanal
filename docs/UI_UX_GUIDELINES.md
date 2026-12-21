@@ -44,11 +44,32 @@ The theme follows the system by default, and the switch is reachable from Home, 
 
 ## Type and spacing
 
-- The system font stack. It loads instantly and renders any script, including Malayalam.
-- Body 16 px, minimum 14 px. Main action 20 px. Line height 1.5 for text.
+- Anek Malayalam, self-hosted (D-54): one design for English and Malayalam, so both scripts sit at the same weight and height. The system font is the fallback.
+- Scale: page title 24 px (30 px from 1024 px), section 18 px semibold, card title 16 px semibold, body 16 px, notes 14 px and never smaller. Main action 20 px. Weights 400, 500 for buttons and labels, 600 for headings.
+- Line height 1.5 for English text, 1.65 for Malayalam, whose letters reach further above and below the line. No letter-spacing on Malayalam: it pulls joined letters apart.
+- Malayalam runs 30 to 60% longer than English. Buttons and headings wrap rather than cut words, and no control has a fixed width for its text.
+
+## Language
+
+- English and Malayalam. Every word on screen comes from `src/lib/i18n/messages`, never from a component. A message missing in Malayalam does not compile.
+- The choice is in Settings, at the top of the side bar from 1024 px, on Home on a phone, and on every page before sign-in. Each language is named in itself: English, മലയാളം.
+- Malayalam uses English, in English letters, for words people already say in English: migraine, episode, check-in, dose, trigger, Settings, sign in, save, sync, account, email, app. Malayalam endings attach with a hyphen: episodes-ൽ, Settings-ൽ. Spelled out in Malayalam letters these are longer and harder to read. Words with a natural Malayalam equivalent stay Malayalam: വേദന, ലക്ഷണങ്ങൾ, മരുന്ന്.
+- Malayalam is set lighter and smaller than English (letters at 92%, headings semibold, a little word spacing), because at the same size and weight it reads as a dense block.
+- What people type (notes, medication names, their own list items) stays as written.
+- Until someone chooses, the browser's language decides. The choice is kept in a cookie for a year, renewed on every visit, so the server sends the right language before any script runs.
+- Dates follow each language's custom, with the digits 0 to 9 in both.
 - Spacing in steps of 4 px. Page margin 16 px. Cards 16 px padding (20 px from 640 px wide), 20 px radius, a thin border and a soft shadow.
 - Content is at most 704 px wide. Home, an episode and Insights use up to 1088 px, in two columns from a 1024 px screen.
 - Sizes in `rem`, so text enlargement works.
+
+## The public page (D-55)
+
+- Its own colours, `.editorial` in `globals.css`: cream paper `#F4EFE6`, card `#FBF8F2`, a sunk band `#ECE5D8`, ink `#26261F`, sage ink `#3F5E45`, clay `#A04E2E` for migraine and marked places, slate-teal `#2F6070` for other headache, deep forest `#2B3D30` for the closing band. Dark versions are in the same rule. Text passes 4.5:1 on every fill.
+- Headings in a display serif, set light (weight 380, Malayalam 500): Fraunces for English, Noto Serif Malayalam for Malayalam. Never bold. Body text stays Anek Malayalam.
+- One primary action, "Start your diary", in the hero and at the close; "Get started" in the header from 400 px.
+- Few cards: sections are separated by hairlines and bands of colour. Cards are kept for pieces of the app.
+- Every example says it is one, and nothing tapped on the page is kept.
+- Motion: sections rise 20 px into place once; hotspots breathe slowly. Position only, never opacity; nothing under reduced motion.
 
 ## Touch and motion
 
@@ -87,7 +108,7 @@ A new user sees the start button and one sentence, not a page of zeros.
 
 **Calendar:** filled dot for migraine, ring for other headache, plus the count if there are several. One to three small bars below show mild, moderate or severe pain. Each day has a full spoken label, such as "20 December, migraine, 2 episodes, highest severity 7".
 
-**Head map:** one large head with a Front and Back switch, or both where the space is at least 512 px wide. Tapping anywhere in an area chooses it; each also has a named 44 px button. Chosen places are listed below and can be removed there. "Show as a list" is always offered.
+**Head map:** a calm figure with short hair, closed eyes and shoulders, in lavender and sage. Areas have no lines until marked. One large head with a Front and Back switch, or both where the space is at least 512 px wide. Tapping anywhere in an area chooses it; each also has a named 44 px button. Chosen places are listed below and can be removed there. "Show as a list" is always offered.
 
 **Icons:** small line icons on a soft tint beside section titles. Decoration only; the words carry the meaning.
 

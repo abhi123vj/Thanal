@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Page } from "@/components/page";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRecords } from "@/features/records/components/records-provider";
@@ -12,22 +13,23 @@ import { ListView } from "./list-view";
 import { MedicationView } from "./medication-view";
 
 const VIEWS = [
-  { value: "calendar", label: "Calendar", View: CalendarView },
-  { value: "list", label: "List", View: ListView },
-  { value: "medication", label: "Medication", View: MedicationView },
+  { value: "calendar", View: CalendarView },
+  { value: "list", View: ListView },
+  { value: "medication", View: MedicationView },
 ] as const;
 
 export function HistoryPage() {
+  const { t } = useText();
   const { userId, isComplete } = useRecords();
   const online = useOnline();
   const { state, update, keep } = useHistoryState(userId);
   return (
     <Page
-      title="History"
+      title={t("nav.history")}
       actions={
         <Button asChild variant="outline">
           <Link href="/episodes/new" onNavigate={keep}>
-            Add past episode
+            {t("episode.addPast")}
           </Link>
         </Button>
       }
@@ -39,18 +41,18 @@ export function HistoryPage() {
           if ((event.target as Element).closest('a[href^="/episodes/"]')) keep();
         }}
       >
-        <TabsList aria-label="View" className="mb-4">
-          {VIEWS.map(({ value, label }) => (
+        <TabsList aria-label={t("history.view")} className="mb-4">
+          {VIEWS.map(({ value }) => (
             <TabsTrigger key={value} value={value}>
-              {label}
+              {t(`history.${value}`)}
             </TabsTrigger>
           ))}
         </TabsList>
         {!isComplete && (
           <p className="mb-4 text-sm text-text-muted">
             {online
-              ? "Older records may still be loading."
-              : "Older records may be missing until you are online."}
+              ? t("history.stillLoading")
+              : t("history.missingOffline")}
           </p>
         )}
         {VIEWS.map(({ value, View }) => (

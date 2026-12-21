@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/features/auth/data/session";
 import { useRecords } from "@/features/records/components/records-provider";
@@ -9,6 +10,7 @@ import { isSynced, waitUntilSynced } from "../data/sync";
 /** Signing out clears this device, so it first checks that nothing is lost. */
 export function SignOut() {
   const { failedCount } = useRecords();
+  const { t } = useText();
   const [state, setState] = useState<"idle" | "busy" | "warning" | "waiting" | "failed">("idle");
   // Refused changes never sync by waiting.
   const refused = failedCount > 0;
@@ -40,26 +42,26 @@ export function SignOut() {
     return (
       <div role="alert" className="rounded-xl border border-danger p-4">
         <p>
-          Some changes are saved only on this device. Signing out now would lose them.
-          {refused && " Go to the message at the top of the page to try sending them again."}
+          {t("account.signOut.wouldLose")}
+          {refused && ` ${t("account.signOut.refused")}`}
         </p>
         {state === "waiting" ? (
           <>
-            <p className="mt-2">
-              Waiting for a connection. You will be signed out once everything is saved.
-            </p>
+            <p className="mt-2">{t("account.signOut.waiting")}</p>
             <Button variant="outline" className="mt-3" onClick={() => setState("idle")}>
-              Stay signed in
+              {t("account.signOut.stay")}
             </Button>
           </>
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">
-            {!refused && <Button onClick={() => setState("waiting")}>Wait, then sign out</Button>}
+            {!refused && (
+              <Button onClick={() => setState("waiting")}>{t("account.signOut.wait")}</Button>
+            )}
             <Button variant="outline" onClick={() => setState("idle")}>
-              Stay signed in
+              {t("account.signOut.stay")}
             </Button>
             <Button variant="outline" className="text-danger" onClick={leave}>
-              Sign out anyway
+              {t("account.signOut.anyway")}
             </Button>
           </div>
         )}
@@ -69,10 +71,10 @@ export function SignOut() {
   return (
     <div>
       <Button variant="outline" disabled={state === "busy"} onClick={handleSignOut}>
-        Sign out
+        {t("account.signOut.button")}
       </Button>
       <p role="status" className="mt-2 text-danger empty:hidden">
-        {state === "failed" && "Signing out did not work. Try again."}
+        {state === "failed" && t("account.signOut.failed")}
       </p>
     </div>
   );

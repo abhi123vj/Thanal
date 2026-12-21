@@ -4,7 +4,7 @@ import { HEAD_AREAS, HEAD_WIDTH } from "./head-figure";
 
 it("draws every location once, except the whole head", () => {
   expect(HEAD_AREAS.map((a) => a.id).sort()).toEqual(
-    PAIN_LOCATIONS.map((l) => l.id).filter((id) => id !== "whole_head").sort(),
+    [...PAIN_LOCATIONS].filter((id) => id !== "whole_head").sort(),
   );
 });
 

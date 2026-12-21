@@ -1,60 +1,72 @@
 "use client";
 
 import { useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { updateProfile } from "@/features/account/data/profile";
 import { useRecords } from "@/features/records/components/records-provider";
+import { isProblem, type Problem, type Text } from "@/lib/i18n";
 import { createOption, updateOption } from "../data/options";
 import {
   BUILT_IN,
+  builtInLabel,
   type CustomOption,
   customOptionFieldsSchema,
-  KIND_WORDS,
   type OptionKind,
 } from "../domain/options";
 import { findSameName, type NameMatch } from "./symptom-names";
 
-const labelError = (label: string): string | null => {
-  const result = customOptionFieldsSchema.shape.label.safeParse(label);
-  return result.success ? null : (result.error.issues[0]?.message ?? "Enter another name.");
+const labelProblem = (label: string): Problem | null => {
+  const message = customOptionFieldsSchema.shape.label.safeParse(label).error?.issues[0]?.message;
+  if (message === undefined) return null;
+  return isProblem(message) ? message : "enterAnotherName";
 };
+
+/** Words made when they are shown, so that they follow a change of language. */
+type Words = (text: Text) => string;
 
 /** Add, rename, archive and hide options of one kind (SYM-2, SYM-3, TRG-2). */
 export function OptionSettings({ kind }: { kind: OptionKind }) {
+  const text = useText();
+  const { t } = text;
   const { userId, customOptions, profile } = useRecords();
-  const [message, setMessage] = useState("");
-  const words = KIND_WORDS[kind];
+  const [message, setMessage] = useState<Words | null>(null);
+  const say = (words: Words) => setMessage(() => words);
   const builtIn = BUILT_IN[kind];
   const hiddenIds = profile?.hiddenOptionIds ?? [];
   const own = customOptions.filter((o) => o.kind === kind);
   const active = own.filter((o) => !o.archived);
   const archived = own.filter((o) => o.archived);
 
-  const setShown = (id: string, label: string, shown: boolean) => {
+  const setShown = (id: string, shown: boolean) => {
     const others = hiddenIds.filter((hidden) => hidden !== id);
     updateProfile(userId, { hiddenOptionIds: shown ? others : [...others, id] });
-    setMessage(`${label} is ${shown ? "shown" : "hidden"}.`);
+    say((now) =>
+      now.t(shown ? "options.shown" : "options.hidden", { name: builtInLabel(now, kind, id) }),
+    );
   };
   const setArchived = (option: CustomOption, isArchived: boolean) => {
     updateOption(userId, option, { archived: isArchived });
-    setMessage(`${option.label} is ${isArchived ? "archived" : "restored"}.`);
+    say((now) =>
+      now.t(isArchived ? "options.isArchived" : "options.isRestored", { name: option.label }),
+    );
   };
 
   return (
     <>
       <p role="status" className="mb-3 text-sm text-text-muted empty:hidden">
-        {message}
+        {message?.(text)}
       </p>
       <div className="space-y-4">
         <Card aria-labelledby={`your-${kind}`}>
           <h2 id={`your-${kind}`} className="mb-2 text-lg font-semibold">
-            {kind === "check_in_factor" ? "Your own questions" : `Your ${words.many}`}
+            {t("options.yours", { kind })}
           </h2>
           {kind === "check_in_factor" && (
             <p className="mb-2 text-sm text-text-muted">
-              Each one is answered from 1, low, to 5, high.
+              {t("options.scoreNote")}
             </p>
           )}
           <ul>
@@ -66,7 +78,7 @@ export function OptionSettings({ kind }: { kind: OptionKind }) {
                 kind={kind}
                 onRename={(label) => {
                   updateOption(userId, option, { label });
-                  setMessage(`Renamed to ${label}.`);
+                  say((now) => now.t("options.renamed", { name: label }));
                 }}
                 onArchive={() => setArchived(option, true)}
               />
@@ -78,11 +90,11 @@ export function OptionSettings({ kind }: { kind: OptionKind }) {
             hiddenIds={hiddenIds}
             onAdd={(label) => {
               createOption(userId, kind, label);
-              setMessage(`${label} is added.`);
+              say((now) => now.t("options.added", { name: label }));
             }}
             onReuse={(match) =>
               match.kind === "builtIn"
-                ? setShown(match.id, match.label, true)
+                ? setShown(match.id, true)
                 : setArchived(match.option, false)
             }
           />
@@ -91,10 +103,10 @@ export function OptionSettings({ kind }: { kind: OptionKind }) {
         {archived.length > 0 && (
           <Card aria-labelledby={`archived-${kind}`}>
             <h2 id={`archived-${kind}`} className="text-lg font-semibold">
-              Archived
+              {t("common.archived")}
             </h2>
             <p className="mb-2 text-sm text-text-muted">
-              Not offered for new entries. Past records still show them.
+              {t("options.archivedNote")}
             </p>
             <ul>
               {archived.map((option) => (
@@ -102,10 +114,10 @@ export function OptionSettings({ kind }: { kind: OptionKind }) {
                   <span className="min-w-0 break-words">{option.label}</span>
                   <Button
                     variant="outline"
-                    aria-label={`Restore ${option.label}`}
+                    aria-label={t("options.restoreNamed", { name: option.label })}
                     onClick={() => setArchived(option, false)}
                   >
-                    Restore
+                    {t("common.restore")}
                   </Button>
                 </li>
               ))}
@@ -116,22 +128,22 @@ export function OptionSettings({ kind }: { kind: OptionKind }) {
         {builtIn.length > 0 && (
           <Card aria-labelledby={`built-in-${kind}`}>
             <h2 id={`built-in-${kind}`} className="text-lg font-semibold">
-              Built-in {words.many}
+              {t("options.builtIn", { kind })}
             </h2>
             <p className="mb-2 text-sm text-text-muted">
-              Clear the ones you do not need. Past records still show them.
+              {t("options.builtInNote")}
             </p>
             <ul>
-              {builtIn.map(({ id, label }) => (
+              {builtIn.map((id) => (
                 <li key={id}>
                   <label className="flex min-h-11 items-center gap-3">
                     <input
                       type="checkbox"
                       checked={!hiddenIds.includes(id)}
-                      onChange={(event) => setShown(id, label, event.target.checked)}
+                      onChange={(event) => setShown(id, event.target.checked)}
                       className="size-5 shrink-0 accent-primary-strong"
                     />
-                    {label}
+                    {builtInLabel(text, kind, id)}
                   </label>
                 </li>
               ))}
@@ -156,8 +168,11 @@ function AddOption({
   onAdd: (label: string) => void;
   onReuse: (match: NameMatch) => void;
 }) {
+  const text = useText();
+  const { t } = text;
   const [label, setLabel] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Words | null>(null);
+  const fail = (words: Words) => setError(() => words);
   const [reusable, setReusable] = useState<NameMatch | null>(null);
 
   const edit = (next: string) => {
@@ -167,27 +182,29 @@ function AddOption({
   };
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const invalid = labelError(label);
+    const invalid = labelProblem(label);
     const match = invalid ? null : findSameName(label, all, undefined, kind);
-    if (invalid) return setError(invalid);
+    if (invalid) return fail((now) => now.t(`problems.${invalid}`));
     if (!match) {
       onAdd(label.trim());
       return edit("");
     }
     if (match.kind === "builtIn" && hiddenIds.includes(match.id)) {
-      setError(`${match.label} is a built-in ${KIND_WORDS[kind].one} that you have hidden.`);
+      fail((now) =>
+        now.t("options.hiddenBuiltIn", { kind, name: builtInLabel(now, kind, match.id) }),
+      );
       setReusable(match);
     } else if (match.kind === "custom" && match.option.archived) {
-      setError(`${match.option.label} is archived.`);
+      fail((now) => now.t("options.isArchived", { name: match.option.label }));
       setReusable(match);
     } else {
-      setError(`This ${KIND_WORDS[kind].one} is already in your list.`);
+      fail((now) => now.t("options.already", { kind }));
     }
   };
 
   return (
     <form noValidate onSubmit={submit} className="mt-2">
-      <Field label={`New ${KIND_WORDS[kind].one}`} error={error}>
+      <Field label={t("options.newOne", { kind })} error={error?.(text)}>
         {(props) => (
           <input
             {...props}
@@ -206,10 +223,10 @@ function AddOption({
               edit("");
             }}
           >
-            {reusable.kind === "builtIn" ? "Show it again" : "Restore it"}
+            {t(reusable.kind === "builtIn" ? "options.showAgain" : "options.restoreIt")}
           </Button>
         ) : (
-          <Button type="submit">Add {KIND_WORDS[kind].one}</Button>
+          <Button type="submit">{t("options.addOne", { kind })}</Button>
         )}
       </div>
     </form>
@@ -229,21 +246,25 @@ function OwnOption({
   onRename: (label: string) => void;
   onArchive: () => void;
 }) {
+  const text = useText();
+  const { t } = text;
   /** null while not renaming. */
   const [label, setLabel] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Words | null>(null);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (label === null) return;
+    const invalid = labelProblem(label);
+    if (invalid) return setError(() => (now: Text) => now.t(`problems.${invalid}`));
     const match = findSameName(label, all, option.id, kind);
-    const problem =
-      labelError(label) ??
-      (match &&
-        (match.kind === "custom" && match.option.archived
-          ? `An archived ${KIND_WORDS[kind].one} has this name.`
-          : `Another ${KIND_WORDS[kind].one} has this name.`));
-    if (problem) return setError(problem);
+    if (match) {
+      const isArchived = match.kind === "custom" && match.option.archived;
+      return setError(
+        () => (now: Text) =>
+          now.t(isArchived ? "options.archivedSameName" : "options.anotherSameName", { kind }),
+      );
+    }
     if (label.trim() !== option.label) onRename(label.trim());
     setLabel(null);
   };
@@ -253,9 +274,9 @@ function OwnOption({
       <li className="py-2">
         <form noValidate onSubmit={submit}>
           <Field
-            label={`New name for ${option.label}`}
-            hint="Past records will show the new name too."
-            error={error}
+            label={t("options.newName", { name: option.label })}
+            hint={t("options.newNameNote")}
+            error={error?.(text)}
           >
             {(props) => (
               <input
@@ -271,9 +292,9 @@ function OwnOption({
             )}
           </Field>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button type="submit">Save</Button>
+            <Button type="submit">{t("common.save")}</Button>
             <Button type="button" variant="outline" onClick={() => setLabel(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
           </div>
         </form>
@@ -287,29 +308,24 @@ function OwnOption({
         <Button
           variant="ghost"
           className="px-3 text-primary-strong"
-          aria-label={`Rename ${option.label}`}
+          aria-label={t("options.renameNamed", { name: option.label })}
           onClick={() => {
             setLabel(option.label);
             setError(null);
           }}
         >
-          Rename
+          {t("options.rename")}
         </Button>
         <Button
           variant="ghost"
           className="px-3 text-primary-strong"
-          aria-label={`Archive ${option.label}`}
+          aria-label={t("options.archiveNamed", { name: option.label })}
           onClick={onArchive}
         >
-          Archive
+          {t("common.archive")}
         </Button>
       </span>
     </li>
   );
 }
 
-export const OPTION_PAGE_TITLES: Partial<Record<OptionKind, string>> = {
-  symptom: "Symptoms",
-  trigger: "Possible triggers",
-  relief: "Relief methods",
-};

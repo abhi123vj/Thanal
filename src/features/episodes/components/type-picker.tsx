@@ -1,7 +1,8 @@
 "use client";
 
+import { useText } from "@/components/text-provider";
 import { Chip } from "@/components/ui/chip";
-import { EPISODE_TYPES, type EpisodeType, TYPE_LABELS } from "../domain/episode";
+import { EPISODE_TYPES, type EpisodeType } from "../domain/episode";
 
 export function TypePicker({
   value,
@@ -10,11 +11,12 @@ export function TypePicker({
   value: EpisodeType;
   onChange: (value: EpisodeType) => void;
 }) {
+  const { t } = useText();
   return (
-    <div role="group" aria-label="Type" className="flex flex-wrap gap-2">
+    <div role="group" aria-label={t("common.type")} className="flex flex-wrap gap-2">
       {EPISODE_TYPES.map((type) => (
         <Chip key={type} pressed={value === type} onClick={() => onChange(type)}>
-          {TYPE_LABELS[type]}
+          {t(`labels.type.${type}`)}
         </Chip>
       ))}
     </div>

@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { useId, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { IconBadge } from "@/components/ui/icon-badge";
 
@@ -43,6 +44,7 @@ export function Section({
   preview?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const { t } = useText();
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
@@ -56,7 +58,7 @@ export function Section({
                 {title}
               </span>{" "}
               <span className="line-clamp-3 break-words whitespace-pre-line text-text-muted">
-                {value ?? "Not recorded"}
+                {value ?? t("common.notRecorded")}
               </span>
             </span>
             {!open && preview}

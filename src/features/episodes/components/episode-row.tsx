@@ -1,17 +1,23 @@
+"use client";
+
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { useText } from "@/components/text-provider";
 import { describeDuration, describeStart } from "../domain/describe";
-import { type Episode, severityWord, TYPE_LABELS } from "../domain/episode";
+import { type Episode, severityBand } from "../domain/episode";
 
 /** One episode in a list. Opens its page. */
 export function EpisodeRow({ episode }: { episode: Episode }) {
+  const text = useText();
+  const { t } = text;
+  const peak = episode.painPeak;
   const details = [
-    episode.painPeak === null
+    peak === null
       ? null
-      : episode.painPeak === 0
-        ? "No pain"
-        : `Severity ${episode.painPeak}, ${severityWord(episode.painPeak)}`,
-    episode.status === "ongoing" ? "Ongoing" : describeDuration(episode),
+      : peak === 0
+        ? t("labels.severity.none")
+        : t("labels.severity.named", { value: peak, word: t(`labels.severity.${severityBand(peak)}`) }),
+    episode.status === "ongoing" ? t("episode.ongoing") : describeDuration(text, episode),
   ].filter(Boolean);
   return (
     <Link
@@ -25,8 +31,8 @@ export function EpisodeRow({ episode }: { episode: Episode }) {
         }`}
       />
       <span className="min-w-0 flex-1">
-        <span className="block font-medium">{TYPE_LABELS[episode.type]}</span>
-        <span className="block">{describeStart(episode)}</span>
+        <span className="block font-medium">{t(`labels.type.${episode.type}`)}</span>
+        <span className="block">{describeStart(text, episode)}</span>
         <span className="block text-sm text-text-muted">{details.join(" · ")}</span>
       </span>
       <ChevronRight aria-hidden className="size-5 shrink-0 text-text-muted" />

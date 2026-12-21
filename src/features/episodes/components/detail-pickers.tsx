@@ -1,17 +1,11 @@
 "use client";
 
+import { useText } from "@/components/text-provider";
 import { Chip } from "@/components/ui/chip";
 import { OptionPicker } from "@/features/options/components/option-picker";
 import { optionLabel } from "@/features/options/domain/options";
 import { useRecords } from "@/features/records/components/records-provider";
-import {
-  AURA_ANSWER_LABELS,
-  AURA_ANSWERS,
-  AURA_TYPES,
-  type Helped,
-  HELPED,
-  HELPED_LABELS,
-} from "../domain/details";
+import { AURA_ANSWERS, AURA_TYPES, auraTypeLabel, type Helped, HELPED } from "../domain/details";
 import type { Aura, Relief } from "../domain/episode";
 
 /** Any number from a fixed list. */
@@ -26,11 +20,12 @@ export function ListPicker({
   value: readonly string[];
   onChange: (ids: string[]) => void;
 }) {
+  const { t } = useText();
   // Keys from a newer version stay visible, so they can still be removed.
   const extra = value.filter((id) => !options.some((o) => o.id === id));
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-      {[...options, ...extra.map((id) => ({ id, label: "Other" }))].map((o) => {
+      {[...options, ...extra.map((id) => ({ id, label: t("common.other") }))].map((o) => {
         const pressed = value.includes(o.id);
         return (
           <Chip
@@ -56,9 +51,11 @@ export function AuraPicker({
   value: Aura;
   onChange: (value: Aura) => void;
 }) {
+  const text = useText();
+  const { t } = text;
   return (
     <div className="space-y-4">
-      <div role="group" aria-label="Aura" className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t("episode.aura")} className="flex flex-wrap gap-2">
         {AURA_ANSWERS.map((answer) => (
           <Chip
             key={answer}
@@ -72,16 +69,16 @@ export function AuraPicker({
               )
             }
           >
-            {AURA_ANSWER_LABELS[answer]}
+            {t(`labels.auraAnswer.${answer}`)}
           </Chip>
         ))}
       </div>
       {value?.present === "yes" && (
         <div>
-          <p className="mb-2 font-medium">What kind? Choose any.</p>
+          <p className="mb-2 font-medium">{t("episode.auraKindQuestion")}</p>
           <ListPicker
-            label="Kind of aura"
-            options={AURA_TYPES}
+            label={t("episode.auraKind")}
+            options={AURA_TYPES.map((id) => ({ id, label: auraTypeLabel(text, id) }))}
             value={value.typeIds}
             onChange={(typeIds) => onChange({ ...value, typeIds })}
           />
@@ -99,12 +96,13 @@ export function ReliefPicker({
   value: readonly Relief[];
   onChange: (value: Relief[]) => void;
 }) {
+  const text = useText();
+  const { t } = text;
   const { customOptions } = useRecords();
   return (
     <div className="space-y-4">
       <OptionPicker
         kind="relief"
-        label="Relief methods"
         value={value.map((r) => r.id)}
         onChange={(ids) =>
           onChange(ids.map((id) => value.find((r) => r.id === id) ?? { id, helped: null }))
@@ -113,11 +111,17 @@ export function ReliefPicker({
       {value.length > 0 && (
         <ul className="space-y-3">
           {value.map((relief) => {
-            const name = optionLabel("relief", relief.id, customOptions);
+            const name = optionLabel(text, "relief", relief.id, customOptions);
             return (
               <li key={relief.id}>
-                <p className="mb-1 font-medium break-words">Did {name.toLowerCase()} help?</p>
-                <div role="group" aria-label={`Did ${name} help?`} className="flex flex-wrap gap-2">
+                <p className="mb-1 font-medium break-words">
+                  {t("episode.didNameHelp", { name: name.toLocaleLowerCase(text.locale) })}
+                </p>
+                <div
+                  role="group"
+                  aria-label={t("episode.didNameHelp", { name })}
+                  className="flex flex-wrap gap-2"
+                >
                   {HELPED.map((answer: Helped) => (
                     <Chip
                       key={answer}
@@ -132,7 +136,7 @@ export function ReliefPicker({
                         )
                       }
                     >
-                      {HELPED_LABELS[answer]}
+                      {t(`labels.helped.${answer}`)}
                     </Chip>
                   ))}
                 </div>

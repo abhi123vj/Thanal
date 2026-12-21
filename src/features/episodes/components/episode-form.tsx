@@ -1,13 +1,14 @@
 "use client";
 
 import { useId } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Field } from "@/components/ui/field";
 import type { LocalDate } from "@/lib/dates";
+import type { Problem } from "@/lib/i18n";
 import {
   END_KINDS,
-  END_LABELS,
   type EndKind,
   PARTIAL_TIME,
   type TimeErrors,
@@ -29,6 +30,7 @@ export function TimeFields({
   today: LocalDate;
   onChange: (form: TimeForm, state: ChangeState) => void;
 }) {
+  const { t } = useText();
   const id = useId();
   const onBlur =
     (timeKey: "startTime" | "endTime") => (event: React.FocusEvent<HTMLFieldSetElement>) => {
@@ -52,15 +54,15 @@ export function TimeFields({
   return (
     <div className="space-y-6">
       <fieldset onBlur={onBlur("startTime")}>
-        <legend className="mb-2 text-lg font-semibold">Start</legend>
+        <legend className="mb-2 text-lg font-semibold">{t("episode.start")}</legend>
         <DateAndTime
-          name="Start"
+          name="start"
           date={form.startDate}
           time={form.startTime}
           approximate={form.startApproximate}
           dateError={errors.startDate}
           timeError={errors.startTime}
-          timeHint="Leave empty to record only the date."
+          timeHint={t("episode.dateOnlyHint")}
           today={today}
           onDate={(startDate) => onChange({ ...form, startDate }, "typing")}
           onTime={(startTime, state) => onChange({ ...form, startTime }, state)}
@@ -68,7 +70,7 @@ export function TimeFields({
         />
       </fieldset>
       <fieldset onBlur={onBlur("endTime")}>
-        <legend className="mb-2 text-lg font-semibold">End</legend>
+        <legend className="mb-2 text-lg font-semibold">{t("episode.end")}</legend>
         {END_KINDS.map((kind) => (
           <label key={kind} className="flex min-h-11 items-center gap-3">
             <input
@@ -78,13 +80,13 @@ export function TimeFields({
               onChange={() => chooseEnd(kind)}
               className="size-5 shrink-0 accent-primary-strong"
             />
-            {END_LABELS[kind]}
+            {t(`labels.end.${kind}`)}
           </label>
         ))}
         {(form.end === "time" || form.end === "date") && (
           <div className="mt-2">
             <DateAndTime
-              name="End"
+              name="end"
               date={form.endDate}
               time={form.end === "time" ? form.endTime : null}
               approximate={form.endApproximate}
@@ -117,22 +119,23 @@ function DateAndTime({
   onTime,
   onApproximate,
 }: {
-  name: "Start" | "End";
+  name: "start" | "end";
   date: string;
   /** null when only a date is asked for. */
   time: string | null;
   approximate: boolean;
-  dateError?: string;
-  timeError?: string;
+  dateError?: Problem;
+  timeError?: Problem;
   timeHint?: string;
   today: LocalDate;
   onDate: (date: string) => void;
   onTime: (time: string, state: ChangeState) => void;
   onApproximate: (approximate: boolean) => void;
 }) {
+  const { t } = useText();
   return (
     <div className="space-y-3">
-      <Field label={`${name} date`} error={dateError}>
+      <Field label={t(`episode.${name}Date`)} error={dateError && t(`problems.${dateError}`)}>
         {(props) => (
           <input
             {...props}
@@ -148,8 +151,8 @@ function DateAndTime({
         <>
           <div className="flex items-start gap-2">
             <Field
-              label={`${name} time`}
-              error={timeError}
+              label={t(`episode.${name}Time`)}
+              error={timeError && t(`problems.${timeError}`)}
               hint={time ? undefined : timeHint}
               className="min-w-0 flex-1"
             >
@@ -162,29 +165,29 @@ function DateAndTime({
                 />
               )}
             </Field>
-            {name === "Start" && time && time !== PARTIAL_TIME && (
+            {name === "start" && time && time !== PARTIAL_TIME && (
               <Button
                 type="button"
                 variant="ghost"
                 className="mt-7 px-3 text-primary-strong"
-                aria-label="Clear start time"
+                aria-label={t("episode.clearStartTime")}
                 onClick={() => onTime("", "done")}
               >
-                Clear
+                {t("common.clear")}
               </Button>
             )}
           </div>
           {time && time !== PARTIAL_TIME && (
             <div
               role="group"
-              aria-label={`How exact the ${name.toLowerCase()} time is`}
+              aria-label={t(`episode.${name}Exactness`)}
               className="flex flex-wrap gap-2"
             >
               <Chip pressed={!approximate} onClick={() => onApproximate(false)}>
-                Exact
+                {t("common.exact")}
               </Chip>
               <Chip pressed={approximate} onClick={() => onApproximate(true)}>
-                Approximate
+                {t("common.approximate")}
               </Chip>
             </div>
           )}
@@ -199,11 +202,12 @@ const readTime = (input: HTMLInputElement) =>
 
 /** Asked in place, because a dialog would interrupt someone still choosing. */
 export function LongEpisodeQuestion({ onConfirm }: { onConfirm: () => void }) {
+  const { t } = useText();
   return (
     <div role="alert" className="mt-4 rounded-xl bg-info p-4">
-      <p>This is longer than 72 hours, so it is not saved yet. Are the start and end right?</p>
+      <p>{t("episode.longQuestion")}</p>
       <Button type="button" className="mt-3" onClick={onConfirm}>
-        Yes, save it
+        {t("episode.longConfirm")}
       </Button>
     </div>
   );

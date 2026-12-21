@@ -22,12 +22,13 @@ export default defineConfig({
       grepInvert: /@timing/,
       use: phone(colorScheme),
     })),
+    // Last, so that these measure the app and not the other tests.
     {
-      // Last and alone, so that it measures the app and not the other tests.
-      name: "timing",
+      name: "timing-light",
       grep: /@timing/,
       dependencies: ["phone-light", "phone-dark"],
       use: phone("light"),
     },
+    { name: "timing-dark", grep: /@timing/, dependencies: ["timing-light"], use: phone("dark") },
   ],
 });

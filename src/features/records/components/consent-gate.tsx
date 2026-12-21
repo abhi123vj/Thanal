@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { useText } from "@/components/text-provider";
 import { CONSENT_VERSION } from "@/features/account/domain/profile";
 import { useRecords } from "./records-provider";
 
@@ -9,22 +10,23 @@ import { useRecords } from "./records-provider";
 export function RequireConsent({ children }: { children: React.ReactNode }) {
   const { status, profile } = useRecords();
   const router = useRouter();
+  const { t } = useText();
   const missing = status === "ready" && profile?.consentVersion !== CONSENT_VERSION;
   useEffect(() => {
     if (missing) router.replace("/welcome");
   }, [missing, router]);
   if (missing) return null;
-  if (status === "loading") return <p className="p-4 text-text-muted">Loading</p>;
+  if (status === "loading") return <p className="p-4 text-text-muted">{t("common.loading")}</p>;
   if (status === "error") {
     return (
       <div role="alert" className="mx-auto max-w-[40rem] p-4">
-        <p>Your records could not be loaded. Nothing has been deleted.</p>
+        <p>{t("sync.loadFailed")}</p>
         <button
           type="button"
           className="mt-2 min-h-11 text-primary-strong underline"
           onClick={() => window.location.reload()}
         >
-          Try again
+          {t("common.tryAgain")}
         </button>
       </div>
     );

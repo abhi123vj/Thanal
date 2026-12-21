@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Chip } from "@/components/ui/chip";
 import { Field } from "@/components/ui/field";
 import type { LocalDate } from "@/lib/dates";
 import {
-  type DateRange, DEFAULT_MONTHS, lastMonths, monthsLabel, RANGE_MONTHS, rangeError,
+  type DateRange, DEFAULT_MONTHS, lastMonths, RANGE_MONTHS, rangeError,
   type RangeMonths,
 } from "../domain/ranges";
 
@@ -24,12 +25,13 @@ export function RangePicker({
   state: ReturnType<typeof useRange>;
   today: LocalDate;
 }) {
+  const { t } = useText();
   return (
     <>
-      <div role="group" aria-label="Range" className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t("insights.range")} className="flex flex-wrap gap-2">
         {RANGE_MONTHS.map((option) => (
           <Chip key={option} pressed={option === months} onClick={() => setMonths(option)}>
-            {monthsLabel(option)}
+            {t("units.months", { count: option })}
           </Chip>
         ))}
         <Chip
@@ -40,7 +42,7 @@ export function RangePicker({
             setMonths(null);
           }}
         >
-          Choose dates
+          {t("insights.chooseDates")}
         </Chip>
       </div>
       {months === null && (
@@ -48,8 +50,8 @@ export function RangePicker({
           {(["from", "to"] as const).map((end) => (
             <Field
               key={end}
-              label={end === "from" ? "First day" : "Last day"}
-              error={end === "to" ? error : null}
+              label={end === "from" ? t("insights.firstDay") : t("insights.lastDay")}
+              error={end === "to" && error ? t(`problems.${error}`) : null}
             >
               {(props) => (
                 <input

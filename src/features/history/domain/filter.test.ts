@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { type Episode, newEpisode } from "../../episodes/domain/episode";
 import { groupByMonth, loggedNames } from "./doses";
 import { describeFilters, filterEpisodes, type Filters, NO_FILTERS, searchIndex } from "./filter";
+import { getText } from "@/lib/i18n";
+
+const en = getText("en");
 
 const episode = (id: string, startDate: string, more: Partial<Episode> = {}): Episode => ({
   ...newEpisode(new Date(`${startDate}T06:00:00Z`), "Asia/Kolkata"),
@@ -68,9 +71,9 @@ describe("search", () => {
 });
 
 it("describes the filters in use", () => {
-  expect(describeFilters(NO_FILTERS)).toEqual([]);
+  expect(describeFilters(en, NO_FILTERS)).toEqual([]);
   expect(
-    describeFilters({ from: "2026-12-01", to: null, severity: "no_pain", type: "unsure", search: " x " }),
+    describeFilters(en, { from: "2026-12-01", to: null, severity: "no_pain", type: "unsure", search: " x " }),
   ).toEqual(["Not sure", "No pain (0)", "From 1 December 2026", "“x”"]);
 });
 

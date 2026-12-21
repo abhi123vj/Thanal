@@ -1,7 +1,8 @@
 "use client";
 
+import { useText } from "@/components/text-provider";
 import { Chip } from "@/components/ui/chip";
-import { type Impact, IMPACT_LABELS, IMPACTS } from "../domain/episode";
+import { type Impact, IMPACTS } from "../domain/episode";
 
 /** Tapping the selected answer clears it, back to "not recorded". */
 export function ImpactPicker({
@@ -11,8 +12,9 @@ export function ImpactPicker({
   value: Impact | null;
   onChange: (value: Impact | null) => void;
 }) {
+  const { t } = useText();
   return (
-    <div role="group" aria-label="Effect on daily activities" className="flex flex-col gap-2">
+    <div role="group" aria-label={t("episode.impactLabel")} className="flex flex-col gap-2">
       {IMPACTS.map((impact) => (
         <Chip
           key={impact}
@@ -20,7 +22,7 @@ export function ImpactPicker({
           className="justify-start"
           onClick={() => onChange(value === impact ? null : impact)}
         >
-          {IMPACT_LABELS[impact]}
+          {t(`labels.impact.${impact}`)}
         </Chip>
       ))}
     </div>

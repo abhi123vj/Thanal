@@ -6,6 +6,7 @@ import {
   type LocalTime,
   localTimeOf,
 } from "@/lib/dates";
+import type { Problem } from "@/lib/i18n";
 import {
   ENDED_UNKNOWN,
   endedOn,
@@ -23,12 +24,7 @@ export type EpisodeTimes = Pick<
 
 export const END_KINDS = ["ongoing", "time", "date", "unknown"] as const;
 export type EndKind = (typeof END_KINDS)[number];
-export const END_LABELS: Record<EndKind, string> = {
-  ongoing: "Still ongoing",
-  time: "Ended at a time",
-  date: "Ended on a date",
-  unknown: "Ended, not sure when",
-};
+
 
 /** What the inputs hold. "" is an empty input. */
 export type TimeForm = {
@@ -44,7 +40,7 @@ export type TimeForm = {
 export const PARTIAL_TIME = "partial";
 
 export type TimeErrors = Partial<
-  Record<"startDate" | "startTime" | "endDate" | "endTime", string>
+  Record<"startDate" | "startTime" | "endDate" | "endTime", Problem>
 >;
 export type TimeResult =
   | { ok: true; times: EpisodeTimes; isLong: boolean }
@@ -104,28 +100,28 @@ export function readTimeForm(
         precision(form.startApproximate),
       )
     : null;
-  if (!start) errors.startDate = "Choose the date it started.";
-  else if (form.startDate > today) errors.startDate = "The start cannot be in the future.";
+  if (!start) errors.startDate = "chooseStartDate";
+  else if (form.startDate > today) errors.startDate = "startFuture";
   if (form.startTime === PARTIAL_TIME) {
-    errors.startTime = "Complete the time, or clear it.";
+    errors.startTime = "completeTime";
   } else if (start && form.startTime) {
     if (before?.startDate === form.startDate && before.startTime === form.startTime) {
       start.startAt = stored!.startAt;
     }
     if (!errors.startDate && isFuture(start.startAt)) {
-      errors.startTime = "The start cannot be in the future.";
+      errors.startTime = "startFuture";
     }
   }
 
   let end = form.end === "ongoing" ? STILL_GOING : ENDED_UNKNOWN;
   if (form.end === "time" || form.end === "date") {
     const hasTime = form.end === "time" && form.endTime !== "" && form.endTime !== PARTIAL_TIME;
-    if (!isPlausible(form.endDate)) errors.endDate = "Choose the date it ended.";
-    else if (form.endDate > today) errors.endDate = "The end cannot be in the future.";
+    if (!isPlausible(form.endDate)) errors.endDate = "chooseEndDate";
+    else if (form.endDate > today) errors.endDate = "endFuture";
     else if (start && !errors.startDate && form.endDate < form.startDate) {
-      errors.endDate = "The end is before the start.";
+      errors.endDate = "endBeforeStart";
     }
-    if (form.end === "time" && !hasTime) errors.endTime = "Choose the time it ended.";
+    if (form.end === "time" && !hasTime) errors.endTime = "chooseEndTime";
 
     if (!errors.endDate && !errors.endTime) {
       end = endedOn(
@@ -141,12 +137,12 @@ export function readTimeForm(
         const from = start && form.startTime ? start.startAt : null;
         const endAt = from ? notBefore(end.endAt!, from, timeZone) : end.endAt!;
         end = { ...end, endAt };
-        if (isFuture(endAt)) errors.endTime = "The end cannot be in the future.";
+        if (isFuture(endAt)) errors.endTime = "endFuture";
         else if (from && !errors.startTime && endAt < from) {
           errors.endTime =
             form.endDate === form.startDate
-              ? "The end is before the start. If it ended after midnight, choose the next day."
-              : "The end is before the start.";
+              ? "endAfterMidnight"
+              : "endBeforeStart";
         }
       }
     }

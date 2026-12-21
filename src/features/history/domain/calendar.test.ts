@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   buildMonth, episodesOn, hasOpenEpisode, hasSpreadSeverity, lastCalendarDay, moveDay, severityLevel,
 } from "./calendar";
+import { getText } from "@/lib/i18n";
 
-type Input = Parameters<typeof buildMonth>[1][number];
+const en = getText("en");
+
+type Input = Parameters<typeof buildMonth>[2][number];
 const episode = (startDate: string, endDate: string | null = startDate, more: Partial<Input> = {}): Input => ({
   type: "migraine", status: "ended", startDate, endDate, painPeak: null, ...more,
 });
@@ -11,19 +14,19 @@ const ongoing = (startDate: string) => episode(startDate, null, { status: "ongoi
 const TODAY = "2026-12-21";
 const month = (episodes: Input[], doses: { takenDate: string }[] = [], m = "2026-12") =>
   new Map(
-    buildMonth(m, episodes, doses, TODAY).flat().flatMap((d) => (d ? [[d.date, d] as const] : [])),
+    buildMonth(en, m, episodes, doses, TODAY).flat().flatMap((d) => (d ? [[d.date, d] as const] : [])),
   );
 const marked = (days: ReturnType<typeof month>) =>
   [...days.values()].filter((d) => d.mark).map((d) => d.date.slice(8));
 
 describe("buildMonth", () => {
   it("lays out weeks from Monday, with every day once", () => {
-    const weeks = buildMonth("2026-12", [], [], TODAY);
+    const weeks = buildMonth(en, "2026-12", [], [], TODAY);
     // 1 December 2026 is a Tuesday.
     expect(weeks[0]?.map((d) => d?.date ?? null).slice(0, 2)).toEqual([null, "2026-12-01"]);
     expect(weeks.every((w) => w.length === 7)).toBe(true);
     expect(weeks.flat().filter(Boolean)).toHaveLength(31);
-    expect(buildMonth("2027-02", [], [], TODAY)).toHaveLength(4);
+    expect(buildMonth(en, "2027-02", [], [], TODAY)).toHaveLength(4);
   });
   it("marks an episode that began in the previous month on this month's days only", () => {
     expect(marked(month([episode("2026-11-29", "2026-12-02")]))).toEqual(["01", "02"]);

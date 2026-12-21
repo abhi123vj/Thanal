@@ -3,10 +3,9 @@
 import {
   CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis,
 } from "recharts";
-import {
-  addDays, daysBetween, eachMonth, formatShortDate, formatShortMonth, monthOf, startOfMonth,
-} from "@/lib/dates";
-import { TYPE_LABELS } from "@/features/episodes/domain/episode";
+import { useText } from "@/components/text-provider";
+import { addDays, daysBetween, eachMonth, monthOf, startOfMonth } from "@/lib/dates";
+import type { Text } from "@/lib/i18n";
 import type { DateRange } from "../domain/ranges";
 import type { SeriesPoint } from "../domain/stats";
 
@@ -14,8 +13,8 @@ type Plotted = SeriesPoint & { x: number };
 
 /** Filled for migraine and a ring for the rest, as in the calendar. */
 const SERIES = [
-  { name: "Migraine", migraine: true },
-  { name: "Other or not sure", migraine: false },
+  { name: "labels.type.migraine", migraine: true },
+  { name: "insights.otherOrUnsure", migraine: false },
 ] as const;
 
 function Dot({ cx = 0, cy = 0, migraine }: { cx?: number; cy?: number; migraine: boolean }) {
@@ -37,10 +36,10 @@ function Dot({ cx = 0, cy = 0, migraine }: { cx?: number; cy?: number; migraine:
 }
 
 /** Month starts, or weeks within a short range. At most six, to fit 320 px. */
-function ticksOf({ from, to }: DateRange) {
+function ticksOf(text: Text, { from, to }: DateRange) {
   const length = daysBetween(from, to);
   const months = eachMonth(monthOf(from), monthOf(to))
-    .map((month) => ({ x: daysBetween(from, startOfMonth(month)), text: formatShortMonth(month) }))
+    .map((month) => ({ x: daysBetween(from, startOfMonth(month)), text: text.shortMonth(month) }))
     .filter(({ x }) => x >= 0);
   if (months.length >= 3) {
     const step = Math.ceil(months.length / 6);
@@ -49,7 +48,7 @@ function ticksOf({ from, to }: DateRange) {
   const step = Math.max(1, Math.ceil(length / 4));
   return Array.from({ length: Math.floor(length / step) + 1 }, (_, i) => ({
     x: i * step,
-    text: formatShortDate(addDays(from, i * step)),
+    text: text.shortDate(addDays(from, i * step)),
   }));
 }
 
@@ -73,7 +72,9 @@ export function TrendChart({
   tick: (value: number) => string;
   format: (value: number) => string;
 }) {
-  const ticks = ticksOf(range);
+  const words = useText();
+  const { t } = words;
+  const ticks = ticksOf(words, range);
   const text = { fill: "var(--text-muted)", fontSize: "0.875rem" };
   const plotted: Plotted[] = points.map((p) => ({ ...p, x: daysBetween(range.from, p.date) }));
   return (
@@ -84,7 +85,7 @@ export function TrendChart({
             <svg aria-hidden width="16" height="16">
               <Dot cx={8} cy={8} migraine={migraine} />
             </svg>
-            {name}
+            {t(name)}
           </li>
         ))}
       </ul>
@@ -96,8 +97,8 @@ export function TrendChart({
               type="number"
               dataKey="x"
               domain={[0, Math.max(1, daysBetween(range.from, range.to))]}
-              ticks={ticks.map((t) => t.x)}
-              tickFormatter={(x: number) => ticks.find((t) => t.x === x)?.text ?? ""}
+              ticks={ticks.map((tick) => tick.x)}
+              tickFormatter={(x: number) => ticks.find((tick) => tick.x === x)?.text ?? ""}
               interval={0}
               tickLine={false}
               tickMargin={10}
@@ -126,7 +127,7 @@ export function TrendChart({
                   <div className="rounded-xl border border-control bg-surface px-3 py-2 text-sm">
                     <p className="font-semibold">{format(point.value)}</p>
                     <p>
-                      {TYPE_LABELS[point.type]}, {formatShortDate(point.date)}
+                      {t(`labels.type.${point.type}`)}, {words.shortDate(point.date)}
                     </p>
                   </div>
                 );
@@ -135,7 +136,7 @@ export function TrendChart({
             {SERIES.map(({ name, migraine }) => (
               <Scatter
                 key={name}
-                name={name}
+                name={t(name)}
                 data={plotted.filter((p) => (p.type === "migraine") === migraine)}
                 isAnimationActive={false}
                 shape={({ cx, cy }: { cx?: number; cy?: number }) => (

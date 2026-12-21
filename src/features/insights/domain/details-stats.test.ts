@@ -1,3 +1,4 @@
+import { getText } from "@/lib/i18n";
 import { describe, expect, it } from "vitest";
 import type { CheckIn } from "../../check-ins/domain/check-in";
 import { countDays } from "../../episodes/domain/days";
@@ -134,7 +135,10 @@ it("counts a day without migraine only from an explicit no that nothing contradi
 
 it("explains a range that cannot be used", () => {
   const today = "2026-12-21";
-  const error = (from: string, to: string) => rangeError({ from, to }, today);
+  const error = (from: string, to: string) => {
+    const problem = rangeError({ from, to }, today);
+    return problem && getText("en").t(`problems.${problem}`);
+  };
   expect(error("2026-12-01", today)).toBeNull();
   expect(error("", today)).toBe("Choose both dates.");
   expect(error("0202-01-01", today)).toBe("Check the year.");

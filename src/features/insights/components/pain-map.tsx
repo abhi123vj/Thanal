@@ -1,3 +1,6 @@
+"use client";
+
+import { useText } from "@/components/text-provider";
 import { HeadFigure } from "@/features/episodes/components/head-figure";
 import type { Tally } from "../domain/stats";
 
@@ -6,6 +9,7 @@ import type { Tally } from "../domain/stats";
  * count written on it, and the caller lists the same figures in words.
  */
 export function PainMap({ tally }: { tally: Tally }) {
+  const { t } = useText();
   const counts = new Map(tally.items.map(({ id, count }) => [id, count]));
   const paint = (id: string) => {
     const count = counts.get(id);
@@ -19,7 +23,7 @@ export function PainMap({ tally }: { tally: Tally }) {
         <figure key={side}>
           <HeadFigure side={side} paint={paint} counts={counts} className="w-full" />
           <figcaption className="text-center text-sm text-text-muted">
-            {side === "front" ? "Front (left is on the right)" : "Back"}
+            {side === "front" ? t("head.frontMirrored") : t("head.back")}
           </figcaption>
         </figure>
       ))}

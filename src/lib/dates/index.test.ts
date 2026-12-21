@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, addMonths, daysBetween, eachDay, eachMonth, endOfMonth, formatDate,
-  formatDuration, isLocalDate, isTimeZone, localDateOf, localTimeOf, toInstant,
-  weekdayOf,
+  addDays, addMonths, daysBetween, eachDay, eachMonth, endOfMonth, isLocalDate,
+  isTimeZone, localDateOf, localTimeOf, toInstant, weekdayOf,
 } from ".";
 
 describe("instants and local dates", () => {
@@ -71,11 +70,3 @@ describe("calendar arithmetic", () => {
   });
 });
 
-it("formats for people", () => {
-  expect(formatDate("2026-12-20")).toBe("20 December 2026");
-  expect(formatDuration(45 * 60_000)).toBe("45 min");
-  expect(formatDuration(4.5 * 3_600_000)).toBe("4 h 30 min");
-  expect(formatDuration(24 * 3_600_000)).toBe("1 day");
-  expect(formatDuration(74 * 3_600_000)).toBe("3 days 2 h");
-  expect(formatDuration(0)).toBe("0 min");
-});

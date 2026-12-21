@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/components/session-provider";
 import {
@@ -41,28 +42,19 @@ export function AccountGuard({ children }: { children: React.ReactNode }) {
   return leaving ? <LeavingScreen leaving={leaving} /> : children;
 }
 
-const TEXT: Record<Exclude<Leaving, null>, string> = {
-  checking: "Checking your account",
-  signingOut: "Signing out and clearing this device",
-  deleting: "Deleting your account. Keep this page open until it finishes.",
-  clearedOffline:
-    "You are signed out, and this device's copy of your records is cleared. The sign-in page opens when you are back online.",
-  notCleared:
-    "You are signed out, but the copy of your records on this device could not be cleared. Close other Thanal tabs, then try again.",
-};
-
 function LeavingScreen({ leaving }: { leaving: Exclude<Leaving, null> }) {
   const online = useOnline();
+  const { t } = useText();
   return (
     <main className="mx-auto w-full max-w-[40rem] p-4">
-      <h1 className="text-2xl font-semibold">Thanal</h1>
+      <h1 className="text-2xl font-semibold">{t("app.name")}</h1>
       <p role="status" className="mt-4">
-        {TEXT[leaving]}
-        {leaving === "deleting" && !online && " It will continue when you are back online."}
+        {t(`account.leaving.${leaving}`)}
+        {leaving === "deleting" && !online && ` ${t("account.leaving.continuesOnline")}`}
       </p>
       {leaving === "notCleared" && (
         <Button className="mt-4" onClick={() => window.location.reload()}>
-          Try again
+          {t("common.tryAgain")}
         </Button>
       )}
     </main>

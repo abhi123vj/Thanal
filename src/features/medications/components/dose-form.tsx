@@ -1,14 +1,16 @@
 "use client";
 
 import { type FormEvent, useRef, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { describeStart } from "@/features/episodes/domain/describe";
-import { type Episode, TYPE_LABELS } from "@/features/episodes/domain/episode";
+import type { Episode } from "@/features/episodes/domain/episode";
 import { useRecords } from "@/features/records/components/records-provider";
 import { deviceTimeZone, localDateOf, localTimeOf } from "@/lib/dates";
+import type { Problem } from "@/lib/i18n";
 import { createDose, createMedication, deleteDose, updateDose } from "../data/medications";
 import {
   describeTaken,
@@ -22,7 +24,7 @@ import {
   type Dose,
   type DoseFields,
   type Effect,
-  EFFECT_LABELS,
+
   EFFECTS,
   type Medication,
   newDose,
@@ -34,9 +36,15 @@ const NEW = "new";
 const LOGGED = "logged";
 const FIRST_SHOWN = 6;
 
-const describeEpisode = (e: Episode) => `${TYPE_LABELS[e.type]}, ${describeStart(e)}`;
+type Errors = { medication?: Problem; date?: Problem; time?: Problem };
 
-type Errors = { medication?: string; date?: string; time?: string };
+export type DoseResult = {
+  /** null once it is deleted. */
+  id: string | null;
+  change: "logged" | "updated" | "deleted";
+  /** The new dose, when one was logged. */
+  logged?: DoseFields;
+};
 
 export function DoseForm({
   id,
@@ -47,8 +55,13 @@ export function DoseForm({
   id: string;
   episodeId: string | null;
   dose: Dose | undefined;
-  onDone: (doseId: string | null, text: string) => void;
+  onDone: (result: DoseResult) => void;
 }) {
+  const text = useText();
+  const { t } = text;
+  const describeEpisode = (e: Episode) =>
+    `${t(`labels.type.${e.type}`)}, ${describeStart(text, e)}`;
+  const problem = (key: Problem | undefined) => (key ? t(`problems.${key}`) : undefined);
   const { userId, medications, doses, episodes } = useRecords();
   const finished = useRef(false);
 
@@ -120,14 +133,14 @@ export function DoseForm({
     const now = new Date();
 
     const found: Errors = {};
-    if (choice === null) found.medication = "Choose a medication.";
-    if (choice === NEW && !name.trim()) found.medication = "Enter a name.";
-    if (!isNow && !date) found.date = "Choose a date.";
+    if (choice === null) found.medication = "chooseMedication";
+    if (choice === NEW && !name.trim()) found.medication = "enterName";
+    if (!isNow && !date) found.date = "chooseDate";
     // A half-typed time reads as empty, which would silently mean "not known".
-    if (!isNow && field("time")?.validity.badInput) found.time = "Complete the time, or clear it.";
+    if (!isNow && field("time")?.validity.badInput) found.time = "completeTime";
     const taken = found.date || found.time ? null : changedTime();
     if (taken && isInFuture(taken, zone, now)) {
-      found[taken.takenPrecision === "dateOnly" ? "date" : "time"] = "This is in the future.";
+      found[taken.takenPrecision === "dateOnly" ? "date" : "time"] = "thisFuture";
     }
     setErrors(found);
     const first = (["medication", "date", "time"] as const).find((key) => found[key]);
@@ -173,12 +186,12 @@ export function DoseForm({
         Object.entries(next).filter(([key, value]) => value !== dose[key as keyof DoseFields]),
       );
       if (Object.keys(changes).length > 0) updateDose(userId, dose, changes);
-      onDone(dose.id, "Dose updated.");
+      onDone({ id: dose.id, change: "updated" });
     } else if (medication) {
       // The episode may have been undone or deleted elsewhere since opening.
       const linked = episodes.some((e) => e.id === episodeId) ? episodeId : null;
       const fields = { ...newDose(medication, now, zone, linked), ...details };
-      onDone(createDose(userId, fields), `${medication.name}, ${describeTaken(fields)}.`);
+      onDone({ id: createDose(userId, fields), change: "logged", logged: fields });
     }
   }
 
@@ -192,23 +205,23 @@ export function DoseForm({
       {!choosing && dose ? (
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-medium">Medication</p>
+            <p className="font-medium">{t("medication.name")}</p>
             <p className="wrap-anywhere">{dose.medicationName}</p>
           </div>
           <Button
             variant="outline"
-            aria-label="Change medication"
+            aria-label={t("medication.change")}
             onClick={() => setChoosing(true)}
             type="button"
           >
-            Change
+            {t("common.change")}
           </Button>
         </div>
       ) : (
         <div data-field="medication" className="space-y-4">
           {(choices.length > 0 || dose) && (
             <fieldset aria-describedby={`${id}-medication`}>
-              <legend className="mb-1 font-medium">Medication</legend>
+              <legend className="mb-1 font-medium">{t("medication.name")}</legend>
               <div className="flex flex-wrap gap-2">
                 {dose && (
                   <Chip pressed={choice === LOGGED} onClick={() => choose(LOGGED)}>
@@ -225,11 +238,11 @@ export function DoseForm({
                 ))}
                 {shownChoices.length < choices.length && (
                   <Button type="button" variant="ghost" size="lg" onClick={() => setShowAll(true)}>
-                    More
+                    {t("common.more")}
                   </Button>
                 )}
                 <Chip pressed={choice === NEW} onClick={() => choose(NEW)}>
-                  New medication
+                  {t("medication.new")}
                 </Chip>
               </div>
               <p
@@ -237,7 +250,7 @@ export function DoseForm({
                 role="alert"
                 className="mt-1 text-sm text-danger empty:hidden"
               >
-                {choice === null && errors.medication}
+                {choice === null && problem(errors.medication)}
               </p>
             </fieldset>
           )}
@@ -246,7 +259,7 @@ export function DoseForm({
               <NameField
                 value={name}
                 onChange={setName}
-                error={errors.medication}
+                error={problem(errors.medication)}
                 medications={medications}
               />
               <CategoryPicker value={category} onChange={setCategory} />
@@ -256,8 +269,8 @@ export function DoseForm({
       )}
 
       <Field
-        label="Dose"
-        hint={choice === NEW ? "Also kept as your usual dose. You can change it in Settings." : undefined}
+        label={t("medication.dose")}
+        hint={choice === NEW ? t("medication.keptAsUsual") : undefined}
       >
         {(props) => (
           <input
@@ -272,14 +285,14 @@ export function DoseForm({
       </Field>
 
       <fieldset>
-        <legend className="mb-1 font-medium">Time taken</legend>
+        <legend className="mb-1 font-medium">{t("medication.timeTaken")}</legend>
         {!dose && (
           <div className="flex flex-wrap gap-2">
             <Chip pressed={isNow} onClick={() => setIsNow(true)}>
-              Now
+              {t("medication.now")}
             </Chip>
             <Chip pressed={!isNow} onClick={() => setIsNow(false)}>
-              Another time
+              {t("medication.anotherTime")}
             </Chip>
           </div>
         )}
@@ -287,7 +300,7 @@ export function DoseForm({
           <div className="mt-3 space-y-3">
             <div className="flex flex-wrap gap-3">
               <div data-field="date" className="min-w-40 flex-1">
-                <Field label="Date" error={errors.date}>
+                <Field label={t("common.date")} error={problem(errors.date)}>
                   {(props) => (
                     <input
                       {...props}
@@ -301,9 +314,9 @@ export function DoseForm({
               </div>
               <div data-field="time" className="min-w-40 flex-1">
                 <Field
-                  label="Time"
-                  hint="Leave empty if you only know the date."
-                  error={errors.time}
+                  label={t("common.time")}
+                  hint={t("medication.dateOnlyHint")}
+                  error={problem(errors.time)}
                 >
                   {(props) => (
                     <input
@@ -318,11 +331,11 @@ export function DoseForm({
             </div>
             {time && (
               <Chip pressed={approximate} onClick={() => setApproximate(!approximate)}>
-                Approximate
+                {t("common.approximate")}
               </Chip>
             )}
             {zone !== deviceTimeZone() && (
-              <p className="text-sm text-text-muted">Time zone where it was logged: {zone}</p>
+              <p className="text-sm text-text-muted">{t("medication.otherZone", { zone })}</p>
             )}
           </div>
         )}
@@ -330,22 +343,22 @@ export function DoseForm({
 
       {(linked || linkable.length > 0) && (
         <fieldset>
-          <legend className="mb-1 font-medium">Episode</legend>
+          <legend className="mb-1 font-medium">{t("episode.episode")}</legend>
           {linked ? (
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0">{describeEpisode(linked)}</p>
               <Button
                 type="button"
                 variant="outline"
-                aria-label="Remove episode link"
+                aria-label={t("medication.removeLink")}
                 onClick={() => setEpisodeId(null)}
               >
-                Remove
+                {t("common.remove")}
               </Button>
             </div>
           ) : (
             <>
-              <p className="text-text-muted">Not linked to an episode</p>
+              <p className="text-text-muted">{t("medication.notLinked")}</p>
               <div className="mt-2 flex flex-col items-start gap-2">
                 {linkable.map((e) => (
                   <Button
@@ -355,7 +368,7 @@ export function DoseForm({
                     className="h-auto min-h-11 max-w-full text-left whitespace-normal"
                     onClick={() => setEpisodeId(e.id)}
                   >
-                    Link to {describeEpisode(e)}
+                    {t("medication.linkTo", { episode: describeEpisode(e) })}
                   </Button>
                 ))}
               </div>
@@ -367,7 +380,7 @@ export function DoseForm({
       {showMore ? (
         <>
           <fieldset>
-            <legend className="mb-1 font-medium">Did it help?</legend>
+            <legend className="mb-1 font-medium">{t("common.didItHelp")}</legend>
             <div className="flex flex-wrap gap-2">
               {EFFECTS.map((e) => (
                 <Chip
@@ -375,12 +388,12 @@ export function DoseForm({
                   pressed={effect === e}
                   onClick={() => setEffect(effect === e ? null : e)}
                 >
-                  {EFFECT_LABELS[e]}
+                  {t(`labels.effect.${e}`)}
                 </Chip>
               ))}
             </div>
           </fieldset>
-          <Field label="Side effects" hint="Anything you noticed after taking it.">
+          <Field label={t("medication.sideEffects")} hint={t("medication.sideEffectsHint")}>
             {(props) => (
               <textarea
                 {...props}
@@ -391,7 +404,7 @@ export function DoseForm({
               />
             )}
           </Field>
-          <Field label="Notes">
+          <Field label={t("common.notes")}>
             {(props) => (
               <textarea
                 {...props}
@@ -405,7 +418,7 @@ export function DoseForm({
         </>
       ) : (
         <Button type="button" variant="ghost" className="-ml-4" onClick={() => setShowMore(true)}>
-          Add whether it helped, side effects or notes
+          {t("medication.addMore")}
         </Button>
       )}
 
@@ -417,19 +430,22 @@ export function DoseForm({
             className="w-full text-danger"
             onClick={() => setConfirming(true)}
           >
-            Delete dose
+            {t("medication.deleteDose")}
           </Button>
           <ConfirmDialog
             open={confirming}
             onOpenChange={setConfirming}
-            title={`Delete this dose of ${dose.medicationName}, ${describeTaken(dose)}?`}
-            description={linked && "The episode it is linked to will be kept."}
-            confirmLabel="Delete"
+            title={t("medication.deleteDoseTitle", {
+              name: dose.medicationName,
+              when: describeTaken(text, dose),
+            })}
+            description={linked && t("medication.deleteDoseNote")}
+            confirmLabel={t("common.delete")}
             onConfirm={() => {
               if (finished.current) return;
               finished.current = true;
               deleteDose(userId, dose.id);
-              onDone(null, "Dose deleted.");
+              onDone({ id: null, change: "deleted" });
             }}
           />
         </>

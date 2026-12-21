@@ -1,7 +1,8 @@
 import { expect } from "@playwright/test";
 import { signInWithGoogleAsNewUser, test } from "./helpers";
 
-const background = { light: "rgb(245, 242, 250)", dark: "rgb(27, 25, 34)" };
+// The front page's warm paper (D-55), not the app's background.
+const background = { light: "rgb(244, 239, 230)", dark: "rgb(26, 26, 22)" };
 
 test("the page renders at 320 px in the system theme", async ({
   page,
@@ -12,7 +13,7 @@ test("the page renders at 320 px in the system theme", async ({
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Thanal" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
     background[colorScheme === "dark" ? "dark" : "light"],

@@ -7,6 +7,7 @@ import {
   type LocalTime,
   toInstant,
 } from "@/lib/dates";
+import type { Problem } from "@/lib/i18n";
 import {
   AURA_ANSWERS,
   HELPED,
@@ -29,17 +30,6 @@ export type EpisodeType = (typeof EPISODE_TYPES)[number];
 export type Precision = (typeof PRECISIONS)[number];
 export type Impact = (typeof IMPACTS)[number];
 
-export const TYPE_LABELS: Record<EpisodeType, string> = {
-  migraine: "Migraine",
-  headache: "Headache",
-  unsure: "Not sure",
-};
-export const IMPACT_LABELS: Record<Impact, string> = {
-  normal: "Carried on as normal",
-  reduced: "Did less than usual",
-  mostly_stopped: "Stopped most things",
-  in_bed: "Stayed in bed",
-};
 
 const localDate = z.string().refine(isLocalDate, "Choose a valid date.");
 const optionId = z.string().min(1).max(64);
@@ -81,7 +71,10 @@ const fields = z.object({
   reliefMethods: reliefSchema.default([]),
 });
 
-/** Issue paths are "startAt" or "endAt", so forms can show them by the field. */
+/**
+ * Issue paths are "startAt" or "endAt", so forms can show them by the field.
+ * A message that people can see is a `Problem`; the others only tell developers.
+ */
 export const episodeFieldsSchema = fields.superRefine((e, context) => {
   const fail = (path: "startAt" | "endAt", message: string) =>
     context.addIssue({ code: "custom", path: [path], message });
@@ -97,18 +90,18 @@ export const episodeFieldsSchema = fields.superRefine((e, context) => {
   }
   // All null means it ended, but when is not known.
   if (!e.endDate) {
-    if (e.endAt || e.endPrecision) fail("endAt", "Choose the date it ended.");
+    if (e.endAt || e.endPrecision) fail("endAt", "chooseEndDate" satisfies Problem);
     return;
   }
-  if (e.endDate < e.startDate) return fail("endAt", "The end is before the start.");
+  if (e.endDate < e.startDate) return fail("endAt", "endBeforeStart" satisfies Problem);
   if (e.endPrecision === "dateOnly") {
     if (e.endAt) fail("endAt", "A date without a time has no exact end.");
     return;
   }
-  if (!e.endAt || !e.endPrecision) return fail("endAt", "Choose the time it ended.");
+  if (!e.endAt || !e.endPrecision) return fail("endAt", "chooseEndTime" satisfies Problem);
   if (!matches(e.endAt, e.endDate)) fail("endAt", "The end date and time do not match.");
   if (e.startPrecision !== "dateOnly" && e.endAt < e.startAt) {
-    fail("endAt", "The end is before the start.");
+    fail("endAt", "endBeforeStart" satisfies Problem);
   }
 });
 
@@ -199,8 +192,9 @@ export function durationOf(e: EpisodeFields): number | null {
   return e.endAt.getTime() - e.startAt.getTime();
 }
 
-export function severityWord(value: number): string {
-  if (value === 0) return "No pain";
+/** Its words are t(`labels.severity.${band}`). */
+export function severityBand(value: number): "none" | "mild" | "moderate" | "severe" {
+  if (value === 0) return "none";
   return value <= 3 ? "mild" : value <= 6 ? "moderate" : "severe";
 }
 

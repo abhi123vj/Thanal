@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { deviceTimeZone, localDateOf } from "@/lib/dates";
 import type { Episode } from "../domain/episode";
 import {
@@ -32,6 +33,7 @@ export function TimeEditor({
   episode: Episode;
   onSave: (times: EpisodeTimes) => void;
 }) {
+  const { t } = useText();
   const { timeZone } = episode;
   const stored = toTimeForm(episode, timeZone);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -83,7 +85,7 @@ export function TimeEditor({
     <div>
       {!hasSameClock(timeZone, deviceTimeZone(), episode.startAt) && (
         <p className="mb-3 text-sm text-text-muted">
-          Times are in the time zone of this episode, {zoneName(timeZone)}.
+          {t("episode.otherZone", { zone: zoneName(timeZone) })}
         </p>
       )}
       <TimeFields

@@ -1,12 +1,13 @@
 import {
   addDays,
-  formatDate,
+
   type LocalDate,
   localDateOf,
   localTimeOf,
   type LocalTime,
   toInstant,
 } from "@/lib/dates";
+import type { Text } from "@/lib/i18n";
 import { lastCountedDay } from "../../episodes/domain/days";
 import type { Episode } from "../../episodes/domain/episode";
 import type { Dose, DoseFields, Medication } from "./medication";
@@ -36,12 +37,13 @@ export function isInFuture(taken: Taken, timeZone: string, now: Date): boolean {
 
 /** "20 December 2026, about 22:00", in the zone the dose was taken in. */
 export function describeTaken(
+  text: Text,
   d: Pick<DoseFields, "takenAt" | "takenPrecision" | "takenDate" | "timeZone">,
 ): string {
-  const date = formatDate(d.takenDate);
+  const date = text.date(d.takenDate);
   if (d.takenPrecision === "dateOnly") return date;
-  const about = d.takenPrecision === "approximate" ? "about " : "";
-  return `${date}, ${about}${localTimeOf(d.takenAt, d.timeZone)}`;
+  const time = localTimeOf(d.takenAt, d.timeZone);
+  return `${date}, ${text.about(time, d.takenPrecision === "approximate")}`;
 }
 
 /** Medications to offer, most recently taken first, then the rest as given. */

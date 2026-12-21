@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Page } from "@/components/page";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useRecords } from "@/features/records/components/records-provider";
-import { deviceTimeZone, formatDate, localDateOf } from "@/lib/dates";
+import { deviceTimeZone, localDateOf } from "@/lib/dates";
 import { createEpisode } from "../data/episodes";
 import { touchesRange } from "../domain/days";
 import { type EpisodeType, newEpisode } from "../domain/episode";
@@ -23,6 +24,8 @@ import { takeNewEpisodeDate } from "./new-episode-date";
 import { TypePicker } from "./type-picker";
 
 export function NewEpisodeForm() {
+  const text = useText();
+  const { t } = text;
   const { userId, episodes } = useRecords();
   const router = useRouter();
   const [timeZone] = useState(deviceTimeZone);
@@ -62,11 +65,11 @@ export function NewEpisodeForm() {
     : episodes.filter((e) => touchesRange(e, form.startDate, form.startDate));
 
   return (
-    <Page title="Add past episode" back={{ href: "/history", label: "History" }}>
+    <Page title={t("episode.addPast")} back={{ href: "/history", label: t("nav.history") }}>
       <form noValidate onSubmit={submit}>
         <Card className="space-y-6">
           <div>
-            <h2 className="mb-2 text-lg font-semibold">Type</h2>
+            <h2 className="mb-2 text-lg font-semibold">{t("common.type")}</h2>
             <TypePicker value={type} onChange={setType} />
           </div>
           <TimeFields form={form} errors={errors} today={today} onChange={change} />
@@ -74,14 +77,14 @@ export function NewEpisodeForm() {
         {unconfirmed && <LongEpisodeQuestion onConfirm={() => add(unconfirmed)} />}
         {!unconfirmed && (
           <Button type="submit" size="lg" className="mt-4 w-full text-xl" disabled={isAdded}>
-            Add episode
+            {t("episode.add")}
           </Button>
         )}
       </form>
       {sameDay.length > 0 && (
         <section className="mt-6" aria-labelledby="same-day">
           <h2 id="same-day" className="mb-2 font-semibold">
-            Already recorded on {formatDate(form.startDate)}
+            {t("episode.sameDay", { date: text.date(form.startDate) })}
           </h2>
           <ul className="space-y-2">
             {sameDay.map((episode) => (

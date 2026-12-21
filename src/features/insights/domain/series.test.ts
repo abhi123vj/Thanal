@@ -3,6 +3,9 @@ import { durationOf } from "../../episodes/domain/episode";
 import { episode, EPISODES, TODAY } from "./fixtures";
 import { formatDays } from "./ranges";
 import { episodeSeries, monthComparison } from "./stats";
+import { getText } from "@/lib/i18n";
+
+const en = getText("en");
 
 const range = { from: "2026-10-01", to: TODAY };
 
@@ -61,6 +64,6 @@ describe("monthComparison", () => {
 });
 
 it("names a few days of one month", () => {
-  expect(formatDays({ from: "2026-12-01", to: "2026-12-21" })).toBe("1–21 Dec");
-  expect(formatDays({ from: "2026-12-01", to: "2026-12-01" })).toBe("1 Dec");
+  expect(formatDays(en, { from: "2026-12-01", to: "2026-12-21" })).toBe("1–21 Dec");
+  expect(formatDays(en, { from: "2026-12-01", to: "2026-12-01" })).toBe("1 Dec");
 });

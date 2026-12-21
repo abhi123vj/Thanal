@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -12,6 +13,7 @@ export function StartButton({
   another,
   ...props
 }: { another: boolean } & Pick<React.ComponentProps<"button">, "onClick" | "ref">) {
+  const { t } = useText();
   return (
     <Button
       {...props}
@@ -27,7 +29,7 @@ export function StartButton({
           <Plus className="size-6" />
         </span>
       )}
-      {another ? "Start another" : "Start migraine"}
+      {another ? t("home.startAnother") : t("home.start")}
     </Button>
   );
 }

@@ -2,6 +2,9 @@
 
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { LanguageChoice } from "@/components/language-switch";
+import { Page } from "@/components/page";
+import { useText } from "@/components/text-provider";
 import { Card } from "@/components/ui/card";
 import { useSession } from "@/features/auth/components/session-provider";
 import { DeleteAccount } from "./delete-account";
@@ -11,18 +14,23 @@ import { ThemeChoice } from "./theme-switch";
 import { VerifyEmail } from "./verify-email";
 
 const links = [
-  { href: "/settings/symptoms", label: "Symptoms" },
-  { href: "/settings/triggers", label: "Possible triggers" },
-  { href: "/settings/relief", label: "Relief methods" },
-  { href: "/settings/medications", label: "Medications" },
-  { href: "/settings/check-in", label: "Daily check-in" },
-  { href: "/reports", label: "Reports" },
+  { href: "/settings/symptoms", label: "options.titles.symptom" },
+  { href: "/settings/triggers", label: "options.titles.trigger" },
+  { href: "/settings/relief", label: "options.titles.relief" },
+  { href: "/settings/medications", label: "medication.title" },
+  { href: "/settings/check-in", label: "checkIn.title" },
+  { href: "/reports", label: "reports.link" },
 ] as const;
 
 export function Settings() {
   const session = useSession();
+  const { t } = useText();
   return (
+    <Page title={t("nav.settings")}>
     <div className="space-y-4">
+      <Card>
+        <LanguageChoice />
+      </Card>
       <Card>
         <ThemeChoice />
       </Card>
@@ -31,7 +39,7 @@ export function Settings() {
           {links.map(({ href, label }) => (
             <li key={href}>
               <Link href={href} className="flex min-h-12 items-center justify-between gap-2">
-                {label}
+                {t(label)}
                 <ChevronRight aria-hidden className="size-5 text-text-muted" />
               </Link>
             </li>
@@ -39,22 +47,19 @@ export function Settings() {
         </ul>
       </Card>
       <Card>
-        <h2 className="mb-1 text-lg font-semibold">Your data</h2>
+        <h2 className="mb-1 text-lg font-semibold">{t("account.yourData")}</h2>
         <DownloadData />
       </Card>
       <Card>
-        <h2 className="mb-1 text-lg font-semibold">Account</h2>
-        <p className="break-words">Signed in as {session?.email}</p>
+        <h2 className="mb-1 text-lg font-semibold">{t("account.title")}</h2>
+        <p className="break-words">{t("account.signedInAs", { email: session?.email ?? "" })}</p>
         <VerifyEmail />
-        <p className="mt-3 mb-2 text-text-muted">
-          Signing out removes the copy of your records from this device.
-        </p>
+        <p className="mt-3 mb-2 text-text-muted">{t("account.signOutNote")}</p>
         <SignOut />
-        <p className="mt-6 mb-2 text-text-muted">
-          Deleting your account removes all your records for good.
-        </p>
+        <p className="mt-6 mb-2 text-text-muted">{t("account.deleteNote")}</p>
         <DeleteAccount />
       </Card>
     </div>
+    </Page>
   );
 }

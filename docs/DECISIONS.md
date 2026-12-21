@@ -222,6 +222,20 @@ Averages of fewer than three values are hidden, so a monthly average line would 
 ### D-53 Side navigation and two columns from 1024 px (Accepted)
 The reading order is the same as on a phone.
 
+
+### D-54 English and Malayalam, in Anek Malayalam (Accepted)
+- **Decision:** the interface is in English and Malayalam, with `use-intl` and one message file per language under `src/lib/i18n/messages`. Code that shows words receives a `Text` (messages plus date formats), so domain functions stay plain TypeScript. The chosen language is a cookie, not part of the profile: the server needs it before sign-in and before records load. The type is Anek Malayalam, self-hosted with `next/font/local`, as two files split by `unicode-range`.
+- **Why:** many people in Kerala read Malayalam more easily, especially when unwell. One family covering both scripts keeps mixed lines even; the system font rendered Malayalam in whatever face the device had, often much smaller than the English beside it. Self-hosting keeps the CSP at `font-src 'self'` and works offline.
+- **Cost:** about 105 KB of fonts, preloaded on every page, since the language switch shows Malayalam everywhere. Translations need a fluent reviewer before release.
+- **Answers:** Q-07.
+
+### D-55 The public page is warm paper, sage and clay, with a display serif (Proposed, for the owner)
+- **Decision:** the front page has its own token set, `.editorial` in `globals.css`: cream paper, sage inks, a deep forest band, and clay for marked places and migraine data (slate-teal for other headache). It uses the same token names as the app, so the app's own components shown there (quick log, head map, calendar marks, pain map) take these colours. Headings are Fraunces (soft cut) for English and Noto Serif Malayalam for Malayalam, self-hosted, loaded on this page only, with the Malayalam file fetched only when Malayalam is on screen. Body text stays Anek Malayalam (D-54). The signature drawing is a head in profile (`profile-head.tsx`) whose places are the app's own location keys; the app's front and back figure (D-46) is unchanged.
+- **Why:** the brief asked for a warm, editorial look rather than lavender. Scoping it keeps D-49 in force inside the app until the owner chooses; adopting it everywhere is a matter of moving the `.editorial` values into `:root`.
+- **Motion:** an exception to D-51 for this page only. Sections rise 20 px into place over 0.7 s the first time they are seen, and the hotspots breathe slowly. Only position moves, never opacity, so text is readable at once; under reduced motion nothing moves.
+- **Cost:** about 62 KB more on the front page in English, 120 KB in Malayalam. Someone who signs up meets the lavender app, until the owner decides.
+- **Examples:** every figure on the page comes from one invented person's records (`example-records.ts`), shown through the app's own calendar logic, and labelled as an example.
+
 ## Open questions
 
 | ID | Question | Working default | Needed by |
@@ -231,7 +245,7 @@ The reading order is the same as on a phone.
 | Q-04 | Should there be a static "when to seek urgent care" page? It needs review by a clinician. | Leave out until reviewed | M8 |
 | Q-05 | Is Google sign-in needed in v1.0? | Yes, after email sign-in works | M1 |
 | Q-06 | What monthly hosting budget is acceptable, including managed backups? | None assumed; the owner approves current prices | M9 |
-| Q-07 | Is English-only acceptable for v1.0? | Yes; keep strings out of business logic | M2 |
+| Q-07 | Is English-only acceptable for v1.0? | Answered by D-54: English and Malayalam | M2 |
 | Q-08 | What are the final logo and domain? | Text wordmark "Thanal" with തണൽ | M9 |
 | Q-09 | Is "Trash/Thanal" the permanent project location? A folder with that name is easy to delete by mistake. | Move it and put it under git | M0 |
 | Q-10 | Which sender name and domain for Firebase's account emails? | Firebase's default sender | M9 |

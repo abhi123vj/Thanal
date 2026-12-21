@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Chip } from "@/components/ui/chip";
 import { useRecords } from "@/features/records/components/records-provider";
 import { deviceTimeZone, type LocalDate } from "@/lib/dates";
@@ -8,12 +9,12 @@ import { saveCheckIn } from "../data/check-ins";
 import {
   type CheckInAnswers,
   checkInOn,
-  CUSTOM_WORDS,
+
   FIELD_OF,
   QUESTIONS,
   SCALE,
-  SCALES,
   type ScaleQuestion,
+  scaleWord,
 } from "../domain/check-in";
 
 export const NO_ANSWERS: CheckInAnswers = {
@@ -31,6 +32,7 @@ export const NO_ANSWERS: CheckInAnswers = {
  * save button to forget. Tapping the selected answer clears it.
  */
 export function CheckInForm({ date }: { date: LocalDate }) {
+  const { t } = useText();
   const { userId, checkIns, customOptions, profile } = useRecords();
   const stored = checkInOn(checkIns, date);
   // Fixed while open, so targets never move and quick taps build on each other.
@@ -54,19 +56,19 @@ export function CheckInForm({ date }: { date: LocalDate }) {
   const toggle = <T,>(current: T | null, next: T) => (current === next ? null : next);
 
   if (opened.questions.length === 0 && opened.custom.length === 0) {
-    return <p>No questions are chosen. Choose some in Settings, under Daily check-in.</p>;
+    return <p>{t("checkIn.noQuestions")}</p>;
   }
   return (
     <div className="space-y-6">
       {opened.questions.includes("headache") && (
         <>
           <YesNo
-            title="Did you have a headache?"
+            title={t("checkIn.headacheQuestion")}
             value={answers.hadHeadache}
             onChange={(hadHeadache) => answer({ hadHeadache })}
           />
           <YesNo
-            title="Did you have a migraine?"
+            title={t("checkIn.migraineQuestion")}
             value={answers.hadMigraine}
             onChange={(hadMigraine) => answer({ hadMigraine })}
           />
@@ -79,8 +81,8 @@ export function CheckInForm({ date }: { date: LocalDate }) {
           return (
             <Scale
               key={q}
-              title={SCALES[q].title}
-              words={SCALES[q].words}
+              title={t(`checkIn.scales.${q}.title`)}
+              question={q}
               value={answers[field]}
               onChange={(value) => answer({ [field]: toggle(answers[field], value) })}
             />
@@ -90,7 +92,7 @@ export function CheckInForm({ date }: { date: LocalDate }) {
         <Scale
           key={o.id}
           title={o.label}
-          words={CUSTOM_WORDS}
+          question="custom"
           value={answers.customFactors[o.id] ?? null}
           onChange={(value) => {
             const { [o.id]: current = null, ...others } = answers.customFactors;
@@ -113,6 +115,7 @@ function YesNo({
   value: boolean | null;
   onChange: (value: boolean | null) => void;
 }) {
+  const { t } = useText();
   return (
     <fieldset>
       <legend className="mb-2 font-medium">{title}</legend>
@@ -123,7 +126,7 @@ function YesNo({
             pressed={value === option}
             onClick={() => onChange(value === option ? null : option)}
           >
-            {option ? "Yes" : "No"}
+            {t(option ? "checkIn.yes" : "checkIn.no")}
           </Chip>
         ))}
       </div>
@@ -133,22 +136,23 @@ function YesNo({
 
 function Scale({
   title,
-  words,
+  question,
   value,
   onChange,
 }: {
   title: string;
-  words: readonly string[];
+  question: ScaleQuestion | "custom";
   value: number | null;
   onChange: (value: number) => void;
 }) {
+  const text = useText();
   return (
     <fieldset>
       <legend className="mb-2 font-medium break-words">{title}</legend>
       <div className="flex flex-wrap gap-2">
-        {SCALE.map((n, i) => (
+        {SCALE.map((n) => (
           <Chip key={n} pressed={value === n} onClick={() => onChange(n)}>
-            {words[i]}
+            {scaleWord(text, question, n)}
           </Chip>
         ))}
       </div>

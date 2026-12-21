@@ -8,5 +8,5 @@ export function SymptomPicker(props: {
   onChange: (ids: string[]) => void;
   initialCount?: number;
 }) {
-  return <OptionPicker kind="symptom" label="Symptoms" {...props} />;
+  return <OptionPicker kind="symptom" {...props} />;
 }

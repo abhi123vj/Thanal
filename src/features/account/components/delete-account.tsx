@@ -1,21 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { useSession } from "@/features/auth/components/session-provider";
-import { confirmMessage, errorCode } from "@/features/auth/domain/sign-in-error";
+import {
+  type AuthProblem,
+  confirmMessage,
+  errorCode,
+} from "@/features/auth/domain/sign-in-error";
 import { useOnline } from "@/features/records/components/sync-status";
 import { deleteAccount, isDeletionUnfinished } from "../data/removal";
 import { DownloadData } from "./download-data";
 
-export function DeleteAccount({ label = "Delete account" }: { label?: string }) {
+export function DeleteAccount({ label }: { label?: string }) {
   const session = useSession();
+  const { t } = useText();
   const online = useOnline();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<AuthProblem | null>(null);
   if (!session) return null;
 
   async function run(password: string | null) {
@@ -34,19 +40,18 @@ export function DeleteAccount({ label = "Delete account" }: { label?: string }) 
     event.preventDefault();
     const password = String(new FormData(event.currentTarget).get("password") ?? "");
     if (password) void run(password);
-    else setMessage("Enter your password.");
+    else setMessage("enterPassword");
   }
 
   return (
     <div>
       {isDeletionUnfinished(session.id) && (
         <p role="alert" className="mb-3">
-          Deleting your account did not finish, and some records may already be gone. Delete it
-          again to finish.
+          {t("account.delete.unfinished")}
         </p>
       )}
       <Button variant="outline" className="text-danger" onClick={() => setOpen(true)}>
-        {label}
+        {label ?? t("account.delete.button")}
       </Button>
       <Sheet
         open={open}
@@ -55,22 +60,17 @@ export function DeleteAccount({ label = "Delete account" }: { label?: string }) 
           setOpen(next);
           setMessage(null);
         }}
-        title="Delete your account?"
-        description={
-          <p>
-            This deletes every episode, medication, dose, symptom and note, your settings and your
-            sign-in account, on all your devices. It cannot be undone.
-          </p>
-        }
+        title={t("account.delete.title")}
+        description={<p>{t("account.delete.description")}</p>}
       >
         <div className="space-y-6">
           <section>
-            <h3 className="mb-1 font-medium">Keep a copy first</h3>
+            <h3 className="mb-1 font-medium">{t("account.delete.copyFirst")}</h3>
             <DownloadData />
           </section>
           <section className="space-y-3">
-            <h3 className="font-medium">Confirm it is you</h3>
-            {!online && <p role="status">This needs a connection. You are offline.</p>}
+            <h3 className="font-medium">{t("account.delete.confirmIdentity")}</h3>
+            {!online && <p role="status">{t("account.delete.offline")}</p>}
             {session.hasPassword && (
               <form noValidate method="post" onSubmit={handleSubmit} className="space-y-3">
                 <input
@@ -80,7 +80,7 @@ export function DeleteAccount({ label = "Delete account" }: { label?: string }) 
                   autoComplete="username"
                   value={session.email ?? ""}
                 />
-                <Field label="Password">
+                <Field label={t("auth.password")}>
                   {(props) => (
                     <input
                       {...props}
@@ -96,22 +96,22 @@ export function DeleteAccount({ label = "Delete account" }: { label?: string }) 
                   className="w-full"
                   disabled={busy || !online}
                 >
-                  Delete everything
+                  {t("account.delete.everything")}
                 </Button>
               </form>
             )}
             {session.hasGoogle && (
               <Button
                 variant="destructive"
-                className="h-auto min-h-11 w-full whitespace-normal"
+                className="w-full"
                 disabled={busy || !online}
                 onClick={() => run(null)}
               >
-                Confirm with Google and delete everything
+                {t("account.delete.withGoogle")}
               </Button>
             )}
             <p role="alert" className="text-danger empty:hidden">
-              {message}
+              {message && t(`auth.problems.${message}`)}
             </p>
             <Button
               variant="outline"
@@ -119,7 +119,7 @@ export function DeleteAccount({ label = "Delete account" }: { label?: string }) 
               disabled={busy}
               onClick={() => setOpen(false)}
             >
-              Keep my account
+              {t("account.delete.keep")}
             </Button>
           </section>
         </div>

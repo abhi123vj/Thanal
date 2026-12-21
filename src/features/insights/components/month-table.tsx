@@ -1,13 +1,12 @@
-import { formatShortMonth } from "@/lib/dates";
-import { HEADACHE_DAYS } from "../domain/facts";
+"use client";
+
+import { useText } from "@/components/text-provider";
+import type { Text } from "@/lib/i18n";
 import type { MonthStats } from "../domain/stats";
 
-export const COVERAGE_TEXT = {
-  full: null,
-  soFar: "so far",
-  partial: "part of the month",
-  none: "no data",
-} as const;
+/** A note on a month that is not all there, or null. */
+export const coverageText = ({ t }: Text, coverage: MonthStats["coverage"]) =>
+  coverage === "full" ? null : t(`insights.coverage.${coverage}`);
 
 /** Days with a headache but no migraine, so the two parts add up. */
 export const otherDays = (month: MonthStats) =>
@@ -15,31 +14,33 @@ export const otherDays = (month: MonthStats) =>
 
 /** The figures behind the chart. Also used in the report. */
 export function MonthTable({ months }: { months: readonly MonthStats[] }) {
+  const text = useText();
+  const { t } = text;
   const cell = "px-1 py-2 text-right align-top font-normal";
   return (
     <table className="w-full text-sm tabular-nums">
-      <caption className="sr-only">Episodes and headache days by month</caption>
+      <caption className="sr-only">{t("insights.monthTable")}</caption>
       <thead className="border-b border-control">
         <tr>
           <th scope="col" rowSpan={2} className="py-2 pr-1 text-left align-bottom">
-            Month
+            {t("insights.month")}
           </th>
           <th scope="col" rowSpan={2} className={`${cell} align-bottom`}>
-            Episodes
+            {t("insights.episodes")}
           </th>
           <th scope="colgroup" colSpan={3} className={`${cell} pb-0`}>
-            {HEADACHE_DAYS}
+            {t("insights.headacheDays")}
           </th>
         </tr>
         <tr>
           <th scope="col" className={cell}>
-            Migraine
+            {t("labels.type.migraine")}
           </th>
           <th scope="col" className={cell}>
-            Other
+            {t("common.other")}
           </th>
           <th scope="col" className={cell}>
-            All
+            {t("common.all")}
           </th>
         </tr>
       </thead>
@@ -47,14 +48,14 @@ export function MonthTable({ months }: { months: readonly MonthStats[] }) {
         {months.map((m) => (
           <tr key={m.month} className="border-b border-border">
             <th scope="row" className="py-2 pr-1 text-left align-top font-normal">
-              {formatShortMonth(m.month)} {m.month.slice(0, 4)}
+              {text.shortMonth(m.month)} {m.month.slice(0, 4)}
               {m.coverage !== "full" && m.coverage !== "none" && (
-                <span className="block text-text-muted">{COVERAGE_TEXT[m.coverage]}</span>
+                <span className="block text-text-muted">{coverageText(text, m.coverage)}</span>
               )}
             </th>
             {m.coverage === "none" ? (
               <td colSpan={4} className={`${cell} text-text-muted`}>
-                No data
+                {t("insights.noData")}
               </td>
             ) : (
               <>

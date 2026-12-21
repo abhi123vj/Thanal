@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Page } from "@/components/page";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DoseList } from "@/features/medications/components/dose-list";
@@ -18,20 +19,16 @@ import { optionLabel, symptomLabel } from "@/features/options/domain/options";
 import { useRecords } from "@/features/records/components/records-provider";
 import { useOnline, useSavedText } from "@/features/records/components/sync-status";
 import { deviceTimeZone } from "@/lib/dates";
+import type { Text } from "@/lib/i18n";
 import { deleteEpisode, updateEpisode } from "../data/episodes";
-import { describeDuration, describeEnd, describeStart } from "../domain/describe";
+import { describeDuration, describeEnd, describeStart, severityText } from "../domain/describe";
 import {
   type Episode,
   type EpisodeFields,
-  IMPACT_LABELS,
   MAX_SYMPTOMS,
-  severityWord,
-  TYPE_LABELS,
 } from "../domain/episode";
 import {
-  AURA_ANSWER_LABELS,
   auraTypeLabel,
-  HELPED_LABELS,
   locationLabel,
   MAX_TRIGGERS,
   PAIN_QUALITIES,
@@ -48,9 +45,8 @@ import { SeverityPicker } from "./severity-picker";
 import { TimeEditor, zoneName } from "./time-editor";
 import { TypePicker } from "./type-picker";
 
-const HOME = { href: "/home", label: "Home" };
-
 export function EpisodeScreen({ id }: { id: string }) {
+  const { t } = useText();
   const { userId, episodes, doses, isComplete } = useRecords();
   const online = useOnline();
   const router = useRouter();
@@ -60,16 +56,16 @@ export function EpisodeScreen({ id }: { id: string }) {
   // Deleted here: Home is about to open, so there is nothing to explain.
   if (isDeleted) return null;
   if (!episode) {
-    if (!isComplete && online) return <p className="p-4 text-text-muted">Loading</p>;
+    if (!isComplete && online) return <p className="p-4 text-text-muted">{t("common.loading")}</p>;
     return (
-      <Page title="Episode not found">
+      <Page title={t("episode.notFound")}>
         <p>
           {isComplete
-            ? "It may have been deleted."
-            : "It is not on this device. Connect to the internet to look for it."}
+            ? t("episode.maybeDeleted")
+            : t("episode.notOnDevice")}
         </p>
         <Button asChild className="mt-4">
-          <Link href="/home">Go to Home</Link>
+          <Link href="/home">{t("nav.goHome")}</Link>
         </Button>
       </Page>
     );
@@ -87,6 +83,8 @@ export function EpisodeScreen({ id }: { id: string }) {
 }
 
 function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () => void }) {
+  const text = useText();
+  const { t } = text;
   const { userId, customOptions, doses } = useRecords();
   const [hasChanged, setHasChanged] = useState(false);
   const [addingDose, setAddingDose] = useState(false);
@@ -100,7 +98,11 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
   };
 
   return (
-    <Page title={episode.type === "unsure" ? "Episode" : TYPE_LABELS[episode.type]} back={HOME} wide>
+    <Page
+      title={episode.type === "unsure" ? t("episode.episode") : t(`labels.type.${episode.type}`)}
+      back={{ href: "/home", label: t("nav.home") }}
+      wide
+    >
       <p
         role="status"
         className="sticky top-0 z-10 -mx-4 bg-background px-4 py-2 lg:mx-0 lg:px-0 text-sm text-text-muted empty:hidden"
@@ -109,27 +111,35 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
       </p>
       {/* The longest group has the second column to itself, so the first has no gap. */}
       <div className="grid items-start gap-6 lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr]">
-        <SectionGroup title="The attack">
-          <Section title="Time" icon={Clock} value={describeTimes(episode)}>
+        <SectionGroup title={t("episode.groups.attack")}>
+          <Section title={t("common.time")} icon={Clock} value={describeTimes(text, episode)}>
             <TimeEditor episode={episode} onSave={save} />
           </Section>
-          <Section title="Type" icon={Shapes} value={TYPE_LABELS[episode.type]}>
+          <Section title={t("common.type")} icon={Shapes} value={t(`labels.type.${episode.type}`)}>
             <TypePicker value={episode.type} onChange={(type) => save({ type })} />
           </Section>
-          <Section title="Severity" icon={Gauge} value={describeSeverity(episode.painPeak)}>
-            <p className="mb-3">Worst pain so far. Tap the selected answer to clear it.</p>
+          <Section
+            title={t("episode.severity")}
+            icon={Gauge}
+            value={episode.painPeak === null ? null : severityText(text, episode.painPeak)}
+          >
+            <p className="mb-3">{t("episode.severityNote")}</p>
             <SeverityPicker value={episode.painPeak} onChange={(painPeak) => save({ painPeak })} />
           </Section>
-          <Section title="Impact" icon={Armchair} value={episode.impact && IMPACT_LABELS[episode.impact]}>
-            <p className="mb-3">How did it affect your day? Tap the selected answer to clear it.</p>
+          <Section
+            title={t("episode.impact")}
+            icon={Armchair}
+            value={episode.impact && t(`labels.impact.${episode.impact}`)}
+          >
+            <p className="mb-3">{t("episode.impactNote")}</p>
             <ImpactPicker value={episode.impact} onChange={(impact) => save({ impact })} />
           </Section>
         </SectionGroup>
-        <SectionGroup title="What it felt like" className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
+        <SectionGroup title={t("episode.groups.felt")} className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
           <Section
-            title="Pain location"
+            title={t("episode.location")}
             icon={MapPin}
-            value={episode.painLocationIds.map(locationLabel).join(", ") || null}
+            value={episode.painLocationIds.map((id) => locationLabel(text, id)).join(", ") || null}
             preview={
               episode.painLocationIds.length > 0 && <HeadPreview ids={episode.painLocationIds} />
             }
@@ -140,22 +150,23 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
             />
           </Section>
           <Section
-            title="What the pain was like"
+            title={t("episode.quality")}
             icon={Activity}
-            value={episode.painQualityIds.map(qualityLabel).join(", ") || null}
+            value={episode.painQualityIds.map((id) => qualityLabel(text, id)).join(", ") || null}
           >
             <ListPicker
-              label="What the pain was like"
-              options={PAIN_QUALITIES}
+              label={t("episode.quality")}
+              options={PAIN_QUALITIES.map((id) => ({ id, label: qualityLabel(text, id) }))}
               value={episode.painQualityIds}
               onChange={(painQualityIds) => save({ painQualityIds })}
             />
           </Section>
           <Section
-            title="Symptoms"
+            title={t("episode.symptoms")}
             icon={ListChecks}
             value={
-              episode.symptomIds.map((id) => symptomLabel(id, customOptions)).join(", ") || null
+              episode.symptomIds.map((id) => symptomLabel(text, id, customOptions)).join(", ") ||
+              null
             }
           >
             <SymptomPicker
@@ -167,7 +178,7 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
             />
             {episode.symptomIds.length >= MAX_SYMPTOMS && (
               <p className="mt-3 text-sm text-text-muted">
-                An episode can have at most {MAX_SYMPTOMS} symptoms.
+                {t("episode.maxSymptoms", { max: MAX_SYMPTOMS })}
               </p>
             )}
             <Link
@@ -177,27 +188,22 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
               Change this list
             </Link>
           </Section>
-          <Section title="Aura" icon={Eye} value={describeAura(episode)}>
-            <p className="mb-3">
-              Changes in sight, feeling or speech before or during the headache. Tap the selected
-              answer to clear it.
-            </p>
+          <Section title={t("episode.aura")} icon={Eye} value={describeAura(text, episode)}>
+            <p className="mb-3">{t("episode.auraNote")}</p>
             <AuraPicker value={episode.aura} onChange={(aura) => save({ aura })} />
           </Section>
           <Section
-            title="Possible triggers"
+            title={t("episode.triggers")}
             icon={Search}
             value={
-              episode.triggerIds.map((id) => optionLabel("trigger", id, customOptions)).join(", ") ||
-              null
+              episode.triggerIds
+                .map((id) => optionLabel(text, "trigger", id, customOptions))
+                .join(", ") || null
             }
           >
-            <p className="mb-3">
-              Anything you noticed beforehand. This records what came before, not what caused it.
-            </p>
+            <p className="mb-3">{t("episode.triggersNote")}</p>
             <OptionPicker
               kind="trigger"
-              label="Possible triggers"
               value={episode.triggerIds}
               initialCount={Infinity}
               onChange={(triggerIds) => {
@@ -212,28 +218,31 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
             </Link>
           </Section>
         </SectionGroup>
-        <SectionGroup title="What helped">
+        <SectionGroup title={t("episode.groups.helped")}>
           <Section
-            title="Medication"
+            title={t("episode.medication")}
             icon={Pill}
             value={[...new Set(ownDoses.map((d) => d.medicationName))].join(", ") || null}
           >
             <DoseList doses={ownDoses} />
             <Button variant="outline" className="mt-3" onClick={() => setAddingDose(true)}>
-              Add medication
+              {t("episode.addMedication")}
             </Button>
           </Section>
           <Section
-            title="Other relief"
+            title={t("episode.relief")}
             icon={Leaf}
             value={
               episode.reliefMethods
-                .map(
-                  (r) =>
-                    `${optionLabel("relief", r.id, customOptions)}${
-                      r.helped ? `, helped: ${HELPED_LABELS[r.helped].toLowerCase()}` : ""
-                    }`,
-                )
+                .map((r) => {
+                  const name = optionLabel(text, "relief", r.id, customOptions);
+                  return r.helped
+                    ? t("episode.reliefHelped", {
+                        name,
+                        answer: t(`labels.helped.${r.helped}`).toLocaleLowerCase(text.locale),
+                      })
+                    : name;
+                })
                 .join("; ") || null
             }
           >
@@ -249,8 +258,8 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
             </Link>
           </Section>
         </SectionGroup>
-        <SectionGroup title="In your own words">
-          <Section title="Notes" icon={NotebookPen} value={episode.notes}>
+        <SectionGroup title={t("episode.groups.words")}>
+          <Section title={t("common.notes")} icon={NotebookPen} value={episode.notes}>
             <NotesField value={episode.notes} onSave={(notes) => save({ notes })} />
           </Section>
         </SectionGroup>
@@ -260,41 +269,39 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
         className="mt-6 text-danger"
         onClick={() => setConfirming(true)}
       >
-        Delete episode
+        {t("episode.delete")}
       </Button>
       <DoseSheet open={addingDose} onOpenChange={setAddingDose} episodeId={episode.id} />
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="Delete this episode?"
-        description="Medication you logged will be kept."
-        confirmLabel="Delete"
+        title={t("episode.deleteTitle")}
+        description={t("episode.deleteNote")}
+        confirmLabel={t("common.delete")}
         onConfirm={onDelete}
       />
     </Page>
   );
 }
 
-function describeAura({ aura }: Episode): string | null {
+function describeAura(text: Text, { aura }: Episode): string | null {
   if (!aura) return null;
-  const types = aura.typeIds.map(auraTypeLabel).join(", ");
-  return types ? `${AURA_ANSWER_LABELS[aura.present]}: ${types}` : AURA_ANSWER_LABELS[aura.present];
+  const { t } = text;
+  const answer = t(`labels.auraAnswer.${aura.present}`);
+  const types = aura.typeIds.map((id) => auraTypeLabel(text, id)).join(", ");
+  return types ? t("common.labelled", { label: answer, value: types }) : answer;
 }
 
-function describeSeverity(painPeak: number | null): string | null {
-  if (painPeak === null) return null;
-  return painPeak === 0 ? severityWord(0) : `${painPeak}, ${severityWord(painPeak)}`;
-}
-
-function describeTimes(episode: Episode): string {
-  const duration = describeDuration(episode);
-  const end = describeEnd(episode);
+function describeTimes(text: Text, episode: Episode): string {
+  const { t } = text;
+  const duration = describeDuration(text, episode);
+  const end = describeEnd(text, episode);
   return [
-    describeStart(episode),
-    episode.endDate ? `Ended ${end}` : end,
-    duration && `Lasted ${duration}`,
+    describeStart(text, episode),
+    episode.endDate ? t("episode.endedAt", { when: end }) : end,
+    duration && t("episode.lasted", { duration }),
     !hasSameClock(episode.timeZone, deviceTimeZone(), episode.startAt) &&
-      `Time zone: ${zoneName(episode.timeZone)}`,
+      t("episode.timeZone", { zone: zoneName(episode.timeZone) }),
   ]
     .filter(Boolean)
     .join("\n");

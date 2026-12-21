@@ -3,13 +3,13 @@
 import { cn } from "cn";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useText } from "@/components/text-provider";
 import { useRecords } from "@/features/records/components/records-provider";
-import { type LocalDate, type LocalMonth, monthOf, startOfMonth } from "@/lib/dates";
+import { addDays, type LocalDate, type LocalMonth, monthOf, startOfMonth } from "@/lib/dates";
 import { buildMonth, type CalendarDay, lastCalendarDay, moveDay, severityLevel } from "../domain/calendar";
 
-const WEEKDAYS = [
-  "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
-];
+/** Any Monday will do. */
+const WEEKDAYS = Array.from({ length: 7 }, (_, i) => addDays("2024-01-01", i));
 
 /** Drawn as a shape, so it also differs in greyscale and forced colours. */
 export function Mark({ type }: { type: NonNullable<CalendarDay["mark"]> }) {
@@ -61,9 +61,10 @@ export function MonthGrid({
   /** Left out, the arrow keys stay in this month. */
   onMonth?: (month: LocalMonth) => void;
 }) {
+  const text = useText();
   const { episodes, doses, checkIns } = useRecords();
   const lastDay = lastCalendarDay(today, episodes, doses, checkIns);
-  const weeks = buildMonth(month, episodes, doses, lastDay, checkIns);
+  const weeks = buildMonth(text, month, episodes, doses, lastDay, checkIns);
   const grid = useRef<HTMLTableElement>(null);
 
   // One day takes part in the tab order; arrow keys reach the others.
@@ -88,10 +89,10 @@ export function MonthGrid({
     <table ref={grid} role="grid" aria-labelledby={labelledBy} className="w-full table-fixed">
       <thead>
         <tr>
-          {WEEKDAYS.map((name) => (
-            <th key={name} scope="col" className="py-1 text-sm font-normal text-text-muted">
-              <span aria-hidden>{name.slice(0, 3)}</span>
-              <span className="sr-only">{name}</span>
+          {WEEKDAYS.map((day) => (
+            <th key={day} scope="col" className="py-1 text-sm font-normal text-text-muted">
+              <span aria-hidden>{text.shortWeekday(day)}</span>
+              <span className="sr-only">{text.weekdayName(day)}</span>
             </th>
           ))}
         </tr>
@@ -147,15 +148,16 @@ export function MonthGrid({
 
 /** What the marks mean. */
 export function CalendarKey() {
+  const { t } = useText();
   return (
     <ul className="flex flex-wrap gap-x-4 px-3 pt-2 text-sm">
       <li className="flex items-center gap-1.5">
-        <Mark type="migraine" /> Migraine
+        <Mark type="migraine" /> {t("labels.type.migraine")}
       </li>
       <li className="flex items-center gap-1.5">
-        <Mark type="headache" /> Other headache
+        <Mark type="headache" /> {t("history.key.otherHeadache")}
       </li>
-      {["Mild pain", "Moderate", "Severe"].map((name, i) => (
+      {[t("history.key.mild"), t("history.key.moderate"), t("history.key.severe")].map((name, i) => (
         <li key={name} className="flex items-center gap-1.5">
           <Bars level={i + 1} /> {name}
         </li>

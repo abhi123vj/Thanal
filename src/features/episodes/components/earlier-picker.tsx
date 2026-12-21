@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Chip } from "@/components/ui/chip";
 import { Field } from "@/components/ui/field";
 import { isLocalDate, type LocalDate, localDateOf, localTimeOf, toInstant } from "@/lib/dates";
+import type { Problem } from "@/lib/i18n";
 
-const STEPS = [
-  { minutes: 30, label: "30 min earlier" },
-  { minutes: 60, label: "1 h earlier" },
-  { minutes: 120, label: "2 h earlier" },
-];
+const STEPS = [30, 60, 120];
 
 /** Moves a start or an end back. Saves on tap, or once a typed time is valid. */
 export function EarlierPicker({
@@ -30,22 +28,26 @@ export function EarlierPicker({
   /** The day to start from when there is no current time. */
   fallbackDate: LocalDate;
   timeZone: string;
-  problem: (at: Date) => string | null;
+  problem: (at: Date) => Problem | null;
   onPick: (at: Date, precision: "exact" | "approximate") => void;
   /** Tapping the chosen step again puts the first time back. */
   onReset: () => void;
   startOpen?: boolean;
 }) {
+  const text = useText();
   const [choosing, setChoosing] = useState(startOpen);
   const steps = from
-    ? STEPS.map((s) => ({ ...s, at: new Date(from.getTime() - s.minutes * 60_000) })).filter(
+    ? STEPS.map((minutes) => ({
+        step: text.t("quickLog.earlier", { duration: text.duration(minutes * 60_000) }),
+        at: new Date(from.getTime() - minutes * 60_000),
+      })).filter(
         (s) => problem(s.at) === null,
       )
     : [];
   return (
     <div role="group" aria-label={label}>
       <div className="flex flex-wrap gap-2">
-        {steps.map(({ label: step, at }) => {
+        {steps.map(({ step, at }) => {
           const pressed = !choosing && current?.getTime() === at.getTime();
           return (
             <Chip
@@ -62,7 +64,7 @@ export function EarlierPicker({
           );
         })}
         <Chip pressed={choosing} onClick={() => setChoosing(!choosing)}>
-          Choose a time
+          {text.t("quickLog.chooseTime")}
         </Chip>
       </div>
       {choosing && (
@@ -87,9 +89,10 @@ function ChosenTime({
   date: LocalDate;
   time: string;
   timeZone: string;
-  problem: (at: Date) => string | null;
+  problem: (at: Date) => Problem | null;
   onPick: (at: Date) => void;
 }) {
+  const { t } = useText();
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
   const [error, setError] = useState<string | null>(null);
@@ -101,12 +104,12 @@ function ChosenTime({
     if (!isLocalDate(nextDate) || !nextTime) return setError(null);
     const at = toInstant(nextDate, nextTime, timeZone);
     const found = problem(at);
-    setError(found && `${found} The saved time has not changed.`);
+    setError(found && t("quickLog.timeUnchanged", { problem: t(`problems.${found}`) }));
     if (!found) onPick(at);
   }
   return (
     <div className="mt-3 grid grid-cols-1 gap-3 min-[22rem]:grid-cols-2">
-      <Field label="Date">
+      <Field label={t("common.date")}>
         {(props) => (
           <input
             {...props}
@@ -116,7 +119,7 @@ function ChosenTime({
           />
         )}
       </Field>
-      <Field label="Time" error={error}>
+      <Field label={t("common.time")} error={error}>
         {(props) => (
           <input
             {...props}

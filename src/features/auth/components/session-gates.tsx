@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { useText } from "@/components/text-provider";
 import { useSession } from "./session-provider";
 
 /**
@@ -11,10 +12,11 @@ import { useSession } from "./session-provider";
 export function RequireSession({ children }: { children: React.ReactNode }) {
   const session = useSession();
   const router = useRouter();
+  const { t } = useText();
   useEffect(() => {
     if (session === null) router.replace("/login");
   }, [session, router]);
-  if (!session) return <p className="p-4 text-text-muted">Loading</p>;
+  if (!session) return <p className="p-4 text-text-muted">{t("common.loading")}</p>;
   return children;
 }
 

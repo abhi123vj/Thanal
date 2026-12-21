@@ -3,7 +3,9 @@
 import { ChartColumn, ChevronRight, Pill } from "lucide-react";
 import Link from "next/link";
 import { memo, useDeferredValue, useEffect, useRef, useState } from "react";
+import { LanguageSwitch } from "@/components/language-switch";
 import { Page } from "@/components/page";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -13,7 +15,7 @@ import { MonthPreview } from "@/features/history/components/month-preview";
 import { MonthOverview } from "@/features/insights/components/month-overview";
 import { DoseSheet } from "@/features/medications/components/dose-sheet";
 import { useRecords } from "@/features/records/components/records-provider";
-import { deviceTimeZone, formatWeekday, localDateOf, localTimeOf } from "@/lib/dates";
+import { deviceTimeZone, localDateOf, localTimeOf } from "@/lib/dates";
 import { createEpisode, updateEpisode } from "../data/episodes";
 import { type Episode, newEpisode } from "../domain/episode";
 import { episodeToComplete, greeting } from "../domain/home";
@@ -32,6 +34,8 @@ const Calendar = memo(MonthPreview);
 type OpenSheet = { id: string; isNew: boolean; created: Episode | null };
 
 export function HomeScreen() {
+  const text = useText();
+  const { t } = text;
   const { userId, episodes, isComplete } = useRecords();
   const [now, setNow] = useNow();
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
@@ -84,16 +88,22 @@ export function HomeScreen() {
 
   return (
     <Page
-      title={greeting(localTimeOf(now, deviceTimeZone()))}
-      subtitle={formatWeekday(today)}
+      title={t(`home.greeting.${greeting(localTimeOf(now, deviceTimeZone()))}`)}
+      subtitle={text.weekday(today)}
       wide={hasEpisodes}
-      actions={<ThemeSwitch />}
+      actions={
+        <div className="flex items-center gap-1">
+          {/* On a phone the side bar, which also has it, is not there. */}
+          <LanguageSwitch compact className="lg:hidden" />
+          <ThemeSwitch />
+        </div>
+      }
     >
       {/* In reading order on a phone. The second column starts at 1024 px. */}
       <div className={hasEpisodes ? "grid items-start gap-4 lg:grid-cols-2 lg:gap-6" : ""}>
         <div className="min-w-0 space-y-4">
           <p className="text-text-muted">
-            {ongoing.length > 0 ? "Go gently. Every tap is saved." : "No episode in progress."}
+            {ongoing.length > 0 ? t("home.gently") : t("home.noEpisode")}
           </p>
           {cards.map((episode) => (
             <OngoingCard
@@ -115,7 +125,7 @@ export function HomeScreen() {
             />
           ))}
           <p role="status" className="sr-only">
-            {undone && "Start undone."}
+            {undone && t("home.startUndone")}
           </p>
           <StartButton ref={startButton} another={ongoing.length > 0} onClick={start} />
           <Button
@@ -128,7 +138,7 @@ export function HomeScreen() {
             }}
           >
             <Pill aria-hidden />
-            Log medication
+            {t("home.logMedication")}
           </Button>
           {toComplete && (
             <AddDetailsCard
@@ -149,7 +159,7 @@ export function HomeScreen() {
           ) : (
             isComplete && (
               <p className="text-text-muted">
-                One tap saves the time an attack starts. Everything else can wait.
+                {t("home.firstUse")}
               </p>
             )
           )}
@@ -160,8 +170,8 @@ export function HomeScreen() {
             <section aria-labelledby="recent">
               <SectionHeading
                 id="recent"
-                title="Recent episodes"
-                link={{ href: "/history", label: "See all" }}
+                title={t("home.recent")}
+                link={{ href: "/history", label: t("home.seeAll") }}
               />
               <ul className="space-y-2">
                 {episodes.slice(0, 3).map((episode) => (
@@ -177,8 +187,8 @@ export function HomeScreen() {
             >
               <IconBadge icon={ChartColumn} />
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold">Trends and patterns</span>
-                <span className="block text-sm">Pain, duration, symptoms and triggers</span>
+                <span className="block font-semibold">{t("home.trends")}</span>
+                <span className="block text-sm">{t("home.trendsNote")}</span>
               </span>
               <ChevronRight aria-hidden className="size-5 shrink-0" />
             </Link>

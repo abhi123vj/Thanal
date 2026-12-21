@@ -2,9 +2,9 @@
 
 import { useId } from "react";
 import { Bar, BarChart, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts";
-import { formatShortMonth } from "@/lib/dates";
+import { useText } from "@/components/text-provider";
 import type { MonthStats } from "../domain/stats";
-import { COVERAGE_TEXT, otherDays } from "./month-table";
+import { coverageText, otherDays } from "./month-table";
 
 const label = { fill: "var(--text)", fontSize: "0.875rem" };
 
@@ -48,24 +48,26 @@ function Key({ name, fill, children }: { name: string; fill: string; children?: 
  * written beside its bar. The table below the chart is its text alternative.
  */
 export function MonthChart({ months }: { months: readonly MonthStats[] }) {
+  const text = useText();
+  const { t } = text;
   const id = useId();
   const data = months.map((m) => ({
     month: m.month,
     migraine: m.migraineDays,
     other: otherDays(m),
   }));
-  const notes = new Map(months.map((m) => [m.month, COVERAGE_TEXT[m.coverage]]));
+  const notes = new Map(months.map((m) => [m.month, coverageText(text, m.coverage)]));
   return (
     <div>
       <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <Key name="Migraine days" fill="var(--migraine)" />
-        <Key name="Other headache days" fill={`url(#${id}key)`}>
+        <Key name={t("insights.migraineDays")} fill="var(--migraine)" />
+        <Key name={t("insights.otherHeadacheDays")} fill={`url(#${id}key)`}>
           <Stripes id={`${id}key`} />
         </Key>
       </ul>
       <div
         role="img"
-        aria-label="Bar chart of migraine days and other headache days by month. The table below has the same figures."
+        aria-label={t("insights.chartLabel")}
         style={{ height: months.length * 52 }}
       >
         <ResponsiveContainer width="100%" height="100%">
@@ -93,7 +95,7 @@ export function MonthChart({ months }: { months: readonly MonthStats[] }) {
                 return (
                   <text x={Number(x) - 56} y={y} {...label}>
                     <tspan dy={note ? "-0.15em" : "0.35em"}>
-                      {formatShortMonth(String(payload.value))}
+                      {text.shortMonth(String(payload.value))}
                     </tspan>
                     {note && (
                       <tspan x={Number(x) - 56} dy="1.2em" fill="var(--text-muted)">

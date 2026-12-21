@@ -3,6 +3,13 @@ import { ENDED_UNKNOWN, endedAt, type Episode, newEpisode, startedAt, startedOn 
 import {
   endNow, endText, episodeToComplete, greeting, isLong, soFarText, startText, timeProblem,
 } from "./home";
+import { getText } from "@/lib/i18n";
+
+const en = getText("en");
+const problem = (...args: Parameters<typeof timeProblem>) => {
+  const found = timeProblem(...args);
+  return found && en.t(`problems.${found}`);
+};
 
 const zone = "Asia/Kolkata";
 const now = new Date("2026-12-20T16:30:00Z"); // 22:00
@@ -14,24 +21,24 @@ const episode = (change: Partial<Episode> = {}): Episode => ({
 });
 
 it("shows the date only when it is not today", () => {
-  expect(startText(episode(), now)).toBe("22:00");
-  expect(startText(episode(startedAt(hoursAgo(24), zone, "approximate")), now)).toBe("19 Dec, about 22:00");
-  expect(startText(episode(startedOn("2026-12-20", null, zone)), now)).toBe("today");
-  expect(startText(episode(startedOn("2025-12-20", null, zone)), now)).toBe("20 December 2025");
-  expect(endText(episode(endedAt(now, zone)), now)).toBe("22:00");
-  expect(endText(episode(ENDED_UNKNOWN), now)).toBeNull();
+  expect(startText(en, episode(), now)).toBe("22:00");
+  expect(startText(en, episode(startedAt(hoursAgo(24), zone, "approximate")), now)).toBe("19 Dec, about 22:00");
+  expect(startText(en, episode(startedOn("2026-12-20", null, zone)), now)).toBe("today");
+  expect(startText(en, episode(startedOn("2025-12-20", null, zone)), now)).toBe("20 December 2025");
+  expect(endText(en, episode(endedAt(now, zone)), now)).toBe("22:00");
+  expect(endText(en, episode(ENDED_UNKNOWN), now)).toBeNull();
 });
 
 it("says how long it has lasted, only when the start time is known", () => {
-  expect(soFarText(episode(startedAt(hoursAgo(2.5), zone)), now)).toBe("2 h 30 min so far");
-  expect(soFarText(episode(startedAt(hoursAgo(2), zone, "approximate")), now)).toBe("about 2 h so far");
-  expect(soFarText(episode(startedOn("2026-12-20", null, zone)), now)).toBeNull();
-  expect(soFarText(episode(), now)).toBeNull();
-  expect(soFarText(episode(startedAt(hoursAgo(-1), zone)), now)).toBeNull();
+  expect(soFarText(en, episode(startedAt(hoursAgo(2.5), zone)), now)).toBe("2 h 30 min so far");
+  expect(soFarText(en, episode(startedAt(hoursAgo(2), zone, "approximate")), now)).toBe("about 2 h so far");
+  expect(soFarText(en, episode(startedOn("2026-12-20", null, zone)), now)).toBeNull();
+  expect(soFarText(en, episode(), now)).toBeNull();
+  expect(soFarText(en, episode(startedAt(hoursAgo(-1), zone)), now)).toBeNull();
 });
 
 it("greets by the time of day", () => {
-  expect(["04:59", "05:00", "11:59", "12:00", "17:59", "18:00"].map(greeting)).toEqual([
+  expect(["04:59", "05:00", "11:59", "12:00", "17:59", "18:00"].map((time) => en.t(`home.greeting.${greeting(time)}`))).toEqual([
     "Good evening", "Good morning", "Good morning", "Good afternoon", "Good afternoon", "Good evening",
   ]);
 });
@@ -47,10 +54,10 @@ it("still ends an episode whose start is ahead of this device's clock", () => {
 });
 
 it("explains times that cannot be saved", () => {
-  expect(timeProblem(episode(startedAt(hoursAgo(-1), zone)), now)).toMatch(/future/);
-  expect(timeProblem(episode(startedOn("0202-12-20", "10:00", zone)), now)).toMatch(/year/);
-  expect(timeProblem(episode(endedAt(hoursAgo(1), zone)), now)).toMatch(/before the start/);
-  expect(timeProblem(episode(startedAt(hoursAgo(1), zone)), now)).toBeNull();
+  expect(problem(episode(startedAt(hoursAgo(-1), zone)), now)).toMatch(/future/);
+  expect(problem(episode(startedOn("0202-12-20", "10:00", zone)), now)).toMatch(/year/);
+  expect(problem(episode(endedAt(hoursAgo(1), zone)), now)).toMatch(/before the start/);
+  expect(problem(episode(startedAt(hoursAgo(1), zone)), now)).toBeNull();
 });
 
 describe("add details", () => {

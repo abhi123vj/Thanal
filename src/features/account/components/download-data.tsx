@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/components/session-provider";
 import { useRecords } from "@/features/records/components/records-provider";
@@ -20,6 +21,7 @@ function saveFile(name: string, content: string) {
 export function DownloadData() {
   const { userId, isComplete, hasUnsynced } = useRecords();
   const email = useSession()?.email ?? null;
+  const { t } = useText();
   const [state, setState] = useState<"idle" | "busy" | "done" | "partial" | "failed">("idle");
 
   async function handleClick() {
@@ -36,14 +38,9 @@ export function DownloadData() {
 
   return (
     <div>
-      <p className="text-text-muted">
-        One file (JSON) with every record. It is not protected, so anyone who opens it can read it.
-        Keep it somewhere safe.
-      </p>
+      <p className="text-text-muted">{t("account.download.note")}</p>
       {(!isComplete || hasUnsynced) && (
-        <p className="mt-2">
-          This device may not have your latest records, so the file may be incomplete.
-        </p>
+        <p className="mt-2">{t("account.download.maybeIncomplete")}</p>
       )}
       <Button
         variant="outline"
@@ -51,13 +48,11 @@ export function DownloadData() {
         disabled={state === "busy"}
         onClick={handleClick}
       >
-        Download my data
+        {t("account.download.button")}
       </Button>
       <p role="status" className="mt-2 empty:hidden">
-        {state === "done" && "Downloaded."}
-        {state === "partial" &&
-          "Downloaded, but it may be incomplete. Connect to the internet and download it again."}
-        {state === "failed" && "The download did not work. Your records are unchanged. Try again."}
+        {(state === "done" || state === "partial" || state === "failed") &&
+          t(`account.download.${state}`)}
       </p>
     </div>
   );

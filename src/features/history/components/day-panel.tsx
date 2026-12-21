@@ -5,16 +5,19 @@ import { useEffect, useId, useRef, useState } from "react";
 import { CheckInSheet } from "@/features/check-ins/components/check-in-sheet";
 import { checkInOn, isAnswered } from "@/features/check-ins/domain/check-in";
 import { describeCheckIn } from "@/features/check-ins/domain/describe";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { EpisodeRow } from "@/features/episodes/components/episode-row";
 import { setNewEpisodeDate } from "@/features/episodes/components/new-episode-date";
 import { DoseList } from "@/features/medications/components/dose-list";
 import { useRecords } from "@/features/records/components/records-provider";
-import { formatDate, type LocalDate } from "@/lib/dates";
+import type { LocalDate } from "@/lib/dates";
 import { episodesOn } from "../domain/calendar";
 
 /** What was recorded on one day. */
 export function DayPanel({ date, today }: { date: LocalDate; today: LocalDate }) {
+  const text = useText();
+  const { t } = text;
   const records = useRecords();
   const headingId = useId();
   const top = useRef<HTMLDivElement>(null);
@@ -37,22 +40,22 @@ export function DayPanel({ date, today }: { date: LocalDate; today: LocalDate })
       <div ref={top} className="scroll-mb-40">
         <div className="mb-2 flex min-h-11 items-center justify-between gap-2">
           <h2 id={headingId} className="text-lg font-semibold">
-            {formatDate(date)}
+            {text.date(date)}
           </h2>
           {date <= today && (
             <Button asChild variant="outline">
               <Link href="/episodes/new" onNavigate={() => setNewEpisodeDate(date)}>
-                Add<span className="sr-only"> episode on this day</span>
+                {t.rich("history.add", { hidden: (words) => <span className="sr-only">{words}</span> })}
               </Link>
             </Button>
           )}
         </div>
       </div>
       {episodes.length === 0 && doses.length === 0 && !answered && (
-        <p className="text-text-muted">Nothing recorded</p>
+        <p className="text-text-muted">{t("history.nothing")}</p>
       )}
       {episodes.length > 0 && (
-        <ul aria-label="Episodes" className="space-y-2">
+        <ul aria-label={t("history.episodes")} className="space-y-2">
           {episodes.map((episode) => (
             <li key={episode.id}>
               <EpisodeRow episode={episode} />
@@ -62,20 +65,20 @@ export function DayPanel({ date, today }: { date: LocalDate; today: LocalDate })
       )}
       {doses.length > 0 && (
         <>
-          <h3 className="mt-4 mb-2 font-medium">Medication</h3>
+          <h3 className="mt-4 mb-2 font-medium">{t("history.medication")}</h3>
           <DoseList doses={doses} />
         </>
       )}
       {(answered || (records.profile?.checkInEnabled && date <= today)) && (
         <>
-          <h3 className="mt-4 mb-2 font-medium">Check-in</h3>
+          <h3 className="mt-4 mb-2 font-medium">{t("history.checkIn")}</h3>
           {answered && (
             <p className="break-words">
-              {describeCheckIn(answered, records.customOptions).join(" · ")}
+              {describeCheckIn(text, answered, records.customOptions).join(" · ")}
             </p>
           )}
           <Button variant="outline" className="mt-2" onClick={() => setCheckingIn(true)}>
-            {answered ? "Change check-in" : "Add a check-in"}
+            {answered ? t("history.changeCheckIn") : t("history.addCheckIn")}
           </Button>
           <CheckInSheet
             date={date}

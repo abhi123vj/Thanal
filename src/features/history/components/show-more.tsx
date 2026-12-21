@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 import { flushSync } from "react-dom";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { STEP } from "./history-state";
 
@@ -17,11 +18,12 @@ export function ShowMore({
   total: number;
   onChange: (shown: number) => void;
 }) {
+  const { t } = useText();
   if (shown >= total) return null;
   return (
     <div className="mt-4 text-center">
       <p className="mb-2 text-sm text-text-muted">
-        Showing {shown} of {total}
+        {t("history.showing", { shown, total })}
       </p>
       <Button
         variant="outline"
@@ -31,7 +33,7 @@ export function ShowMore({
           list.current?.querySelectorAll("li")[shown]?.querySelector<HTMLElement>("a, button")?.focus();
         }}
       >
-        Show more
+        {t("history.showMore")}
       </Button>
     </div>
   );

@@ -3,6 +3,9 @@ import { ENDED_UNKNOWN, endedAt, endedOn, startedAt, startedOn, STILL_GOING } fr
 import {
   emptyTimeForm, hasSameClock, PARTIAL_TIME, readTimeForm, sameTimes, type TimeForm, toTimeForm,
 } from "./time-form";
+import { getText } from "@/lib/i18n";
+
+const { t } = getText("en");
 
 const KOLKATA = "Asia/Kolkata";
 const NEW_YORK = "America/New_York";
@@ -18,7 +21,13 @@ const timesOf = (result: ReturnType<typeof readTimeForm>) => {
   if (!result.ok) throw new Error(JSON.stringify(result.errors));
   return result.times;
 };
-const errorsOf = (result: ReturnType<typeof readTimeForm>) => (result.ok ? {} : result.errors);
+/** The messages shown, in English. */
+const errorsOf = (result: ReturnType<typeof readTimeForm>): Record<string, string> =>
+  result.ok
+    ? {}
+    : Object.fromEntries(
+        Object.entries(result.errors).map(([field, problem]) => [field, t(`problems.${problem}`)]),
+      );
 
 describe("reading the form", () => {
   it("records only the date when no time is given", () => {

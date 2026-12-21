@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { sendPasswordReset, signInWithEmail, signUpWithEmail } from "../data/session";
 import {
+  type AuthProblem,
   emailProblem,
   emailSignInMessage,
   errorCode,
@@ -16,11 +18,18 @@ import {
 import { linkClass } from "./link-class";
 import { useSession } from "./session-provider";
 
-type Problems = { email?: string | null; password?: string | null };
+type Problems = { email?: AuthProblem | null; password?: AuthProblem | null };
+
+function useProblem() {
+  const { t } = useText();
+  return (problem: AuthProblem | null | undefined) =>
+    problem ? t(`auth.problems.${problem}`, { min: MIN_PASSWORD }) : null;
+}
 
 function EmailField({ error }: { error?: string | null }) {
+  const { t } = useText();
   return (
-    <Field label="Email" error={error}>
+    <Field label={t("auth.email")} error={error}>
       {(props) => (
         <input
           {...props}
@@ -46,9 +55,11 @@ const read = (form: HTMLFormElement) => {
 
 export function PasswordForm({ mode }: { mode: "signIn" | "signUp" }) {
   const session = useSession();
+  const { t } = useText();
+  const say = useProblem();
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<Problems>({});
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<AuthProblem | null>(null);
   const isNew = mode === "signUp";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -56,7 +67,7 @@ export function PasswordForm({ mode }: { mode: "signIn" | "signUp" }) {
     const { email, password } = read(event.currentTarget);
     const found = {
       email: emailProblem(email),
-      password: isNew ? newPasswordProblem(password) : password ? null : "Enter your password.",
+      password: isNew ? newPasswordProblem(password) : password ? null : ("enterPassword" as const),
     };
     setProblems(found);
     setMessage(null);
@@ -73,11 +84,11 @@ export function PasswordForm({ mode }: { mode: "signIn" | "signUp" }) {
 
   return (
     <form noValidate method="post" onSubmit={handleSubmit} className="space-y-4">
-      <EmailField error={problems.email} />
+      <EmailField error={say(problems.email)} />
       <Field
-        label="Password"
-        error={problems.password}
-        hint={isNew ? `At least ${MIN_PASSWORD} characters.` : undefined}
+        label={t("auth.password")}
+        error={say(problems.password)}
+        hint={isNew ? t("auth.passwordHint", { min: MIN_PASSWORD }) : undefined}
       >
         {(props) => (
           <input
@@ -89,10 +100,10 @@ export function PasswordForm({ mode }: { mode: "signIn" | "signUp" }) {
         )}
       </Field>
       <p role="alert" className="text-danger empty:hidden">
-        {message}
+        {say(message)}
       </p>
       <Button type="submit" size="lg" className="w-full" disabled={busy || session === undefined}>
-        {isNew ? "Create account" : "Sign in"}
+        {t(isNew ? "auth.createAccount" : "auth.signIn")}
       </Button>
     </form>
   );
@@ -101,7 +112,9 @@ export function PasswordForm({ mode }: { mode: "signIn" | "signUp" }) {
 export function ResetForm() {
   const session = useSession();
   const [state, setState] = useState<"idle" | "busy" | "sent" | "offline">("idle");
-  const [problem, setProblem] = useState<string | null>(null);
+  const { t } = useText();
+  const say = useProblem();
+  const [problem, setProblem] = useState<AuthProblem | null>(null);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -120,11 +133,10 @@ export function ResetForm() {
 
   return (
     <form noValidate method="post" onSubmit={handleSubmit} className="space-y-4">
-      <EmailField error={problem} />
+      <EmailField error={say(problem)} />
       <p role="status" className="empty:hidden">
-        {state === "sent" &&
-          "If this address has an account, an email with a link is on its way. If nothing arrives in a few minutes, check your spam folder, then try again."}
-        {state === "offline" && "No connection. Check your internet, then try again."}
+        {state === "sent" && t("auth.resetSent")}
+        {state === "offline" && t("auth.problems.noConnection")}
       </p>
       <Button
         type="submit"
@@ -132,10 +144,10 @@ export function ResetForm() {
         className="w-full"
         disabled={state === "busy" || session === undefined}
       >
-        Send reset link
+        {t("auth.sendReset")}
       </Button>
       <Link href="/login" className={linkClass}>
-        Back to sign in
+        {t("auth.backToSignIn")}
       </Link>
     </form>
   );

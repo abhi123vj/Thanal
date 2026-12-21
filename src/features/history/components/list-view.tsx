@@ -3,11 +3,12 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { EpisodeRow } from "@/features/episodes/components/episode-row";
-import { EPISODE_TYPES, type EpisodeType, TYPE_LABELS } from "@/features/episodes/domain/episode";
+import { EPISODE_TYPES, type EpisodeType } from "@/features/episodes/domain/episode";
 import { useRecords } from "@/features/records/components/records-provider";
 import {
   describeFilters,
@@ -15,7 +16,7 @@ import {
   type Filters,
   NO_FILTERS,
   searchIndex,
-  SEVERITY_LABELS,
+  SEVERITY_FILTERS,
   type SeverityFilter,
 } from "../domain/filter";
 import { type HistoryState, STEP } from "./history-state";
@@ -29,6 +30,8 @@ export function ListView({
   state: HistoryState;
   update: (change: Partial<HistoryState>) => void;
 }) {
+  const text = useText();
+  const { t } = text;
   const { episodes, doses, customOptions, isComplete } = useRecords();
   const [open, setOpen] = useState(false);
   const today = useToday();
@@ -45,16 +48,16 @@ export function ListView({
     () => filterEpisodes(episodes, applied, index),
     [episodes, applied, index],
   );
-  const active = describeFilters(filters);
+  const active = describeFilters(text, filters);
   const change = (next: Partial<Filters>) =>
     update({ filters: { ...filters, ...next }, episodesShown: STEP });
 
   if (episodes.length === 0) {
     return (
       <div>
-        <p>{isComplete ? "No episodes recorded." : "No episodes on this device so far."}</p>
+        <p>{isComplete ? t("history.noEpisodes") : t("history.noEpisodesHere")}</p>
         <Button asChild className="mt-4">
-          <Link href="/episodes/new">Add an episode</Link>
+          <Link href="/episodes/new">{t("history.addEpisode")}</Link>
         </Button>
       </div>
     );
@@ -62,7 +65,7 @@ export function ListView({
   return (
     <>
       <Card>
-        <Field label="Search" hint="Notes, symptoms and medication">
+        <Field label={t("history.search")} hint={t("history.searchHint")}>
           {(props) => (
             <input
               {...props}
@@ -80,12 +83,12 @@ export function ListView({
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          Filters
+          {t("history.filters")}
           <ChevronDown aria-hidden className={open ? "rotate-180" : undefined} />
         </Button>
         {open && (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Field label="From">
+            <Field label={t("history.from")}>
               {(props) => (
                 <input
                   {...props}
@@ -97,10 +100,10 @@ export function ListView({
               )}
             </Field>
             <Field
-              label="To"
+              label={t("history.to")}
               error={
                 filters.from && filters.to && filters.to < filters.from
-                  ? "This is before the From date."
+                  ? t("history.toBeforeFrom")
                   : null
               }
             >
@@ -114,7 +117,7 @@ export function ListView({
                 />
               )}
             </Field>
-            <Field label="Severity">
+            <Field label={t("episode.severity")}>
               {(props) => (
                 <select
                   {...props}
@@ -123,26 +126,26 @@ export function ListView({
                     change({ severity: (e.target.value || null) as SeverityFilter | null })
                   }
                 >
-                  <option value="">Any</option>
-                  {Object.entries(SEVERITY_LABELS).map(([value, label]) => (
+                  <option value="">{t("common.any")}</option>
+                  {SEVERITY_FILTERS.map((value) => (
                     <option key={value} value={value}>
-                      {label}
+                      {t(`labels.severityFilter.${value}`)}
                     </option>
                   ))}
                 </select>
               )}
             </Field>
-            <Field label="Type">
+            <Field label={t("common.type")}>
               {(props) => (
                 <select
                   {...props}
                   value={filters.type ?? ""}
                   onChange={(e) => change({ type: (e.target.value || null) as EpisodeType | null })}
                 >
-                  <option value="">Any</option>
+                  <option value="">{t("common.any")}</option>
                   {EPISODE_TYPES.map((type) => (
                     <option key={type} value={type}>
-                      {TYPE_LABELS[type]}
+                      {t(`labels.type.${type}`)}
                     </option>
                   ))}
                 </select>
@@ -155,14 +158,17 @@ export function ListView({
         <div className="min-w-0">
           <p role="status" className="font-medium">
             {active.length > 0
-              ? `${found.length} of ${count(episodes.length)}`
-              : count(episodes.length)}
+              ? t("common.outOf", {
+                  count: found.length,
+                  total: t("units.episodes", { count: episodes.length }),
+                })
+              : t("units.episodes", { count: episodes.length })}
           </p>
           {active.length > 0 && (
-            <ul aria-label="Filters in use" className="mt-1 flex flex-wrap gap-1.5 text-sm">
-              {active.map((text) => (
-                <li key={text} className="rounded-md border border-control px-2 break-words">
-                  {text}
+            <ul aria-label={t("history.filtersInUse")} className="mt-1 flex flex-wrap gap-1.5 text-sm">
+              {active.map((words) => (
+                <li key={words} className="rounded-md border border-control px-2 break-words">
+                  {words}
                 </li>
               ))}
             </ul>
@@ -177,12 +183,14 @@ export function ListView({
               searchField.current?.focus();
             }}
           >
-            Clear<span className="sr-only"> filters</span>
+            {t.rich("history.clearFilters", {
+              hidden: (words) => <span className="sr-only">{words}</span>,
+            })}
           </Button>
         )}
       </div>
-      {found.length === 0 && <p className="text-text-muted">Nothing matches these filters.</p>}
-      <ul ref={list} aria-label="Episodes" className="space-y-2">
+      {found.length === 0 && <p className="text-text-muted">{t("history.noMatch")}</p>}
+      <ul ref={list} aria-label={t("history.episodes")} className="space-y-2">
         {found.slice(0, episodesShown).map((episode) => (
           <li key={episode.id}>
             <EpisodeRow episode={episode} />
@@ -198,5 +206,3 @@ export function ListView({
     </>
   );
 }
-
-const count = (n: number) => `${n} ${n === 1 ? "episode" : "episodes"}`;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Field } from "@/components/ui/field";
 import { MAX_NOTES } from "../domain/episode";
 
@@ -31,6 +32,7 @@ export function NotesField({
   value: string | null;
   onSave: (notes: string | null) => void;
 }) {
+  const { t, number } = useText();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [focused, setFocused] = useState(false);
 
@@ -78,17 +80,16 @@ export function NotesField({
 
   const text = draft?.text ?? value ?? "";
   const over = text.length - MAX_NOTES;
-  const number = (n: number) => n.toLocaleString("en-GB");
   return (
     <Field
-      label="Notes"
+      label={t("common.notes")}
       error={
         over > 0
-          ? `Only the first ${number(MAX_NOTES)} characters are saved. Remove ${number(over)} to keep the rest.`
+          ? t("episode.notesLimit", { max: number(MAX_NOTES), over: number(over) })
           : null
       }
       hint={
-        text.length >= COUNT_FROM ? `${number(-over)} characters left` : undefined
+        text.length >= COUNT_FROM ? t("episode.notesLeft", { count: number(-over) }) : undefined
       }
     >
       {(props) => (

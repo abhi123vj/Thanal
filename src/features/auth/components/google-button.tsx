@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { signInWithGoogle } from "../data/session";
-import { errorCode, signInMessage } from "../domain/sign-in-error";
+import { type AuthProblem, errorCode, signInMessage } from "../domain/sign-in-error";
 import { useSession } from "./session-provider";
 
 export function GoogleButton() {
   const session = useSession();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const { t } = useText();
+  const [message, setMessage] = useState<AuthProblem | null>(null);
 
   async function handleClick() {
     setBusy(true);
@@ -27,14 +29,14 @@ export function GoogleButton() {
     <div>
       <Button
         variant="outline"
-        className="h-12 w-full text-base"
+        className="min-h-12 w-full text-base"
         disabled={busy || session === undefined}
         onClick={handleClick}
       >
-        {busy ? "Waiting for Google" : "Continue with Google"}
+        {t(busy ? "auth.googleWaiting" : "auth.google")}
       </Button>
       <p role="status" className="mt-3 text-danger empty:hidden">
-        {message}
+        {message && t(`auth.problems.${message}`)}
       </p>
     </div>
   );
