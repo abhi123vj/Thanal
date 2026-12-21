@@ -11,8 +11,12 @@ import {
 } from "firebase/firestore";
 import { getDb } from "./firestore";
 
+/**
+ * "merge" creates the record, or adds its fields to one that exists already:
+ * for a record whose ID another device may create at the same time.
+ */
 export type Write =
-  | { kind: "create" | "update"; path: string; data: DocumentData; stamp?: false }
+  | { kind: "create" | "update" | "merge"; path: string; data: DocumentData; stamp?: false }
   | { kind: "delete"; path: string };
 
 /** A change the server refused. It stays here until retried or discarded. */
@@ -50,11 +54,12 @@ export function commit(writes: Write[]): void {
     const stamps =
       write.stamp === false
         ? {}
-        : write.kind === "create"
-          ? { createdAt: now, updatedAt: now }
-          : { updatedAt: now };
+        : write.kind === "update"
+          ? { updatedAt: now }
+          : { createdAt: now, updatedAt: now };
     const data = { ...write.data, ...stamps };
     if (write.kind === "create") batch.set(ref, data);
+    else if (write.kind === "merge") batch.set(ref, data, { merge: true });
     else batch.update(ref, data);
   }
   batch.commit().catch(() => {

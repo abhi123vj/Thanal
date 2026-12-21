@@ -202,13 +202,15 @@ This episode ran from 22:00 to about 02:30 local time, so it counts for both 20 
 
 ## Built-in options
 
+Fields added after v1.0 may be missing from older records, and then read as "not recorded" (D-42).
+
 | Kind | Keys |
 |---|---|
 | Symptoms | `head_pain`, `nausea`, `vomiting`, `light_sensitivity`, `sound_sensitivity`, `smell_sensitivity`, `dizziness`, `visual_disturbance`, `neck_stiffness`, `fatigue`, `brain_fog`, `difficulty_concentrating` |
 | Triggers (v1.1) | `stress`, `lack_of_sleep`, `excess_sleep`, `dehydration`, `skipped_meal`, `certain_foods`, `caffeine_change`, `weather_change`, `screen_exposure`, `physical_exertion`, `hormonal_change` |
 | Relief (v1.1) | `rest`, `dark_room`, `sleep`, `cold_compress`, `warm_compress`, `hydration`, `fresh_air` |
 
-Pain location, pain characteristic and aura type keys are defined in the v1.1 specification. Keys are permanent: labels may change, but a key is never reused or removed.
+Pain location, pain characteristic and aura type keys are in `features/episodes/domain/details.ts` (D-44). Keys are permanent: labels may change, but a key is never reused or removed.
 
 ## check_ins (v1.2)
 
@@ -238,7 +240,7 @@ Pain location, pain characteristic and aura type keys are defined in the v1.1 sp
 }
 ```
 
-**Validation:** the date is not in the future. `hadMigraine` true with `hadHeadache` false is allowed, because migraine can occur without head pain. Two questions must be settled before v1.2: how check-ins merge with episode-based day counts, and how two devices creating the same date offline are reconciled.
+**Validation:** the document ID is the date. The date is not in the future. `hadMigraine` true with `hadHeadache` false is allowed, because migraine can occur without head pain. Answers may be missing, which means "not recorded", so two devices can merge theirs; counting and merging follow D-41.
 
 ## Queries and indexes
 

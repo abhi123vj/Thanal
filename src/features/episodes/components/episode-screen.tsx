@@ -9,7 +9,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DoseList } from "@/features/medications/components/dose-list";
 import { DoseSheet } from "@/features/medications/components/dose-sheet";
 import { SymptomPicker } from "@/features/options/components/symptom-picker";
-import { symptomLabel } from "@/features/options/domain/symptoms";
+import { OptionPicker } from "@/features/options/components/option-picker";
+import { optionLabel, symptomLabel } from "@/features/options/domain/options";
 import { useRecords } from "@/features/records/components/records-provider";
 import { useOnline, useSavedText } from "@/features/records/components/sync-status";
 import { deviceTimeZone } from "@/lib/dates";
@@ -23,7 +24,18 @@ import {
   severityWord,
   TYPE_LABELS,
 } from "../domain/episode";
+import {
+  AURA_ANSWER_LABELS,
+  auraTypeLabel,
+  HELPED_LABELS,
+  locationLabel,
+  MAX_TRIGGERS,
+  PAIN_QUALITIES,
+  qualityLabel,
+} from "../domain/details";
 import { hasSameClock } from "../domain/time-form";
+import { AuraPicker, ListPicker, ReliefPicker } from "./detail-pickers";
+import { LocationPicker } from "./head-map";
 import { ImpactPicker } from "./impact-picker";
 import { NotesField } from "./notes-field";
 import { Section } from "./section";
@@ -127,6 +139,59 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
           </Link>
         </Section>
         <Section
+          title="Pain location"
+          value={episode.painLocationIds.map(locationLabel).join(", ") || null}
+        >
+          <LocationPicker
+            value={episode.painLocationIds}
+            onChange={(painLocationIds) => save({ painLocationIds })}
+          />
+        </Section>
+        <Section
+          title="What the pain was like"
+          value={episode.painQualityIds.map(qualityLabel).join(", ") || null}
+        >
+          <ListPicker
+            label="What the pain was like"
+            options={PAIN_QUALITIES}
+            value={episode.painQualityIds}
+            onChange={(painQualityIds) => save({ painQualityIds })}
+          />
+        </Section>
+        <Section title="Aura" value={describeAura(episode)}>
+          <p className="mb-3">
+            Changes in sight, feeling or speech before or during the headache. Tap the selected
+            answer to clear it.
+          </p>
+          <AuraPicker value={episode.aura} onChange={(aura) => save({ aura })} />
+        </Section>
+        <Section
+          title="Possible triggers"
+          value={
+            episode.triggerIds.map((id) => optionLabel("trigger", id, customOptions)).join(", ") ||
+            null
+          }
+        >
+          <p className="mb-3">
+            Anything you noticed beforehand. This records what came before, not what caused it.
+          </p>
+          <OptionPicker
+            kind="trigger"
+            label="Possible triggers"
+            value={episode.triggerIds}
+            initialCount={Infinity}
+            onChange={(triggerIds) => {
+              if (triggerIds.length <= MAX_TRIGGERS) save({ triggerIds });
+            }}
+          />
+          <Link
+            href="/settings/triggers"
+            className="mt-2 inline-flex min-h-11 items-center text-primary underline"
+          >
+            Change this list
+          </Link>
+        </Section>
+        <Section
           title="Medication"
           value={[...new Set(ownDoses.map((d) => d.medicationName))].join(", ") || null}
         >
@@ -134,6 +199,30 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
           <Button variant="outline" className="mt-3" onClick={() => setAddingDose(true)}>
             Add medication
           </Button>
+        </Section>
+        <Section
+          title="Other relief"
+          value={
+            episode.reliefMethods
+              .map(
+                (r) =>
+                  `${optionLabel("relief", r.id, customOptions)}${
+                    r.helped ? `, helped: ${HELPED_LABELS[r.helped].toLowerCase()}` : ""
+                  }`,
+              )
+              .join("; ") || null
+          }
+        >
+          <ReliefPicker
+            value={episode.reliefMethods}
+            onChange={(reliefMethods) => save({ reliefMethods })}
+          />
+          <Link
+            href="/settings/relief"
+            className="mt-2 inline-flex min-h-11 items-center text-primary underline"
+          >
+            Change this list
+          </Link>
         </Section>
         <Section title="Impact" value={episode.impact && IMPACT_LABELS[episode.impact]}>
           <p className="mb-3">How did it affect your day? Tap the selected answer to clear it.</p>
@@ -161,6 +250,12 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
       />
     </Page>
   );
+}
+
+function describeAura({ aura }: Episode): string | null {
+  if (!aura) return null;
+  const types = aura.typeIds.map(auraTypeLabel).join(", ");
+  return types ? `${AURA_ANSWER_LABELS[aura.present]}: ${types}` : AURA_ANSWER_LABELS[aura.present];
 }
 
 function describeSeverity(painPeak: number | null): string | null {

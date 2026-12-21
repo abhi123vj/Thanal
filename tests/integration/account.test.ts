@@ -63,7 +63,7 @@ async function hasProfile(user: string): Promise<boolean> {
 
 it("covers every collection that the rules allow", () => {
   const rules = readFileSync("firestore.rules", "utf8");
-  const named = [...rules.matchAll(/match \/(\w+)\/\{id\}/g)].map((m) => m[1]);
+  const named = [...rules.matchAll(/match \/(\w+)\/\{(?!uid\}|database\})\w+\}/g)].map((m) => m[1]);
   expect(named.sort()).toEqual([...COLLECTIONS].sort());
 });
 

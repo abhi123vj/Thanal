@@ -83,6 +83,7 @@ export function DoseForm({
   const [showMore, setShowMore] = useState(Boolean(dose));
   const [effect, setEffect] = useState<Effect | null>(dose?.effect ?? null);
   const [notes, setNotes] = useState(dose?.notes ?? "");
+  const [sideEffects, setSideEffects] = useState(dose?.sideEffects ?? "");
   const [errors, setErrors] = useState<Errors>({});
   const [confirming, setConfirming] = useState(false);
 
@@ -143,11 +144,19 @@ export function DoseForm({
       dose: doseText.trim() || null,
       effect,
       notes: notes.trim() || null,
+      sideEffects: sideEffects.trim() || null,
       ...taken,
     };
     const medication: Medication | undefined =
       choice === NEW
-        ? createMedication(userId, { name, category, usualDose: details.dose, archived: false })
+        ? createMedication(userId, {
+            name,
+            category,
+            usualDose: details.dose,
+            archived: false,
+            startedOn: null,
+            stoppedOn: null,
+          })
         : choices.find((m) => m.id === choice);
 
     if (dose) {
@@ -371,6 +380,17 @@ export function DoseForm({
               ))}
             </div>
           </fieldset>
+          <Field label="Side effects" hint="Anything you noticed after taking it.">
+            {(props) => (
+              <textarea
+                {...props}
+                rows={2}
+                maxLength={500}
+                value={sideEffects}
+                onChange={(e) => setSideEffects(e.target.value)}
+              />
+            )}
+          </Field>
           <Field label="Notes">
             {(props) => (
               <textarea
@@ -385,7 +405,7 @@ export function DoseForm({
         </>
       ) : (
         <Button type="button" variant="ghost" className="-ml-4" onClick={() => setShowMore(true)}>
-          Add notes or whether it helped
+          Add whether it helped, side effects or notes
         </Button>
       )}
 

@@ -25,7 +25,11 @@ export function updateMedication(
   current: Medication,
   changes: Partial<MedicationFields>,
 ): void {
-  const data = medicationFieldsSchema.partial().parse(changes);
+  // A partial schema fills in defaults, which must not overwrite stored values.
+  const parsed = medicationFieldsSchema.partial().parse(changes);
+  const data = Object.fromEntries(
+    Object.keys(changes).map((key) => [key, parsed[key as keyof MedicationFields]]),
+  );
   medicationFieldsSchema.parse({ ...current, ...data });
   commit([{ kind: "update", path: medication(userId, current.id), data }]);
 }

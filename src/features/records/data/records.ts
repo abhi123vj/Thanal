@@ -18,12 +18,19 @@ import {
   type Medication,
   medicationFieldsSchema,
 } from "@/features/medications/domain/medication";
-import { type CustomOption, customOptionFieldsSchema } from "@/features/options/domain/symptoms";
+import { type CustomOption, customOptionFieldsSchema } from "@/features/options/domain/options";
+import { type CheckIn, checkInFieldsSchema } from "@/features/check-ins/domain/check-in";
 
 export { discardFailures, retryFailures };
 
 /** Every collection under a user. Export and deletion must cover all of them. */
-export const COLLECTIONS = ["episodes", "medications", "medicationLogs", "customOptions"] as const;
+export const COLLECTIONS = [
+  "episodes",
+  "medications",
+  "medicationLogs",
+  "customOptions",
+  "checkIns",
+] as const;
 type CollectionName = (typeof COLLECTIONS)[number];
 
 export type Records = {
@@ -40,6 +47,8 @@ export type Records = {
   doses: Dose[];
   /** Oldest first. Includes archived ones. */
   customOptions: CustomOption[];
+  /** Newest first. One a day at most. */
+  checkIns: CheckIn[];
   /** IDs of records not yet confirmed by the server. */
   pendingIds: ReadonlySet<string>;
   /** Something on this device has not reached the server. */
@@ -102,6 +111,10 @@ export function buildRecords(
       (a, b) => b.takenAt.getTime() - a.takenAt.getTime(),
     ),
     customOptions: read("customOptions", customOptionFieldsSchema),
+    // The ID must be the date, so a record cannot claim another day.
+    checkIns: read("checkIns", checkInFieldsSchema)
+      .filter((c) => c.id === c.date)
+      .sort((a, b) => b.date.localeCompare(a.date)),
   };
   return {
     userId,

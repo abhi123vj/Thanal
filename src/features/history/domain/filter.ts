@@ -1,7 +1,7 @@
 import { formatDate, type LocalDate } from "@/lib/dates";
 import { touchesRange } from "../../episodes/domain/days";
 import { type Episode, type EpisodeType, severityWord, TYPE_LABELS } from "../../episodes/domain/episode";
-import { type CustomOption, symptomLabel } from "../../options/domain/symptoms";
+import { type CustomOption, symptomLabel } from "../../options/domain/options";
 
 export const SEVERITY_LABELS = {
   not_recorded: "Severity not recorded",

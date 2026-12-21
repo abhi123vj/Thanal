@@ -19,10 +19,16 @@ export function giveConsent(userId: string, current: Profile | null): void {
   ]);
 }
 
-export function updateProfile(
-  userId: string,
-  changes: Partial<Pick<Profile, "theme" | "hiddenOptionIds">>,
-): void {
-  const data = profileSchema.pick({ theme: true, hiddenOptionIds: true }).partial().parse(changes);
+type Editable = "theme" | "hiddenOptionIds" | "checkInEnabled" | "checkInFactorIds";
+
+export function updateProfile(userId: string, changes: Partial<Pick<Profile, Editable>>): void {
+  const parsed = profileSchema
+    .pick({ theme: true, hiddenOptionIds: true, checkInEnabled: true, checkInFactorIds: true })
+    .partial()
+    .parse(changes);
+  // The partial schema fills in defaults, which must not overwrite stored values.
+  const data = Object.fromEntries(
+    Object.keys(changes).map((key) => [key, parsed[key as Editable]]),
+  );
   commit([{ kind: "update", path: path(userId), data, stamp: false }]);
 }

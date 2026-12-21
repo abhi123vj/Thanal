@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { AccountGuard } from "@/features/account/components/account-guard";
 import { THEME_SCRIPT } from "@/features/account/components/theme";
 import { SessionProvider } from "@/features/auth/components/session-provider";
+import { ServiceWorker } from "@/features/offline/components/service-worker";
 import { getFirebaseSettings } from "@/server/env";
 import "./globals.css";
 
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <SessionProvider settings={getFirebaseSettings()}>
           <AccountGuard>{children}</AccountGuard>
         </SessionProvider>
+        <ServiceWorker />
       </body>
     </html>
   );

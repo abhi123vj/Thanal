@@ -17,3 +17,17 @@ it("prefers the one in use", () => {
   const active = { ...ears, id: "b", archived: false };
   expect(findSameName("Ringing ears", [ears, active])).toEqual({ kind: "custom", option: active });
 });
+
+const custom = [
+  { id: "t1", kind: "trigger" as const, label: "Late night", archived: false },
+  { id: "s1", kind: "symptom" as const, label: "Late night", archived: false },
+];
+
+it("compares names within one kind", () => {
+  expect(findSameName("late NIGHT", custom, undefined, "trigger")).toMatchObject({
+    kind: "custom",
+    option: { id: "t1" },
+  });
+  expect(findSameName("stress", custom, undefined, "trigger")).toMatchObject({ kind: "builtIn" });
+  expect(findSameName("Stress", custom, undefined, "symptom")).toBeNull();
+});

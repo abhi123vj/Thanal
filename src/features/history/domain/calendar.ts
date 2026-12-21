@@ -11,7 +11,9 @@ import {
   startOfMonth,
   weekdayOf,
 } from "@/lib/dates";
-import { countDays, countedDays, touchesRange } from "../../episodes/domain/days";
+import {
+  countDays, countedDays, type ReportedDay, touchesRange,
+} from "../../episodes/domain/days";
 import type { EpisodeFields } from "../../episodes/domain/episode";
 
 type Dated = Pick<EpisodeFields, "type" | "status" | "startDate" | "endDate">;
@@ -36,12 +38,20 @@ export function buildMonth(
   episodes: readonly Dated[],
   doses: readonly Taken[],
   lastDay: LocalDate,
+  checkIns: readonly ReportedDay[] = [],
 ): (CalendarDay | null)[][] {
   const from = startOfMonth(month);
   const to = endOfMonth(month);
   const touching = episodes.filter((e) => touchesRange(e, from, to));
-  const { migraine, headache } = countDays(touching, from, to);
-  const others = countDays(touching.filter((e) => e.type !== "migraine"), from, to).headache;
+  // D-41: a check-in that says yes marks its day too.
+  const { migraine, headache } = countDays(touching, from, to, checkIns);
+  const others = countDays(
+    touching.filter((e) => e.type !== "migraine"),
+    from,
+    to,
+    checkIns.filter((c) => c.hadHeadache && !c.hadMigraine),
+  ).headache;
+  const checkedIn = new Set(checkIns.map((c) => c.date));
   const episodeCounts = tally(touching.flatMap((e) => countedDays(e, from, to)));
   const doseCounts = tally(doses.map((d) => d.takenDate));
 
@@ -55,8 +65,10 @@ export function buildMonth(
       formatDate(date).replace(/ \d+$/, ""),
       kinds.filter(Boolean).join(" and "),
       episodeCount > 0 && plural(episodeCount, "episode"),
-      episodeCount === 0 && (doseCount > 0 ? "no episodes" : "nothing recorded"),
+      episodeCount === 0 &&
+        (doseCount > 0 || checkedIn.has(date) ? "no episodes" : "nothing recorded"),
       doseCount > 0 && plural(doseCount, "dose"),
+      checkedIn.has(date) && "checked in",
     ];
     cells.push({
       date,
@@ -86,10 +98,12 @@ export function lastCalendarDay(
   today: LocalDate,
   episodes: readonly Dated[],
   doses: readonly Taken[],
+  checkIns: readonly { date: LocalDate }[] = [],
 ): LocalDate {
   let last = today;
   for (const { startDate } of episodes) if (startDate > last) last = startDate;
   for (const { takenDate } of doses) if (takenDate > last) last = takenDate;
+  for (const { date } of checkIns) if (date > last) last = date;
   return last;
 }
 

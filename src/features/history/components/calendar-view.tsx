@@ -51,10 +51,10 @@ export function CalendarView({
   state: HistoryState;
   update: (change: Partial<HistoryState>) => void;
 }) {
-  const { episodes, doses } = useRecords();
+  const { episodes, doses, checkIns } = useRecords();
   const today = useToday();
-  const lastDay = lastCalendarDay(today, episodes, doses);
-  const weeks = buildMonth(month, episodes, doses, lastDay);
+  const lastDay = lastCalendarDay(today, episodes, doses, checkIns);
+  const weeks = buildMonth(month, episodes, doses, lastDay, checkIns);
   const headingId = useId();
   const grid = useRef<HTMLTableElement>(null);
 

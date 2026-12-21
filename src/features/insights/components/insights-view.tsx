@@ -6,14 +6,19 @@ import { useState } from "react";
 import { Page } from "@/components/page";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
-import { symptomLabel } from "@/features/options/domain/symptoms";
+import { describePeriod, EFFECT_LABELS, type Effect } from "@/features/medications/domain/medication";
+import { optionLabel, symptomLabel } from "@/features/options/domain/options";
 import { useRecords } from "@/features/records/components/records-provider";
 import { formatDate, monthOf, startOfMonth } from "@/lib/dates";
-import { count, episodeFacts, type Fact, medicationFacts, startDayNote } from "../domain/facts";
+import {
+  checkInFacts, count, episodeFacts, type Fact, medicationFacts, scaleFact, startDayNote,
+} from "../domain/facts";
 import {
   DEFAULT_MONTHS, formatRange, lastMonths, monthsLabel, RANGE_MONTHS, type RangeMonths,
 } from "../domain/ranges";
-import { episodeStats, firstRecordDate, medicationStats, monthlyStats } from "../domain/stats";
+import {
+  checkInStats, episodeStats, firstRecordDate, medicationStats, monthlyStats, type Tally,
+} from "../domain/stats";
 import { MonthTable } from "./month-table";
 import { useToday } from "./use-today";
 
@@ -24,15 +29,21 @@ const MonthChart = dynamic(() => import("./month-chart").then((m) => m.MonthChar
 });
 
 export function InsightsView() {
-  const { episodes, doses, customOptions, isComplete } = useRecords();
+  const { episodes, doses, medications, checkIns, customOptions, isComplete } = useRecords();
   const [months, setMonths] = useState<RangeMonths>(DEFAULT_MONTHS);
   const today = useToday();
   const range = lastMonths(months, today);
-  const stats = episodeStats(episodes, range);
+  const stats = episodeStats(episodes, range, checkIns);
   const medication = medicationStats(doses, range);
-  const firstRecord = firstRecordDate(episodes, doses);
-  const byMonth = monthlyStats(episodes, range, today, firstRecord);
-  const nothing = stats.headacheDays === 0 && medication.doses === 0;
+  const checkIn = checkInStats(checkIns, episodes, range);
+  const firstRecord = firstRecordDate(episodes, doses, checkIns);
+  const byMonth = monthlyStats(episodes, range, today, firstRecord, checkIns);
+  const nothing = stats.headacheDays === 0 && medication.doses === 0 && checkIn.days === 0;
+  /** MED-8, when the doses are all of one medication in the list. */
+  const periodOf = (ids: readonly string[]) => {
+    const found = ids.length === 1 && medications.find((m) => m.id === ids[0]);
+    return found ? describePeriod(found) : null;
+  };
 
   return (
     <Page title="Insights" wide>
@@ -122,6 +133,22 @@ export function InsightsView() {
             )}
           </Card>
 
+          {stats.triggers.answered > 0 && (
+            <Card aria-labelledby="triggers">
+              <h2 id="triggers" className="text-lg font-semibold">
+                Possible triggers
+              </h2>
+              <p className="text-sm text-text-muted">
+                How often each was recorded alongside an episode. This shows what you noticed
+                beforehand, not what caused an attack.
+              </p>
+              <TallyList
+                tally={stats.triggers}
+                label={(id) => optionLabel("trigger", id, customOptions)}
+              />
+            </Card>
+          )}
+
           <section aria-labelledby="medication">
             <h2 id="medication" className="mb-2 text-lg font-semibold">
               Medication
@@ -136,16 +163,44 @@ export function InsightsView() {
                     {medication.medications.map((m) => (
                       <li key={m.name}>
                         <span className="block font-medium break-words">{m.name}</span>
-                        <span>
+                        <span className="block">
                           {count(m.doses, "dose")} on {count(m.days, "day")}
+                        </span>
+                        {periodOf(m.medicationIds) && (
+                          <span className="block text-sm text-text-muted">
+                            {periodOf(m.medicationIds)}
+                          </span>
+                        )}
+                        <span className="block text-sm">
+                          Did it help? {effectsText(m.effects)}
                         </span>
                       </li>
                     ))}
                   </ul>
                 </Card>
+                <p className="mt-2 text-sm text-text-muted">
+                  Your own answers to &ldquo;Did it help?&rdquo;, counted by dose. Listed by name,
+                  not by how well they worked.
+                </p>
               </>
             )}
           </section>
+
+          {checkIn.days > 0 && (
+            <section aria-labelledby="check-ins">
+              <h2 id="check-ins" className="mb-2 text-lg font-semibold">
+                Daily check-ins
+              </h2>
+              <FactCards
+                facts={[
+                  ...checkInFacts(checkIn),
+                  ...checkIn.custom.map(({ id, summary }) =>
+                    scaleFact(optionLabel("check_in_factor", id, customOptions), summary),
+                  ),
+                ]}
+              />
+            </section>
+          )}
         </div>
       )}
       <Link
@@ -155,6 +210,35 @@ export function InsightsView() {
         Create a report or export
       </Link>
     </Page>
+  );
+}
+
+const EFFECT_ORDER: Effect[] = ["good", "some", "none"];
+
+/** MED-9: counts of the user's own answers, with the doses that have none. */
+const effectsText = (effects: Record<Effect | "notRecorded", number>) =>
+  [
+    ...EFFECT_ORDER.map((e) => `${EFFECT_LABELS[e]} ${effects[e]}`),
+    `no answer ${effects.notRecorded}`,
+  ].join(", ");
+
+function TallyList({ tally, label }: { tally: Tally; label: (id: string) => string }) {
+  return (
+    <>
+      <p className="mt-1 text-sm text-text-muted">
+        From the {count(tally.answered, "episode")} with any recorded
+      </p>
+      <ul className="mt-2">
+        {tally.items.map((item) => (
+          <li key={item.id} className="flex justify-between gap-4 py-1">
+            <span className="min-w-0 break-words">{label(item.id)}</span>
+            <span className="shrink-0 tabular-nums">
+              {item.count} of {tally.answered}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

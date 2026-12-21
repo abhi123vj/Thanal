@@ -17,7 +17,9 @@ import { episodeStats, medicationStats } from "@/features/insights/domain/stats"
 import { useRecords } from "@/features/records/components/records-provider";
 import { useOnline } from "@/features/records/components/sync-status";
 import { isLocalDate, type LocalDate } from "@/lib/dates";
-import { dosesIn, doseTable, episodesIn, episodeTable } from "../domain/tables";
+import {
+  checkInsIn, checkInTable, dosesIn, doseTable, episodesIn, episodeTable,
+} from "../domain/tables";
 import { downloadCsv, fileName, printReport } from "./download";
 import { ReportDocument } from "./report-document";
 import "./report.css";
@@ -30,7 +32,8 @@ function rangeError({ from, to }: DateRange, today: LocalDate): string | null {
 
 export function ReportsView() {
   const records = useRecords();
-  const { episodes, doses, customOptions, isComplete, hasUnsynced, unreadableCount } = records;
+  const { episodes, doses, customOptions, checkIns, isComplete, hasUnsynced, unreadableCount } =
+    records;
   const online = useOnline();
   const today = useToday();
   const [months, setMonths] = useState<RangeMonths | null>(DEFAULT_MONTHS);
@@ -39,10 +42,12 @@ export function ReportsView() {
 
   const range = months === null ? chosen : lastMonths(months, today);
   const error = rangeError(range, today);
+  const rangeCheckIns = error ? [] : checkInsIn(checkIns, range);
   const empty =
     !error &&
-    episodeStats(episodes, range).headacheDays === 0 &&
-    medicationStats(doses, range).doses === 0;
+    episodeStats(episodes, range, checkIns).headacheDays === 0 &&
+    medicationStats(doses, range).doses === 0 &&
+    rangeCheckIns.length === 0;
   const blocked = Boolean(error) || empty;
 
   const warnings = [
@@ -132,7 +137,7 @@ export function ReportsView() {
         </div>
         <Card>
           <h2 className="font-semibold">Export CSV</h2>
-          <p className="text-sm text-text-muted">Two files for a spreadsheet, for the same dates.</p>
+          <p className="text-sm text-text-muted">Files for a spreadsheet, for the same dates.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button
               variant="outline"
@@ -160,6 +165,21 @@ export function ReportsView() {
               <Download aria-hidden />
               Doses
             </Button>
+            {rangeCheckIns.length > 0 && (
+              <Button
+                variant="outline"
+                disabled={blocked}
+                onClick={() =>
+                  downloadCsv(
+                    fileName("check-ins", range),
+                    checkInTable(rangeCheckIns, customOptions),
+                  )
+                }
+              >
+                <Download aria-hidden />
+                Check-ins
+              </Button>
+            )}
           </div>
         </Card>
         <p className="text-sm text-text-muted">

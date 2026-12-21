@@ -26,6 +26,7 @@ const EMPTY: Omit<Records, "userId"> = {
   medications: [],
   doses: [],
   customOptions: [],
+  checkIns: [],
   pendingIds: new Set(),
   hasUnsynced: false,
   isComplete: false,

@@ -6,19 +6,23 @@ import {
 } from "@/features/episodes/domain/episode";
 import { MonthTable } from "@/features/insights/components/month-table";
 import {
-  count, episodeFacts, type Fact, medicationFacts, startDayNote,
+  checkInFacts, count, episodeFacts, type Fact, HEADACHE_DAYS, medicationFacts, scaleFact,
+  startDayNote,
 } from "@/features/insights/domain/facts";
-import { type DateRange, formatRange } from "@/features/insights/domain/ranges";
+import { type DateRange, formatRange, previousRange } from "@/features/insights/domain/ranges";
 import {
-  episodeStats, firstRecordDate, medicationStats, monthlyStats,
+  checkInStats, type EpisodeStats, episodeStats, firstRecordDate, medicationStats, monthlyStats,
 } from "@/features/insights/domain/stats";
 import {
-  CATEGORY_LABELS, type Dose, EFFECT_LABELS, type Effect,
+  AURA_ANSWER_LABELS, auraTypeLabel, locationLabel, qualityLabel,
+} from "@/features/episodes/domain/details";
+import {
+  CATEGORY_LABELS, describePeriod, type Dose, EFFECT_LABELS, type Effect,
 } from "@/features/medications/domain/medication";
-import { symptomLabel } from "@/features/options/domain/symptoms";
+import { optionLabel, symptomLabel } from "@/features/options/domain/options";
 import type { Records } from "@/features/records/data/records";
 import { formatDate, type LocalDate, localTimeOf, monthOf, startOfMonth } from "@/lib/dates";
-import { dosesIn, episodesIn } from "../domain/tables";
+import { dosesIn, episodesIn, reliefText } from "../domain/tables";
 
 const NOT_RECORDED = "Not recorded";
 const EFFECT_ORDER: Effect[] = ["good", "some", "none"];
@@ -37,11 +41,16 @@ export function ReportDocument({
   includeNotes: boolean;
   warnings: readonly string[];
 }) {
-  const { episodes, doses, customOptions } = records;
-  const stats = episodeStats(episodes, range);
+  const { episodes, doses, customOptions, checkIns, medications } = records;
+  const stats = episodeStats(episodes, range, checkIns);
   const medication = medicationStats(doses, range);
-  const firstRecord = firstRecordDate(episodes, doses);
-  const months = monthlyStats(episodes, range, today, firstRecord).filter(
+  const checkIn = checkInStats(checkIns, episodes, range);
+  const firstRecord = firstRecordDate(episodes, doses, checkIns);
+  const before = previousRange(range);
+  // Before the first record there is nothing to compare with, which is not zero.
+  const comparable = firstRecord !== null && firstRecord <= before.to;
+  const previous = episodeStats(episodes, before, checkIns);
+  const months = monthlyStats(episodes, range, today, firstRecord, checkIns).filter(
     (m) => m.coverage !== "none",
   );
   const listed = episodesIn(episodes, range);
@@ -49,6 +58,26 @@ export function ReportDocument({
   const takenDoses = dosesIn(doses, range);
   const symptomNames = (e: Episode) =>
     e.symptomIds.map((id) => symptomLabel(id, customOptions)).join(", ") || NOT_RECORDED;
+  /** v1.1 details, only when recorded, so older episodes read as before. */
+  const details = (e: Episode) =>
+    [
+      e.painLocationIds.length > 0 && `Location: ${e.painLocationIds.map(locationLabel).join(", ")}`,
+      e.painQualityIds.length > 0 &&
+        `Pain was: ${e.painQualityIds.map(qualityLabel).join(", ")}`,
+      e.aura &&
+        `Aura: ${AURA_ANSWER_LABELS[e.aura.present]}${
+          e.aura.typeIds.length ? ` (${e.aura.typeIds.map(auraTypeLabel).join(", ")})` : ""
+        }`,
+      e.triggerIds.length > 0 &&
+        `Possible triggers: ${e.triggerIds
+          .map((id) => optionLabel("trigger", id, customOptions))
+          .join(", ")}`,
+      e.reliefMethods.length > 0 && `Other relief: ${reliefText(e, customOptions)}`,
+    ].filter((line): line is string => Boolean(line));
+  const periodOf = (ids: readonly string[]) => {
+    const found = ids.length === 1 && medications.find((m) => m.id === ids[0]);
+    return found ? describePeriod(found) : null;
+  };
 
   return (
     <article aria-label="Report preview" className="report grid gap-6 rounded-xl bg-surface p-4 [&_h2]:text-lg [&_h2]:font-semibold">
@@ -73,6 +102,18 @@ export function ReportDocument({
         <h2>Summary</h2>
         <FactTable facts={[...episodeFacts(stats), ...medicationFacts(medication)]} />
         <p className="mt-2 text-sm text-text-muted">{startDayNote(stats.startDayOnly)}</p>
+      </section>
+
+      <section className="keep-together">
+        <h2>Compared with the period before</h2>
+        {comparable ? (
+          <ComparisonTable current={stats} previous={previous} before={before} range={range} />
+        ) : (
+          <p>
+            There are no records from before {formatDate(range.from)}, so there is nothing to
+            compare with.
+          </p>
+        )}
       </section>
 
       <section>
@@ -106,6 +147,38 @@ export function ReportDocument({
         )}
       </section>
 
+      {stats.locations.answered > 0 && (
+        <section className="keep-together">
+          <h2>Pain location</h2>
+          <p className="text-sm text-text-muted">
+            From the {count(stats.locations.answered, "episode")} with a location recorded, out of{" "}
+            {stats.episodes}
+          </p>
+          <Tally
+            items={stats.locations.items.map(({ id, count: uses }) => ({
+              name: locationLabel(id),
+              value: `${uses} of ${stats.locations.answered}`,
+            }))}
+          />
+        </section>
+      )}
+
+      {stats.triggers.answered > 0 && (
+        <section className="keep-together">
+          <h2>Possible triggers</h2>
+          <p className="text-sm text-text-muted">
+            Recorded alongside {count(stats.triggers.answered, "episode")}, out of{" "}
+            {stats.episodes}. What the person noticed beforehand, not a cause.
+          </p>
+          <Tally
+            items={stats.triggers.items.map(({ id, count: uses }) => ({
+              name: optionLabel("trigger", id, customOptions),
+              value: `${uses} of ${stats.triggers.answered}`,
+            }))}
+          />
+        </section>
+      )}
+
       <section className="keep-together">
         <h2>Daily activity</h2>
         <Tally
@@ -134,6 +207,7 @@ export function ReportDocument({
                   <span className="block break-words">
                     <span className="font-medium">{m.name}</span> ({CATEGORY_LABELS[m.category]}):{" "}
                     {count(m.doses, "dose")} on {count(m.days, "day")}
+                    {periodOf(m.medicationIds) && `. ${periodOf(m.medicationIds)}`}
                   </span>
                   <span className="block">
                     {EFFECT_ORDER.map((e) => `${EFFECT_LABELS[e]} ${m.effects[e]}`).join(", ")},{" "}
@@ -145,6 +219,23 @@ export function ReportDocument({
           </>
         )}
       </section>
+
+      {checkIn.days > 0 && (
+        <section className="keep-together">
+          <h2>Daily check-ins</h2>
+          <FactTable
+            facts={[
+              ...checkInFacts(checkIn),
+              ...checkIn.custom.map(({ id, summary }) =>
+                scaleFact(optionLabel("check_in_factor", id, customOptions), summary),
+              ),
+            ]}
+          />
+          <p className="mt-2 text-sm text-text-muted">
+            Scores are from 1, low, to 5, high. Days without a check-in were not asked about.
+          </p>
+        </section>
+      )}
 
       <section>
         <h2>Episodes</h2>
@@ -162,6 +253,11 @@ export function ReportDocument({
                   {e.impact ? IMPACT_LABELS[e.impact] : NOT_RECORDED}.
                 </p>
                 <p className="break-words">Symptoms: {symptomNames(e)}</p>
+                {details(e).map((line) => (
+                  <p key={line} className="break-words">
+                    {line}
+                  </p>
+                ))}
                 {taken.length > 0 && (
                   <p className="break-words">Medication: {taken.map(doseText).join("; ")}</p>
                 )}
@@ -218,7 +314,58 @@ const timeText = (d: Dose) =>
 const doseText = (d: Dose) =>
   `${d.medicationName}${d.dose ? ` ${d.dose}` : ""}, helped: ${
     d.effect ? EFFECT_LABELS[d.effect] : "not recorded"
-  }`;
+  }${d.sideEffects ? `, side effects: ${d.sideEffects}` : ""}`;
+
+/** REP-6. The same number of days, ending the day before the report starts. */
+function ComparisonTable({
+  current,
+  previous,
+  before,
+  range,
+}: {
+  current: EpisodeStats;
+  previous: EpisodeStats;
+  before: DateRange;
+  range: DateRange;
+}) {
+  const severity = (s: EpisodeStats) =>
+    s.severity.average === null ? NOT_RECORDED : `${s.severity.average.toFixed(1)} of 10`;
+  const rows = [
+    { name: "Episodes", now: String(current.episodes), then: String(previous.episodes) },
+    { name: "Migraine days", now: String(current.migraineDays), then: String(previous.migraineDays) },
+    { name: HEADACHE_DAYS, now: String(current.headacheDays), then: String(previous.headacheDays) },
+    { name: "Average severity", now: severity(current), then: severity(previous) },
+  ];
+  return (
+    <table className="w-full">
+      <caption className="sr-only">This period and the one before it</caption>
+      <thead>
+        <tr className="border-b border-control/40 text-left align-bottom">
+          <th scope="col" className="py-1.5 pr-3 font-normal">
+            <span className="sr-only">Figure</span>
+          </th>
+          <th scope="col" className="py-1.5 pr-3 font-medium">
+            {formatRange(range)}
+          </th>
+          <th scope="col" className="py-1.5 font-medium">
+            {formatRange(before)}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ name, now, then }) => (
+          <tr key={name} className="border-b border-control/40 align-top">
+            <th scope="row" className="py-1.5 pr-3 text-left font-normal">
+              {name}
+            </th>
+            <td className="py-1.5 pr-3 tabular-nums">{now}</td>
+            <td className="py-1.5 tabular-nums">{then}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 function Notes({ about, text }: { about?: string; text: string }) {
   return (

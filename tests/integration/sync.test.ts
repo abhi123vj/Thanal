@@ -9,6 +9,7 @@ import {
   waitForPendingWrites,
 } from "firebase/firestore";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { saveCheckIn } from "@/features/check-ins/data/check-ins";
 import { createEpisode, deleteEpisode, updateEpisode } from "@/features/episodes/data/episodes";
 import { endedAt, newEpisode } from "@/features/episodes/domain/episode";
 import { createDose, createMedication } from "@/features/medications/data/medications";
@@ -142,6 +143,8 @@ it("keeps doses, without their link, when their episode is deleted", async () =>
     category: "acute",
     usualDose: null,
     archived: false,
+    startedOn: null,
+    stoppedOn: null,
   });
   createDose("ana", newDose(medication, new Date(), zone, id));
   createDose("ana", newDose(medication, new Date(), zone, null));
@@ -151,4 +154,30 @@ it("keeps doses, without their link, when their episode is deleted", async () =>
   await vi.waitFor(() => expect(onPhone.now?.hasUnsynced).toBe(false));
   expect(onPhone.now).toMatchObject({ episodes: [], failedCount: 0 });
   expect(onPhone.now?.doses.map((d) => d.episodeId)).toEqual([null, null]);
+});
+
+describe("check-ins on two devices", () => {
+  it("keeps the answers both made offline for the same day (D-41)", async () => {
+    const onPhone = watch(phone);
+    await ready(onPhone);
+    await disableNetwork(phone);
+    saveCheckIn("ana", undefined, "2026-12-20", zone, { stress: 2, hadHeadache: false });
+
+    const onLaptop = watch(laptop);
+    await ready(onLaptop);
+    await disableNetwork(laptop);
+    saveCheckIn("ana", undefined, "2026-12-20", zone, { wellbeing: 4 });
+
+    await enableNetwork(phone);
+    await waitForPendingWrites(phone);
+    await enableNetwork(laptop);
+    await waitForPendingWrites(laptop);
+
+    const saved = (await getDoc(doc(phone, "users/ana/checkIns/2026-12-20"))).data();
+    expect(saved).toMatchObject({ stress: 2, hadHeadache: false, wellbeing: 4 });
+    await vi.waitFor(
+      () => expect(onPhone.now?.checkIns[0]).toMatchObject({ stress: 2, wellbeing: 4 }),
+      { timeout: 5000 },
+    );
+  });
 });

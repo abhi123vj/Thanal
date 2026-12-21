@@ -1,5 +1,7 @@
 import { formatDuration } from "@/lib/dates";
-import { type EpisodeStats, type MedicationStats, MIN_FOR_AVERAGE } from "./stats";
+import {
+  type CheckInStats, type EpisodeStats, type MedicationStats, MIN_FOR_AVERAGE, type ScaleSummary,
+} from "./stats";
 
 /** One statistic in words. Insights and reports both use these, so they agree. */
 export type Fact = {
@@ -14,13 +16,17 @@ export const HEADACHE_DAYS = "Headache days (including migraine)";
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function episodeFacts(stats: EpisodeStats): Fact[] {
-  const { episodes, severity, duration, startedBefore } = stats;
+  const { episodes, severity, duration, startedBefore, checkInOnlyDays } = stats;
+  const fromCheckIns =
+    checkInOnlyDays > 0
+      ? `${checkInOnlyDays} of them only from a daily check-in, with no episode logged`
+      : null;
   const from = (n: number) => `from ${n} of ${count(episodes, "episode")}`;
   const needs = (what: string, n: number) =>
     `Needs ${MIN_FOR_AVERAGE} episodes with ${what} recorded. ${n || "None"} so far.`;
   return [
     { name: "Migraine days", value: String(stats.migraineDays), basis: null },
-    { name: HEADACHE_DAYS, value: String(stats.headacheDays), basis: null },
+    { name: HEADACHE_DAYS, value: String(stats.headacheDays), basis: fromCheckIns },
     {
       name: "Episodes",
       value: String(episodes),
@@ -71,4 +77,36 @@ export function startDayNote(affected: number): string {
   return affected === 0
     ? rule
     : `${rule} That applies to ${count(affected, "episode")} here, so the days may be undercounted.`;
+}
+
+/** "3.4 out of 5, from 6 check-ins", or what is still missing. */
+export function scaleFact(name: string, { count: n, average }: ScaleSummary): Fact {
+  return average === null
+    ? {
+        name,
+        value: null,
+        basis: `Needs ${MIN_FOR_AVERAGE} check-ins with an answer. ${n || "None"} so far.`,
+      }
+    : { name, value: average.toFixed(1), basis: `out of 5, from ${count(n, "check-in")}` };
+}
+
+export const SCALE_NAMES = {
+  wellbeing: "Average wellbeing",
+  sleepQuality: "Average sleep quality",
+  stress: "Average stress",
+  hydration: "Average drinking",
+} as const;
+
+export function checkInFacts(stats: CheckInStats): Fact[] {
+  return [
+    { name: "Days checked in", value: String(stats.days), basis: null },
+    {
+      name: "Days reported without headache",
+      value: String(stats.clearDays),
+      basis: "from check-ins, on days with no episode logged",
+    },
+    ...(Object.keys(SCALE_NAMES) as (keyof typeof SCALE_NAMES)[])
+      .filter((field) => stats.scales[field].count > 0)
+      .map((field) => scaleFact(SCALE_NAMES[field], stats.scales[field])),
+  ];
 }

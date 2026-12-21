@@ -1,5 +1,5 @@
 import {
-  addMonths, formatDate, type LocalDate, monthOf, startOfMonth,
+  addDays, addMonths, daysBetween, formatDate, type LocalDate, monthOf, startOfMonth,
 } from "@/lib/dates";
 
 /** Both days included. */
@@ -19,3 +19,9 @@ export const lastMonths = (count: number, today: LocalDate): DateRange => ({
 
 export const formatRange = ({ from, to }: DateRange) =>
   from === to ? formatDate(from) : `${formatDate(from)} to ${formatDate(to)}`;
+
+/** The same number of days, ending the day before (REP-6). */
+export function previousRange({ from, to }: DateRange): DateRange {
+  const length = daysBetween(from, to) + 1;
+  return { from: addDays(from, -length), to: addDays(from, -1) };
+}

@@ -12,9 +12,12 @@ import { VerifyEmail } from "./verify-email";
 
 const links = [
   { href: "/settings/symptoms", label: "Symptoms" },
+  { href: "/settings/triggers", label: "Possible triggers" },
+  { href: "/settings/relief", label: "Relief methods" },
   { href: "/settings/medications", label: "Medications" },
+  { href: "/settings/check-in", label: "Daily check-in" },
   { href: "/reports", label: "Reports" },
-];
+] as const;
 
 export function Settings() {
   const session = useSession();

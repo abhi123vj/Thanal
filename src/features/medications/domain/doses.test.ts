@@ -16,6 +16,8 @@ const med = (id: string, archived = false): Medication => ({
   category: "acute",
   usualDose: null,
   archived,
+  startedOn: null,
+  stoppedOn: null,
 });
 const at = (iso: string) => new Date(iso);
 

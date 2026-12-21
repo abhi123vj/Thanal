@@ -37,7 +37,7 @@ beforeEach(() => {
   data.createEpisode.mockReturnValue("new");
   records = {
     userId: "u", status: "ready", profile: null, episodes: [], medications: [], doses: [],
-    customOptions: [], pendingIds: new Set(), hasUnsynced: false, isComplete: true,
+    customOptions: [], checkIns: [], pendingIds: new Set(), hasUnsynced: false, isComplete: true,
     failedCount: 0, unreadableCount: 0,
   };
 });

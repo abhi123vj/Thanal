@@ -80,11 +80,11 @@ describe("medication", () => {
       doses: 5,
       medications: [
         {
-          name: "Ibuprofen", category: "acute", days: 1, doses: 1,
+          name: "Ibuprofen", medicationIds: ["m2"], category: "acute", days: 1, doses: 1,
           effects: { none: 1, some: 0, good: 0, notRecorded: 0 },
         },
         {
-          name: "Sumatriptan", category: "acute", days: 3, doses: 4,
+          name: "Sumatriptan", medicationIds: ["m1"], category: "acute", days: 3, doses: 4,
           effects: { none: 0, some: 1, good: 2, notRecorded: 1 },
         },
       ],

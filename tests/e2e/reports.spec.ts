@@ -93,7 +93,10 @@ test("own dates, and a range with nothing in it", async ({ page }) => {
   await page.getByLabel("First day").fill("2026-11-10");
   await page.getByLabel("Last day").fill("2026-11-12");
   await expect(report(page)).toContainText("10 November 2026 to 12 November 2026");
-  await expect(report(page).getByRole("row", { name: /^Headache days/ })).toContainText("3");
+  // The first table is the summary; the comparison follows it.
+  await expect(report(page).getByRole("row", { name: /^Headache days/ }).first()).toContainText(
+    "3",
+  );
   await expectNoSidewaysScroll(page);
 
   await page.getByLabel("First day").fill("2026-11-13");

@@ -174,6 +174,23 @@ Scripts need a nonce made per request in `proxy.ts`; the browser may connect onl
 ### D-40 Google sign-in and unverified accounts (Proposed, decide before M9)
 SEC-12 is not fully met by Firebase's defaults. With one account per address, a Google sign-in with a Gmail address takes over an unverified password account of the same address and removes its password; the owner then sees any records the other person made. Options: require verification before logging for password accounts, or accept the risk for a private beta.
 
+## Decisions from building v1.1 to v1.3, 21 December 2026
+
+### D-41 Check-ins: one record a day, merged by answer, and counted as yes only (Accepted)
+- **Same day on two devices:** the record's ID is its date. Answers are optional fields, and a device that has not seen the day merges its answers into it, so each device keeps the other's. Two answers to the same question: the later sync wins.
+- **Day counts:** a check-in that says headache or migraine adds its day to headache days, and to migraine days for a migraine. One that says no removes nothing, because an episode is a record too. Figures say how many days come only from check-ins.
+- **"Days reported without headache"** are check-ins that say no, on days with no episode. Nothing else is ever called headache-free (D-03).
+- **Questions shown:** `checkInFactorIds` lists the built-in questions shown. The user's own questions show unless archived.
+
+### D-42 Fields added after v1.0 are optional in the rules (Accepted)
+Episodes, medications, doses and profiles may lack the fields added in v1.1 to v1.3, and the app reads a missing one as "not recorded". So v1.0 records stay valid and a browser still running v1.0 can keep saving. A later release may require them, after the app writes them everywhere. A partial schema fills in defaults, so updates send only the fields they change.
+
+### D-43 The service worker is written by hand (Accepted)
+`public/sw.js`, no library. Pages are fetched from the network first and kept for when there is none; build files are kept and served from the cache. Pages hold no health records, so nothing is cleared at sign-out. It is not registered in development.
+
+### D-44 Detail keys (Accepted)
+Pain locations, pain characteristics and aura types are fixed lists in `features/episodes/domain/details.ts`. Left and right are the person's own. The head map stores the same location keys as the list. Triggers and relief methods are custom options, like symptoms.
+
 ## Open questions
 
 | ID | Question | Working default | Needed by |

@@ -7,6 +7,15 @@ import {
   type LocalTime,
   toInstant,
 } from "@/lib/dates";
+import {
+  AURA_ANSWERS,
+  HELPED,
+  MAX_AURA_TYPES,
+  MAX_LOCATIONS,
+  MAX_QUALITIES,
+  MAX_RELIEF,
+  MAX_TRIGGERS,
+} from "./details";
 
 export const EPISODE_TYPES = ["migraine", "headache", "unsure"] as const;
 export const PRECISIONS = ["exact", "approximate", "dateOnly"] as const;
@@ -33,6 +42,20 @@ export const IMPACT_LABELS: Record<Impact, string> = {
 };
 
 const localDate = z.string().refine(isLocalDate, "Choose a valid date.");
+const optionId = z.string().min(1).max(64);
+const ids = (max: number) => z.array(optionId).max(max);
+
+/** EP-13. null is "not recorded". Types are only kept when there was an aura. */
+export const auraSchema = z
+  .object({ present: z.enum(AURA_ANSWERS), typeIds: ids(MAX_AURA_TYPES) })
+  .nullable();
+export type Aura = z.infer<typeof auraSchema>;
+
+/** EP-14. Each method once, with the answer to "Did it help?" */
+export const reliefSchema = z
+  .array(z.object({ id: optionId, helped: z.enum(HELPED).nullable() }))
+  .max(MAX_RELIEF);
+export type Relief = z.infer<typeof reliefSchema>[number];
 
 const fields = z.object({
   type: z.enum(EPISODE_TYPES),
@@ -50,6 +73,12 @@ const fields = z.object({
   impact: z.enum(IMPACTS).nullable(),
   notes: z.string().min(1).max(MAX_NOTES).nullable(),
   detailsDismissed: z.boolean(),
+  // v1.1. Records from v1.0 lack these, which means "not recorded".
+  painLocationIds: ids(MAX_LOCATIONS).default([]),
+  painQualityIds: ids(MAX_QUALITIES).default([]),
+  triggerIds: ids(MAX_TRIGGERS).default([]),
+  aura: auraSchema.default(null),
+  reliefMethods: reliefSchema.default([]),
 });
 
 /** Issue paths are "startAt" or "endAt", so forms can show them by the field. */
@@ -58,6 +87,9 @@ export const episodeFieldsSchema = fields.superRefine((e, context) => {
     context.addIssue({ code: "custom", path: [path], message });
   const matches = (at: Date, date: string) => localDateOf(at, e.timeZone) === date;
 
+  if (e.aura && e.aura.present !== "yes" && e.aura.typeIds.length > 0) {
+    context.addIssue({ code: "custom", path: ["aura"], message: "No aura, so no aura type." });
+  }
   if (!matches(e.startAt, e.startDate)) fail("startAt", "The start date and time do not match.");
   if (e.status === "ongoing") {
     if (e.endAt || e.endDate || e.endPrecision) fail("endAt", "An ongoing episode has no end.");
@@ -98,8 +130,18 @@ export function newEpisode(now: Date, timeZone: string): EpisodeFields {
     impact: null,
     notes: null,
     detailsDismissed: false,
+    ...NO_DETAILS,
   };
 }
+
+/** The v1.1 details, all "not recorded". */
+export const NO_DETAILS = {
+  painLocationIds: [],
+  painQualityIds: [],
+  triggerIds: [],
+  aura: null,
+  reliefMethods: [],
+} satisfies Partial<EpisodeFields>;
 
 export function startedAt(
   at: Date,

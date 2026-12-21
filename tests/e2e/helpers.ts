@@ -101,14 +101,25 @@ export async function userIdOf(email: string): Promise<string> {
   return found.localId;
 }
 
-type Value = string | number | boolean | null | Date | string[];
+type Value =
+  | string
+  | number
+  | boolean
+  | null
+  | Date
+  | readonly Value[]
+  | { readonly [key: string]: Value };
 const encode = (value: Value): object => {
   if (value === null) return { nullValue: null };
   if (value instanceof Date) return { timestampValue: value.toISOString() };
   if (Array.isArray(value)) return { arrayValue: { values: value.map(encode) } };
   if (typeof value === "number") return { integerValue: String(value) };
   if (typeof value === "boolean") return { booleanValue: value };
-  return { stringValue: value };
+  if (typeof value === "object") {
+    const fields = Object.entries(value).map(([k, v]) => [k, encode(v)]);
+    return { mapValue: { fields: Object.fromEntries(fields) } };
+  }
+  return { stringValue: value as string };
 };
 
 /**
@@ -117,7 +128,7 @@ const encode = (value: Value): object => {
  */
 export async function seed(
   user: User,
-  collection: "episodes" | "medications" | "medicationLogs" | "customOptions",
+  collection: "episodes" | "medications" | "medicationLogs" | "customOptions" | "checkIns",
   records: ({ id?: string } & Record<string, Value>)[],
 ): Promise<void> {
   const now = new Date();

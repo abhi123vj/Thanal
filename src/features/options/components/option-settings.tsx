@@ -1,14 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { updateProfile } from "@/features/account/data/profile";
 import { useRecords } from "@/features/records/components/records-provider";
-import { createSymptom, updateSymptom } from "../data/options";
-import { BUILT_IN_SYMPTOMS, type CustomOption, customOptionFieldsSchema } from "../domain/symptoms";
+import { createOption, updateOption } from "../data/options";
+import {
+  BUILT_IN,
+  type CustomOption,
+  customOptionFieldsSchema,
+  KIND_WORDS,
+  type OptionKind,
+} from "../domain/options";
 import { findSameName, type NameMatch } from "./symptom-names";
 
 const labelError = (label: string): string | null => {
@@ -16,13 +21,16 @@ const labelError = (label: string): string | null => {
   return result.success ? null : (result.error.issues[0]?.message ?? "Enter another name.");
 };
 
-/** Add, rename, archive and hide symptoms (SYM-2, SYM-3). */
-export function SymptomSettings() {
+/** Add, rename, archive and hide options of one kind (SYM-2, SYM-3, TRG-2). */
+export function OptionSettings({ kind }: { kind: OptionKind }) {
   const { userId, customOptions, profile } = useRecords();
   const [message, setMessage] = useState("");
+  const words = KIND_WORDS[kind];
+  const builtIn = BUILT_IN[kind];
   const hiddenIds = profile?.hiddenOptionIds ?? [];
-  const active = customOptions.filter((o) => !o.archived);
-  const archived = customOptions.filter((o) => o.archived);
+  const own = customOptions.filter((o) => o.kind === kind);
+  const active = own.filter((o) => !o.archived);
+  const archived = own.filter((o) => o.archived);
 
   const setShown = (id: string, label: string, shown: boolean) => {
     const others = hiddenIds.filter((hidden) => hidden !== id);
@@ -30,39 +38,46 @@ export function SymptomSettings() {
     setMessage(`${label} is ${shown ? "shown" : "hidden"}.`);
   };
   const setArchived = (option: CustomOption, isArchived: boolean) => {
-    updateSymptom(userId, option, { archived: isArchived });
+    updateOption(userId, option, { archived: isArchived });
     setMessage(`${option.label} is ${isArchived ? "archived" : "restored"}.`);
   };
 
   return (
-    <Page title="Symptoms" back={{ href: "/settings", label: "Settings" }}>
+    <>
       <p role="status" className="mb-3 text-sm text-text-muted empty:hidden">
         {message}
       </p>
       <div className="space-y-4">
-        <Card aria-labelledby="your-symptoms">
-          <h2 id="your-symptoms" className="mb-2 text-lg font-semibold">
-            Your symptoms
+        <Card aria-labelledby={`your-${kind}`}>
+          <h2 id={`your-${kind}`} className="mb-2 text-lg font-semibold">
+            {kind === "check_in_factor" ? "Your own questions" : `Your ${words.many}`}
           </h2>
+          {kind === "check_in_factor" && (
+            <p className="mb-2 text-sm text-text-muted">
+              Each one is answered from 1, low, to 5, high.
+            </p>
+          )}
           <ul>
             {active.map((option) => (
-              <OwnSymptom
+              <OwnOption
                 key={option.id}
                 option={option}
                 all={customOptions}
+                kind={kind}
                 onRename={(label) => {
-                  updateSymptom(userId, option, { label });
+                  updateOption(userId, option, { label });
                   setMessage(`Renamed to ${label}.`);
                 }}
                 onArchive={() => setArchived(option, true)}
               />
             ))}
           </ul>
-          <AddSymptom
+          <AddOption
             all={customOptions}
+            kind={kind}
             hiddenIds={hiddenIds}
             onAdd={(label) => {
-              createSymptom(userId, label);
+              createOption(userId, kind, label);
               setMessage(`${label} is added.`);
             }}
             onReuse={(match) =>
@@ -74,8 +89,8 @@ export function SymptomSettings() {
         </Card>
 
         {archived.length > 0 && (
-          <Card aria-labelledby="archived-symptoms">
-            <h2 id="archived-symptoms" className="text-lg font-semibold">
+          <Card aria-labelledby={`archived-${kind}`}>
+            <h2 id={`archived-${kind}`} className="text-lg font-semibold">
               Archived
             </h2>
             <p className="mb-2 text-sm text-text-muted">
@@ -98,41 +113,45 @@ export function SymptomSettings() {
           </Card>
         )}
 
-        <Card aria-labelledby="built-in-symptoms">
-          <h2 id="built-in-symptoms" className="text-lg font-semibold">
-            Built-in symptoms
-          </h2>
-          <p className="mb-2 text-sm text-text-muted">
-            Clear the ones you do not need. Past records still show them.
-          </p>
-          <ul>
-            {BUILT_IN_SYMPTOMS.map(({ id, label }) => (
-              <li key={id}>
-                <label className="flex min-h-11 items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={!hiddenIds.includes(id)}
-                    onChange={(event) => setShown(id, label, event.target.checked)}
-                    className="size-5 shrink-0 accent-primary"
-                  />
-                  {label}
-                </label>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        {builtIn.length > 0 && (
+          <Card aria-labelledby={`built-in-${kind}`}>
+            <h2 id={`built-in-${kind}`} className="text-lg font-semibold">
+              Built-in {words.many}
+            </h2>
+            <p className="mb-2 text-sm text-text-muted">
+              Clear the ones you do not need. Past records still show them.
+            </p>
+            <ul>
+              {builtIn.map(({ id, label }) => (
+                <li key={id}>
+                  <label className="flex min-h-11 items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={!hiddenIds.includes(id)}
+                      onChange={(event) => setShown(id, label, event.target.checked)}
+                      className="size-5 shrink-0 accent-primary"
+                    />
+                    {label}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
       </div>
-    </Page>
+    </>
   );
 }
 
-function AddSymptom({
+function AddOption({
   all,
+  kind,
   hiddenIds,
   onAdd,
   onReuse,
 }: {
   all: readonly CustomOption[];
+  kind: OptionKind;
   hiddenIds: readonly string[];
   onAdd: (label: string) => void;
   onReuse: (match: NameMatch) => void;
@@ -149,26 +168,26 @@ function AddSymptom({
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const invalid = labelError(label);
-    const match = invalid ? null : findSameName(label, all);
+    const match = invalid ? null : findSameName(label, all, undefined, kind);
     if (invalid) return setError(invalid);
     if (!match) {
       onAdd(label.trim());
       return edit("");
     }
     if (match.kind === "builtIn" && hiddenIds.includes(match.id)) {
-      setError(`${match.label} is a built-in symptom that you have hidden.`);
+      setError(`${match.label} is a built-in ${KIND_WORDS[kind].one} that you have hidden.`);
       setReusable(match);
     } else if (match.kind === "custom" && match.option.archived) {
       setError(`${match.option.label} is archived.`);
       setReusable(match);
     } else {
-      setError("This symptom is already in your list.");
+      setError(`This ${KIND_WORDS[kind].one} is already in your list.`);
     }
   };
 
   return (
     <form noValidate onSubmit={submit} className="mt-2">
-      <Field label="New symptom" error={error}>
+      <Field label={`New ${KIND_WORDS[kind].one}`} error={error}>
         {(props) => (
           <input
             {...props}
@@ -190,21 +209,23 @@ function AddSymptom({
             {reusable.kind === "builtIn" ? "Show it again" : "Restore it"}
           </Button>
         ) : (
-          <Button type="submit">Add symptom</Button>
+          <Button type="submit">Add {KIND_WORDS[kind].one}</Button>
         )}
       </div>
     </form>
   );
 }
 
-function OwnSymptom({
+function OwnOption({
   option,
   all,
+  kind,
   onRename,
   onArchive,
 }: {
   option: CustomOption;
   all: readonly CustomOption[];
+  kind: OptionKind;
   onRename: (label: string) => void;
   onArchive: () => void;
 }) {
@@ -215,13 +236,13 @@ function OwnSymptom({
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (label === null) return;
-    const match = findSameName(label, all, option.id);
+    const match = findSameName(label, all, option.id, kind);
     const problem =
       labelError(label) ??
       (match &&
         (match.kind === "custom" && match.option.archived
-          ? "An archived symptom has this name."
-          : "Another symptom has this name."));
+          ? `An archived ${KIND_WORDS[kind].one} has this name.`
+          : `Another ${KIND_WORDS[kind].one} has this name.`));
     if (problem) return setError(problem);
     if (label.trim() !== option.label) onRename(label.trim());
     setLabel(null);
@@ -286,3 +307,9 @@ function OwnSymptom({
     </li>
   );
 }
+
+export const OPTION_PAGE_TITLES: Partial<Record<OptionKind, string>> = {
+  symptom: "Symptoms",
+  trigger: "Possible triggers",
+  relief: "Relief methods",
+};

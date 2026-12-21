@@ -43,6 +43,7 @@ export function dose(id: string, taken: When, rest: Partial<Dose> = {}): Dose {
     episodeId: null,
     effect: null,
     notes: null,
+    sideEffects: null,
     ...rest,
   };
 }

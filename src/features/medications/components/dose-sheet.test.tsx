@@ -34,6 +34,8 @@ const first: Medication = {
   category: "preventive",
   usualDose: "1 tablet",
   archived: false,
+  startedOn: null,
+  stoppedOn: null,
 };
 const second: Medication = { ...first, id: "second", name: "Second medication", usualDose: null };
 const hidden: Medication = { ...first, id: "hidden", name: "Archived medication", archived: true };
@@ -51,6 +53,7 @@ const logged: Dose = {
   episodeId: "episode",
   effect: "some",
   notes: "A note",
+  sideEffects: null,
 };
 
 beforeEach(() => {
@@ -165,6 +168,8 @@ describe("a new dose", () => {
       category: "acute",
       usualDose: "5 ml",
       archived: false,
+      startedOn: null,
+      stoppedOn: null,
     });
     expect(lastDose()).toMatchObject({ medicationId: "new-medication", dose: "5 ml" });
   });

@@ -47,7 +47,11 @@ function DoseRow({ dose, onOpen }: { dose: Dose; onOpen: () => void }) {
           <span className="block font-medium wrap-anywhere">{dose.medicationName}</span>
           <span className="block">{describeTaken(dose)}</span>
           <span className="block text-sm text-text-muted wrap-anywhere">
-            {[dose.dose, dose.effect && `Did it help? ${EFFECT_LABELS[dose.effect]}`]
+            {[
+              dose.dose,
+              dose.effect && `Did it help? ${EFFECT_LABELS[dose.effect]}`,
+              dose.sideEffects && `Side effects: ${dose.sideEffects}`,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </span>

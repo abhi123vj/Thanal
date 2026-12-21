@@ -5,10 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitch } from "@/features/account/components/theme-switch";
+import { CheckInCard } from "@/features/check-ins/components/check-in-card";
 import { MonthOverview } from "@/features/insights/components/month-overview";
 import { DoseSheet } from "@/features/medications/components/dose-sheet";
 import { useRecords } from "@/features/records/components/records-provider";
-import { deviceTimeZone } from "@/lib/dates";
+import { deviceTimeZone, localDateOf } from "@/lib/dates";
 import { createEpisode, updateEpisode } from "../data/episodes";
 import { type Episode, newEpisode } from "../domain/episode";
 import { episodeToComplete } from "../domain/home";
@@ -119,6 +120,8 @@ export function HomeScreen() {
             }}
           />
         )}
+        {/* Never during an attack, which must not be interrupted. */}
+        {ongoing.length === 0 && <CheckInCard today={localDateOf(now, deviceTimeZone())} />}
         {episodes.length > 0 ? (
           <>
             <MonthOverview />

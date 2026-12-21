@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useRecords } from "@/features/records/components/records-provider";
 import { useSavedText } from "@/features/records/components/sync-status";
-import { CATEGORY_LABELS, type Medication } from "../domain/medication";
+import { CATEGORY_LABELS, describePeriod, type Medication } from "../domain/medication";
 import { DoseSheet } from "./dose-sheet";
 import { MedicationSheet } from "./medication-sheet";
 
@@ -90,7 +90,9 @@ function Rows({
             <span className="min-w-0 flex-1">
               <span className="block font-medium wrap-anywhere">{m.name}</span>
               <span className="block text-sm text-text-muted wrap-anywhere">
-                {[CATEGORY_LABELS[m.category], m.usualDose].filter(Boolean).join(" · ")}
+                {[CATEGORY_LABELS[m.category], m.usualDose, describePeriod(m)]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
             </span>
             <ChevronRight aria-hidden className="size-5 shrink-0 text-text-muted" />

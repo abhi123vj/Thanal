@@ -52,9 +52,19 @@ describe("profiles", () => {
     ["an unknown theme", { theme: "neon" }],
     ["an oversized value", { consentVersion: "x".repeat(21) }],
     ["too many hidden options", { hiddenOptionIds: Array(101).fill("x") }],
+    ["a check-in switch that is not true or false", { checkInEnabled: "yes" }],
+    ["check-in questions that are not a list", { checkInFactorIds: "stress" }],
+    ["too many check-in questions", { checkInFactorIds: Array(31).fill("x") }],
     ["a consent time chosen by the browser", { consentedAt: Timestamp.fromMillis(0) }],
   ])("refuses %s", async (_, change) => {
     await assertFails(setDoc(own("ana"), { ...profile(), ...change }));
+  });
+
+  it("accepts the check-in settings, which older profiles lack", async () => {
+    await setDoc(own("ana"), profile());
+    await assertSucceeds(
+      updateDoc(own("ana"), { checkInEnabled: true, checkInFactorIds: ["stress"] }),
+    );
   });
 
   it("refuses a missing field", async () => {
@@ -74,7 +84,7 @@ describe("profiles", () => {
 });
 
 it("refuses every path the rules do not name", async () => {
-  for (const path of ["users/ana/checkIns/1", "users/ana/episodes/1/more/1", "other/1"]) {
+  for (const path of ["users/ana/reminders/1", "users/ana/episodes/1/more/1", "other/1"]) {
     await assertFails(getDoc(doc(as("ana"), path)));
     await assertFails(setDoc(doc(as("ana"), path), { a: 1 }));
   }

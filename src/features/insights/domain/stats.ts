@@ -1,7 +1,12 @@
 import {
   eachMonth, endOfMonth, type LocalDate, type LocalMonth, monthOf, startOfMonth,
 } from "@/lib/dates";
-import { countDays, touchesRange } from "../../episodes/domain/days";
+import { countDays, type ReportedDay, touchesRange } from "../../episodes/domain/days";
+import {
+  type CheckIn,
+  reportsClearDay,
+  type ScaleField,
+} from "../../check-ins/domain/check-in";
 import { durationOf, type Episode, type Impact } from "../../episodes/domain/episode";
 import type { Category, Dose, Effect } from "../../medications/domain/medication";
 import type { DateRange } from "./ranges";
@@ -26,26 +31,47 @@ export type EpisodeStats = {
   startedBefore: number;
   /** Ongoing or open-ended, so counted for the start day only. */
   startDayOnly: number;
+  /** Headache days that only a check-in counts (D-41). */
+  checkInOnlyDays: number;
   severity: { count: number; average: number | null; max: number | null };
   duration: { count: number; averageMs: number | null };
-  symptoms: { answered: number; items: { id: string; count: number }[] };
+  symptoms: Tally;
+  /** Recorded alongside episodes, never causes (TRG-3). */
+  triggers: Tally;
+  locations: Tally;
   impact: Record<Impact | "notRecorded", number>;
 };
 
-export function episodeStats(all: readonly Episode[], range: DateRange): EpisodeStats {
+/** How many episodes had each answer, out of those with any answer. */
+export type Tally = { answered: number; items: { id: string; count: number }[] };
+
+function tally(episodes: readonly Episode[], idsOf: (e: Episode) => readonly string[]): Tally {
+  const uses = new Map<string, number>();
+  for (const e of episodes) {
+    for (const id of new Set(idsOf(e))) uses.set(id, (uses.get(id) ?? 0) + 1);
+  }
+  return {
+    answered: episodes.filter((e) => idsOf(e).length > 0).length,
+    items: [...uses]
+      .map(([id, count]) => ({ id, count }))
+      .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id)),
+  };
+}
+
+export function episodeStats(
+  all: readonly Episode[],
+  range: DateRange,
+  checkIns: readonly ReportedDay[] = [],
+): EpisodeStats {
   const touching = all.filter((e) => touchesRange(e, range.from, range.to));
   const episodes = touching.filter((e) => within(e.startDate, range));
-  const days = countDays(touching, range.from, range.to);
+  const days = countDays(touching, range.from, range.to, checkIns);
 
   const severities = episodes.flatMap((e) => (e.painPeak === null ? [] : [e.painPeak]));
   const durations = episodes.flatMap((e) => durationOf(e) ?? []);
 
-  const uses = new Map<string, number>();
   const impact = { normal: 0, reduced: 0, mostly_stopped: 0, in_bed: 0, notRecorded: 0 };
-  for (const e of episodes) {
-    for (const id of new Set(e.symptomIds)) uses.set(id, (uses.get(id) ?? 0) + 1);
-    impact[e.impact ?? "notRecorded"] += 1;
-  }
+  for (const e of episodes) impact[e.impact ?? "notRecorded"] += 1;
 
   return {
     episodes: episodes.length,
@@ -53,24 +79,24 @@ export function episodeStats(all: readonly Episode[], range: DateRange): Episode
     headacheDays: days.headache.size,
     startedBefore: touching.length - episodes.length,
     startDayOnly: episodes.filter((e) => !e.endDate).length,
+    checkInOnlyDays: days.fromCheckIns.size,
     severity: {
       count: severities.length,
       average: average(severities),
       max: severities.length ? Math.max(...severities) : null,
     },
     duration: { count: durations.length, averageMs: average(durations) },
-    symptoms: {
-      answered: episodes.filter((e) => e.symptomIds.length > 0).length,
-      items: [...uses]
-        .map(([id, count]) => ({ id, count }))
-        .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id)),
-    },
+    symptoms: tally(episodes, (e) => e.symptomIds),
+    triggers: tally(episodes, (e) => e.triggerIds),
+    locations: tally(episodes, (e) => e.painLocationIds),
     impact,
   };
 }
 
 export type MedicationSummary = {
   name: string;
+  /** Of the medication list, so its dates can be shown (MED-8). */
+  medicationIds: string[];
   category: Category;
   days: number;
   doses: number;
@@ -97,7 +123,15 @@ export function medicationStats(all: readonly Dose[], range: DateRange): Medicat
     const effects = { none: 0, some: 0, good: 0, notRecorded: 0 };
     for (const dose of group) effects[dose.effect ?? "notRecorded"] += 1;
     const { medicationName: name, category } = first;
-    return { name, category, days: distinctDays(group), doses: group.length, effects };
+    const medicationIds = [...new Set(group.map((d) => d.medicationId))];
+    return {
+      name,
+      medicationIds,
+      category,
+      days: distinctDays(group),
+      doses: group.length,
+      effects,
+    };
   });
   return {
     days: distinctDays(doses),
@@ -111,8 +145,13 @@ export function medicationStats(all: readonly Dose[], range: DateRange): Medicat
 export function firstRecordDate(
   episodes: readonly Episode[],
   doses: readonly Dose[],
+  checkIns: readonly { date: LocalDate }[] = [],
 ): LocalDate | null {
-  const dates = [...episodes.map((e) => e.startDate), ...doses.map((d) => d.takenDate)];
+  const dates = [
+    ...episodes.map((e) => e.startDate),
+    ...doses.map((d) => d.takenDate),
+    ...checkIns.map((c) => c.date),
+  ];
   return dates.reduce<LocalDate | null>((min, d) => (min === null || d < min ? d : min), null);
 }
 
@@ -127,6 +166,7 @@ export function monthlyStats(
   range: DateRange,
   today: LocalDate,
   firstRecord: LocalDate | null,
+  checkIns: readonly ReportedDay[] = [],
 ): MonthStats[] {
   return eachMonth(monthOf(range.from), monthOf(range.to)).map((month) => {
     if (!firstRecord || month < monthOf(firstRecord)) {
@@ -136,7 +176,11 @@ export function monthlyStats(
     const last = endOfMonth(month);
     const from = first > range.from ? first : range.from;
     const to = last < range.to ? last : range.to;
-    const { episodes: count, migraineDays, headacheDays } = episodeStats(episodes, { from, to });
+    const { episodes: count, migraineDays, headacheDays } = episodeStats(
+      episodes,
+      { from, to },
+      checkIns,
+    );
     const coverage =
       from > first
         ? "partial"
@@ -147,4 +191,49 @@ export function monthlyStats(
             : "full";
     return { month, coverage, episodes: count, migraineDays, headacheDays };
   });
+}
+
+export type ScaleSummary = { count: number; average: number | null };
+export type CheckInStats = {
+  /** Days with a check-in in the range. */
+  days: number;
+  /** Days the person said had no headache and no migraine, and nothing else says so. */
+  clearDays: number;
+  scales: Record<ScaleField, ScaleSummary>;
+  custom: { id: string; summary: ScaleSummary }[];
+};
+
+/** Check-ins in a range. Averages follow the same minimum as for episodes. */
+export function checkInStats(
+  all: readonly CheckIn[],
+  episodes: readonly Episode[],
+  range: DateRange,
+): CheckInStats {
+  const checkIns = all.filter((c) => within(c.date, range));
+  const { headache } = countDays(
+    episodes.filter((e) => touchesRange(e, range.from, range.to)),
+    range.from,
+    range.to,
+  );
+  const summary = (values: readonly number[]): ScaleSummary => ({
+    count: values.length,
+    average: average(values),
+  });
+  const scale = (field: ScaleField) =>
+    summary(checkIns.flatMap((c) => (c[field] === null ? [] : [c[field]])));
+  const customIds = [...new Set(checkIns.flatMap((c) => Object.keys(c.customFactors)))].sort();
+  return {
+    days: checkIns.length,
+    clearDays: checkIns.filter((c) => reportsClearDay(c) && !headache.has(c.date)).length,
+    scales: {
+      wellbeing: scale("wellbeing"),
+      sleepQuality: scale("sleepQuality"),
+      stress: scale("stress"),
+      hydration: scale("hydration"),
+    },
+    custom: customIds.map((id) => ({
+      id,
+      summary: summary(checkIns.flatMap((c) => c.customFactors[id] ?? [])),
+    })),
+  };
 }

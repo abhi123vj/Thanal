@@ -10,6 +10,20 @@ service cloud.firestore {
     function hasExactly(d, fields) {
       return d.keys().hasOnly(fields) && d.keys().hasAll(fields);
     }
+    // Fields added in a later release are optional, because records from
+    // before it lack them and browsers may run an older version for days.
+    function hasFields(d, required, optional) {
+      return d.keys().hasOnly(required.concat(optional)) && d.keys().hasAll(required);
+    }
+    function isListOrAbsent(d, field, max) {
+      return !(field in d) || (d[field] is list && d[field].size() <= max);
+    }
+    function isTextOrNullOrAbsent(d, field, max) {
+      return !(field in d) || isTextOrNull(d[field], max);
+    }
+    function isDateOrNullOrAbsent(d, field) {
+      return !(field in d) || d[field] == null || isLocalDate(d[field]);
+    }
     function isText(value, max) {
       return value is string && value.size() > 0 && value.size() <= max;
     }
@@ -45,11 +59,15 @@ service cloud.firestore {
 
       function validProfile() {
         let d = request.resource.data;
-        return hasExactly(d, ['consentVersion', 'consentedAt', 'theme', 'hiddenOptionIds'])
+        return hasFields(d, ['consentVersion', 'consentedAt', 'theme', 'hiddenOptionIds'],
+            ['checkInEnabled', 'checkInFactorIds'])
           && isText(d.consentVersion, 20)
           && d.consentedAt is timestamp
           && d.theme in ['system', 'light', 'dark']
-          && d.hiddenOptionIds is list && d.hiddenOptionIds.size() <= 100;
+          && d.hiddenOptionIds is list && d.hiddenOptionIds.size() <= 100
+          // v1.2. The check-in is off unless the user turns it on (CHK-1).
+          && (!('checkInEnabled' in d) || d.checkInEnabled is bool)
+          && isListOrAbsent(d, 'checkInFactorIds', 30);
       }
 
       // Consent is dated by the server, and only changes by consenting again.
@@ -72,11 +90,19 @@ service cloud.firestore {
                 || (d.endPrecision in ['exact', 'approximate'] && d.endAt is timestamp
                   && (d.startPrecision == 'dateOnly' || d.endAt >= d.startAt))));
         }
+        // v1.1 (EP-13). Not recorded is null.
+        function validAura(d) {
+          return !('aura' in d) || d.aura == null
+            || (d.aura is map && hasExactly(d.aura, ['present', 'typeIds'])
+              && d.aura.present in ['yes', 'no', 'unsure']
+              && d.aura.typeIds is list && d.aura.typeIds.size() <= 10);
+        }
         function validEpisode() {
           let d = request.resource.data;
-          return hasExactly(d, ['type', 'status', 'startAt', 'startPrecision', 'startDate',
+          return hasFields(d, ['type', 'status', 'startAt', 'startPrecision', 'startDate',
               'endAt', 'endPrecision', 'endDate', 'timeZone', 'painPeak', 'symptomIds',
-              'impact', 'notes', 'detailsDismissed', 'createdAt', 'updatedAt'])
+              'impact', 'notes', 'detailsDismissed', 'createdAt', 'updatedAt'],
+              ['painLocationIds', 'painQualityIds', 'triggerIds', 'aura', 'reliefMethods'])
             && d.type in ['migraine', 'headache', 'unsure']
             && d.status in ['ongoing', 'ended']
             && notInFuture(d.startAt)
@@ -89,7 +115,12 @@ service cloud.firestore {
             && d.symptomIds is list && d.symptomIds.size() <= 50
             && d.impact in [null, 'normal', 'reduced', 'mostly_stopped', 'in_bed']
             && isTextOrNull(d.notes, 2000)
-            && d.detailsDismissed is bool;
+            && d.detailsDismissed is bool
+            && isListOrAbsent(d, 'painLocationIds', 20)
+            && isListOrAbsent(d, 'painQualityIds', 10)
+            && isListOrAbsent(d, 'triggerIds', 50)
+            && validAura(d)
+            && isListOrAbsent(d, 'reliefMethods', 30);
         }
         allow read, delete: if isOwner();
         allow create: if isOwner() && hasConsented() && validEpisode() && stampedOnCreate();
@@ -99,12 +130,15 @@ service cloud.firestore {
       match /medications/{id} {
         function validMedication() {
           let d = request.resource.data;
-          return hasExactly(d, ['name', 'category', 'usualDose', 'archived',
-              'createdAt', 'updatedAt'])
+          return hasFields(d, ['name', 'category', 'usualDose', 'archived',
+              'createdAt', 'updatedAt'], ['startedOn', 'stoppedOn'])
             && isText(d.name, 100)
             && d.category in ['acute', 'preventive', 'other']
             && isTextOrNull(d.usualDose, 60)
-            && d.archived is bool;
+            && d.archived is bool
+            // v1.3 (MED-8)
+            && isDateOrNullOrAbsent(d, 'startedOn')
+            && isDateOrNullOrAbsent(d, 'stoppedOn');
         }
         allow read, delete: if isOwner();
         allow create: if isOwner() && hasConsented() && validMedication() && stampedOnCreate();
@@ -114,9 +148,9 @@ service cloud.firestore {
       match /medicationLogs/{id} {
         function validDose() {
           let d = request.resource.data;
-          return hasExactly(d, ['medicationId', 'medicationName', 'category', 'dose',
+          return hasFields(d, ['medicationId', 'medicationName', 'category', 'dose',
               'takenAt', 'takenPrecision', 'takenDate', 'timeZone', 'episodeId',
-              'effect', 'notes', 'createdAt', 'updatedAt'])
+              'effect', 'notes', 'createdAt', 'updatedAt'], ['sideEffects'])
             && isText(d.medicationId, 64)
             && isText(d.medicationName, 100)
             && d.category in ['acute', 'preventive', 'other']
@@ -127,7 +161,9 @@ service cloud.firestore {
             && isText(d.timeZone, 64)
             && isTextOrNull(d.episodeId, 64)
             && d.effect in [null, 'none', 'some', 'good']
-            && isTextOrNull(d.notes, 500);
+            && isTextOrNull(d.notes, 500)
+            // v1.1 (MED-7)
+            && isTextOrNullOrAbsent(d, 'sideEffects', 500);
         }
         allow read, delete: if isOwner();
         allow create: if isOwner() && hasConsented() && validDose() && stampedOnCreate();
@@ -138,13 +174,53 @@ service cloud.firestore {
         function validOption() {
           let d = request.resource.data;
           return hasExactly(d, ['kind', 'label', 'archived', 'createdAt', 'updatedAt'])
-            && d.kind == 'symptom'
+            && d.kind in ['symptom', 'trigger', 'relief', 'check_in_factor']
             && isText(d.label, 40)
             && d.archived is bool;
         }
         allow read, delete: if isOwner();
         allow create: if isOwner() && hasConsented() && validOption() && stampedOnCreate();
-        allow update: if isOwner() && hasConsented() && validOption() && stampedOnUpdate();
+        // A kind never changes, so a record keeps its meaning.
+        allow update: if isOwner() && hasConsented() && validOption() && stampedOnUpdate()
+          && request.resource.data.kind == resource.data.kind;
+      }
+
+      // v1.2. One per day: the ID is the date, so two devices that check in on
+      // the same day offline write to the same record (CHK-4).
+      match /checkIns/{date} {
+        function isScaleOrNullOrAbsent(d, field) {
+          return !(field in d) || d[field] == null
+            || (d[field] is int && d[field] >= 1 && d[field] <= 5);
+        }
+        function isBoolOrNullOrAbsent(d, field) {
+          return !(field in d) || d[field] == null || d[field] is bool;
+        }
+        // Answers are optional, so each device adds only what it was told and
+        // keeps what the other one added.
+        function validCheckIn() {
+          let d = request.resource.data;
+          return hasFields(d, ['date', 'timeZone', 'createdAt', 'updatedAt'],
+              ['hadHeadache', 'hadMigraine', 'wellbeing', 'sleepQuality', 'stress',
+                'hydration', 'customFactors'])
+            && isLocalDate(d.date) && d.date == date
+            && isText(d.timeZone, 64)
+            && isBoolOrNullOrAbsent(d, 'hadHeadache')
+            && isBoolOrNullOrAbsent(d, 'hadMigraine')
+            && isScaleOrNullOrAbsent(d, 'wellbeing')
+            && isScaleOrNullOrAbsent(d, 'sleepQuality')
+            && isScaleOrNullOrAbsent(d, 'stress')
+            && isScaleOrNullOrAbsent(d, 'hydration')
+            && (!('customFactors' in d)
+              || (d.customFactors is map && d.customFactors.size() <= 20));
+        }
+        allow read, delete: if isOwner();
+        allow create: if isOwner() && hasConsented() && validCheckIn() && stampedOnCreate();
+        // The first save of a day from a device may arrive after another
+        // device's, and then carries a creation time of its own.
+        allow update: if isOwner() && hasConsented() && validCheckIn()
+          && request.resource.data.updatedAt == request.time
+          && (request.resource.data.createdAt == resource.data.createdAt
+            || request.resource.data.createdAt == request.time);
       }
     }
   }

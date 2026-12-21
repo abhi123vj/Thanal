@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { CheckInSheet } from "@/features/check-ins/components/check-in-sheet";
+import { checkInOn, isAnswered } from "@/features/check-ins/domain/check-in";
+import { describeCheckIn } from "@/features/check-ins/domain/describe";
 import { Button } from "@/components/ui/button";
 import { EpisodeRow } from "@/features/episodes/components/episode-row";
 import { setNewEpisodeDate } from "@/features/episodes/components/new-episode-date";
@@ -17,6 +20,9 @@ export function DayPanel({ date, today }: { date: LocalDate; today: LocalDate })
   const top = useRef<HTMLDivElement>(null);
   const episodes = episodesOn(records.episodes, date);
   const doses = records.doses.filter((d) => d.takenDate === date);
+  const checkIn = checkInOn(records.checkIns, date);
+  const answered = checkIn && isAnswered(checkIn) ? checkIn : null;
+  const [checkingIn, setCheckingIn] = useState(false);
 
   // On a small screen the panel starts below the calendar, out of sight. On
   // opening the page nothing was tapped, so nothing should move.
@@ -42,7 +48,7 @@ export function DayPanel({ date, today }: { date: LocalDate; today: LocalDate })
           )}
         </div>
       </div>
-      {episodes.length === 0 && doses.length === 0 && (
+      {episodes.length === 0 && doses.length === 0 && !answered && (
         <p className="text-text-muted">Nothing recorded</p>
       )}
       {episodes.length > 0 && (
@@ -58,6 +64,25 @@ export function DayPanel({ date, today }: { date: LocalDate; today: LocalDate })
         <>
           <h3 className="mt-4 mb-2 font-medium">Medication</h3>
           <DoseList doses={doses} />
+        </>
+      )}
+      {(answered || (records.profile?.checkInEnabled && date <= today)) && (
+        <>
+          <h3 className="mt-4 mb-2 font-medium">Check-in</h3>
+          {answered && (
+            <p className="break-words">
+              {describeCheckIn(answered, records.customOptions).join(" · ")}
+            </p>
+          )}
+          <Button variant="outline" className="mt-2" onClick={() => setCheckingIn(true)}>
+            {answered ? "Change check-in" : "Add a check-in"}
+          </Button>
+          <CheckInSheet
+            date={date}
+            today={today}
+            open={checkingIn}
+            onOpenChange={setCheckingIn}
+          />
         </>
       )}
     </section>

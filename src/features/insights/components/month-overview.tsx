@@ -12,10 +12,10 @@ import { useToday } from "./use-today";
  * It must never import the chart library, even indirectly (NFR-3).
  */
 export function MonthOverview() {
-  const { episodes } = useRecords();
+  const { episodes, checkIns } = useRecords();
   const today = useToday();
   if (episodes.length === 0) return null;
-  const stats = episodeStats(episodes, lastMonths(1, today));
+  const stats = episodeStats(episodes, lastMonths(1, today), checkIns);
   return (
     <Card aria-labelledby="month-overview">
       <h2 id="month-overview" className="font-semibold">

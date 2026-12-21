@@ -34,33 +34,41 @@ describe("tables", () => {
     expect(dosesIn(DOSES, range)).toHaveLength(medicationStats(DOSES, range).doses);
   });
   it("writes an episode, with blanks for what was not recorded", () => {
-    const custom = [{ id: "c1", kind: "symptom" as const, label: "Yawning", archived: true }];
+    const custom = [
+      { id: "c1", kind: "symptom" as const, label: "Yawning", archived: true },
+      { id: "t1", kind: "trigger" as const, label: "Late night", archived: false },
+    ];
     const [header, full, open] = episodeTable(
       [
         episode("1", ["2026-10-31", "22:00", "approximate"], ["2026-11-01", "06:00"], {
           painPeak: 0, symptomIds: ["nausea", "c1"], impact: "in_bed", notes: "=1",
+          painLocationIds: ["forehead", "temple_left"], painQualityIds: ["throbbing"],
+          aura: { present: "yes", typeIds: ["visual"] }, triggerIds: ["stress", "t1"],
+          reliefMethods: [{ id: "dark_room", helped: "some" }, { id: "rest", helped: null }],
         }),
         episode("2", ["2026-11-10"], "unknown"),
       ],
       custom,
       true,
     );
-    expect(header).toHaveLength(14);
+    expect(header).toHaveLength(20);
     expect(full).toEqual([
       "2026-10-31", "22:00", "Approximate", "2026-11-01", "06:00", "Exact", "Asia/Kolkata",
-      "Ended", "Migraine", 480, 0, "Nausea; Yawning", "Stayed in bed", "=1",
+      "Ended", "Migraine", 480, 0, "Nausea; Yawning", "Stayed in bed",
+      "Forehead; Left temple", "Throbbing or pulsing", "Yes", "Visual, such as flashing lights or zigzags",
+      "Stress; Late night", "Dark room (helped: A little); Rest", "=1",
     ]);
     // The placeholder noon of a date-only start is not exported.
     expect(open).toEqual([
       "2026-11-10", null, "Date only", null, null, null, "Asia/Kolkata", "Ended", "Migraine",
-      null, null, "", null, null,
+      null, null, "", null, "", "", null, "", "", "", null,
     ]);
   });
   it("writes a dose", () => {
     const list = [dose("1", ["2026-10-05", "10:30"], { episodeId: "B", effect: "some", notes: "n" })];
     expect(doseTable(list, EPISODES, true)[1]).toEqual([
       "2026-10-05", "10:30", "Exact", "Asia/Kolkata", "Sumatriptan", "For attacks", "50 mg",
-      "A little", "2026-10-05", "n",
+      "A little", null, "2026-10-05", "n",
     ]);
   });
   it("leaves notes out completely when asked", () => {
