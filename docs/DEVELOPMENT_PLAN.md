@@ -143,7 +143,7 @@ Until M9 there is no production environment, so use invented data only.
 
 **Work**
 1. Write `docs/OPERATIONS.md`: deploy, roll back, back up, restore, rotate secrets, respond to an incident.
-2. Set up staging, then deploy the image from CI. Provider-specific steps stay in deployment files and that document.
+2. Set up staging, then deploy to Vercel from CI (D-28). Provider-specific steps stay in deployment files and that document.
 3. On staging, rehearse a rules change, a rollback and a restore. Record the times.
 4. Set up production: TLS, domain, a separate Firebase project, backups with point-in-time recovery, uptime check, error and budget alerts, two-factor authentication.
 5. Complete the pre-release list in [PRIVACY_AND_SECURITY.md](PRIVACY_AND_SECURITY.md#before-public-release).

@@ -15,7 +15,7 @@ Thanal stores health information. These requirements apply from the first milest
 
 **Not collected:** date of birth, gender, phone number, address, location, contacts, advertising identifiers or behavioural analytics. Fonts are not loaded from third parties.
 
-**Processors:** Google, for Firebase and hosting. Firebase also sends the account emails, which never contain health content. The privacy notice must name the actual providers and region (D-28, Q-10).
+**Processors:** Google, for Firebase; Vercel, for hosting. Health records do not pass through Vercel. Firebase also sends the account emails, which never contain health content. The privacy notice must name the actual providers and region (D-28, Q-10).
 
 ## Security requirements
 

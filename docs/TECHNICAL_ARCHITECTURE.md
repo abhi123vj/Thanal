@@ -144,12 +144,12 @@ Validated at server start; the app refuses to start if one is missing or malform
 |---|---|---|
 | Local | `next dev` | Emulators, or the development project |
 | CI | Built image | Emulators |
-| Staging | Same image as production | Its own Firebase project, invented data only |
-| Production | Image promoted from staging | Its own Firebase project |
+| Staging | Vercel preview deployment | Its own Firebase project, invented data only |
+| Production | Vercel production deployment of the tested commit | Its own Firebase project |
 
-**Release:** build the image once, tag it with the commit, deploy rules and image to staging, run smoke tests, then do the same in production. **Rollback:** redeploy the previous image. Rules must accept the previous app version, because browsers may run it for days.
+**Release:** deploy the rules and a Vercel preview of the commit to staging, run smoke tests, then deploy the rules and the same commit to production. Vercel builds each from source. **Rollback:** return production to the previous Vercel deployment. Rules must accept the previous app version, because browsers may run it for days.
 
-The first host is Cloud Run in Mumbai, `asia-south1` (D-28).
+The first host is Vercel, with functions in Mumbai, `bom1` (D-28).
 
 ## Errors
 

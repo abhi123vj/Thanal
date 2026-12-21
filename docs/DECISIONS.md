@@ -111,9 +111,10 @@ Deleting the auth user cascades to every table. Each later migration extends the
 ### D-27 Dependencies (Superseded by D-33)
 Next.js, React, Tailwind, shadcn/ui, Lucide, `pg`, Drizzle, Better Auth, Nodemailer, Dexie, Zod, date-fns, and Recharts through shadcn charts. No global state, data-fetching or form library until a concrete need appears. npm is the package manager.
 
-### D-28 First host is Cloud Run with Cloud SQL in Mumbai, `asia-south1` (Accepted; Cloud SQL dropped by D-33)
-Confirmed by the owner on 21 December 2026, which also settles Q-01 (hosting region). The monthly cost still needs approval (Q-06).
-It runs the same image GKE would, without a cluster to operate. Vercel is not used: it does not run our image, so it would be a second deployment path to maintain.
+### D-28 First host is Vercel, with functions in Mumbai, `bom1` (Accepted; revised 21 December 2026)
+The owner first chose Cloud Run with Cloud SQL in `asia-south1`, then changed the host to Vercel the same day. Mumbai stays the region (Q-01), set in `vercel.json`. The monthly cost still needs approval (Q-06).
+- **Trade-off:** Vercel builds from source and does not run our image. The `Dockerfile` stays so the app can move to another host, but the image is not what we deploy.
+- **Unchanged:** the browser talks directly to Firestore (D-11), so health records do not pass through Vercel.
 
 ### D-29 One image, separate databases for staging and production (Superseded by D-33)
 Staging and local environments contain invented data only.
@@ -137,8 +138,8 @@ Packages for PostgreSQL and its migrations were removed by D-33.
 
 ### D-33 Firebase provides accounts, storage and offline sync (Accepted)
 The owner chose Firebase after M0, knowing the trade-offs below. Firebase Authentication replaces Better Auth, and Firestore replaces PostgreSQL, the browser outbox and `/api/sync`.
-- **Restored:** D-11 (the browser talks directly to Firestore; Security Rules are the authorization boundary), D-12 (records under `users/{uid}`), D-13 (offline persistence, writes not awaited) and D-18 (account deletion from the client). Their mentions of Vercel do not apply.
-- **Kept:** one container image that runs anywhere, with settings read at run time. Cloud Run in `asia-south1` stays the first host.
+- **Restored:** D-11 (the browser talks directly to Firestore; Security Rules are the authorization boundary), D-12 (records under `users/{uid}`), D-13 (offline persistence, writes not awaited) and D-18 (account deletion from the client).
+- **Kept:** one container image that runs anywhere, with settings read at run time. The first host is set by D-28.
 - **Gain:** offline sync is no longer our own code, which was the largest risk in the plan.
 - **Trade-off:** data, authorization and offline behaviour are tied to Google. Moving to AWS would mean rewriting them. Only `lib/firebase` and `features/*/data` may use the SDK, which limits how much.
 - **Trade-off:** Firebase Authentication processes account data in the United States, whatever region Firestore uses. The privacy notice must say so.
