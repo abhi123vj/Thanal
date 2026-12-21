@@ -10,8 +10,33 @@ const OWNER = { Authorization: "Bearer owner", "Content-Type": "application/json
 
 export type User = { id: string; email: string };
 
-/** Signs a new, invented person in through the emulator's stand-in for Google. */
+export const PASSWORD = "e2e-password-1";
+
+/**
+ * Signs a new, invented person up with email and password, ending on
+ * /welcome. Google sign-in loads scripts from the internet, which made every
+ * test depend on the network, so only tests about Google use it.
+ */
 export async function signInAsNewUser(page: Page): Promise<User> {
+  const email = `e2e-${crypto.randomUUID()}@example.com`;
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await expect(page).toHaveURL(/\/welcome$/);
+  return { id: await userIdOf(email), email };
+}
+
+/** The same person signing in again, for example on a second device. */
+export async function signInAgain(page: Page, user: User): Promise<void> {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}
+
+/** Through the emulator's stand-in for Google, ending on /welcome. */
+export async function signInWithGoogleAsNewUser(page: Page): Promise<User> {
   const email = `e2e-${crypto.randomUUID()}@example.com`;
   await page.goto("/login");
   await chooseGoogleAccount(page, async (google) => {
@@ -35,7 +60,8 @@ export async function chooseGoogleAccount(
   choose: (google: Page) => Promise<void>,
 ): Promise<void> {
   for (let attempt = 1; ; attempt++) {
-    const opened = page.waitForEvent("popup", { timeout: 8000 });
+    // The Google script can take many seconds to arrive from the internet.
+    const opened = page.waitForEvent("popup", { timeout: 20_000 });
     await page.getByRole("button", { name: "Continue with Google" }).click();
     let google: Page | undefined;
     try {
@@ -43,11 +69,11 @@ export async function chooseGoogleAccount(
       const window = google;
       await expect(async () => {
         if (!window.isClosed()) await choose(window);
-      }).toPass({ timeout: 6000 });
+      }).toPass({ timeout: 10_000 });
       await window.waitForEvent("close", { timeout: 5000 }).catch(() => undefined);
       return;
     } catch (error) {
-      if (attempt === 3) throw error;
+      if (attempt === 2) throw error;
       await google?.close().catch(() => undefined);
     }
   }
@@ -111,6 +137,17 @@ export async function seed(
     { method: "POST", headers: OWNER, body: JSON.stringify({ writes }) },
   );
   if (!response.ok) throw new Error(`Seeding failed: ${response.status}`);
+}
+
+/** A field of the profile as the server has it, or undefined. */
+export async function profileFieldOnServer(user: User, field: string): Promise<string | undefined> {
+  const response = await fetch(
+    `${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents/users/${user.id}`,
+    { headers: OWNER },
+  );
+  if (!response.ok) return undefined;
+  const { fields } = (await response.json()) as { fields?: Record<string, { stringValue?: string }> };
+  return fields?.[field]?.stringValue;
 }
 
 /** Every document path left under a user, including the profile. */

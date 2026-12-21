@@ -123,7 +123,9 @@ test("several doses in one episode, then edit and delete one", async ({ page }) 
 
   await button(page, "Delete dose").click();
   await expect(page.getByRole("alertdialog", { name: /Delete this dose of First example/ })).toBeVisible();
-  // Escape leaves only the question.
+  // Escape leaves only the question. It listens for Escape once focus has
+  // moved into it, a moment after it appears.
+  await expect(page.getByRole("alertdialog").getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alertdialog")).toBeHidden();
   await expect(sheet(page)).toBeVisible();

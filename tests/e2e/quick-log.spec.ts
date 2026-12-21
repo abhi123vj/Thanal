@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page } from "@playwright/test";
-import { chooseGoogleAccount, expectNoSidewaysScroll, recordsLeft, seed, startAsNewUser, test, type User } from "./helpers";
+import { expectNoSidewaysScroll, recordsLeft, seed, signInAgain, startAsNewUser, test, type User } from "./helpers";
 
 const zone = "Asia/Kolkata";
 test.use({ timezoneId: zone });
@@ -21,9 +21,7 @@ const record = (startAt: Date) => ({
 /** The same person on another device: a separate browser profile. */
 async function openSecondDevice(browser: Browser, user: User): Promise<Page> {
   const page = await (await browser.newContext({ timezoneId: zone })).newPage();
-  await page.goto("/login");
-  // The emulator's window lists accounts already used in this test run.
-  await chooseGoogleAccount(page, (google) => google.getByText(user.email).click({ timeout: 500 }));
+  await signInAgain(page, user);
   await expect(page).toHaveURL(/\/home$/);
   return page;
 }

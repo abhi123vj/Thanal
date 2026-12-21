@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { startAsNewUser, test } from "./helpers";
+import { signInWithGoogleAsNewUser, test } from "./helpers";
 
 const background = { light: "rgb(246, 247, 244)", dark: "rgb(18, 24, 22)" };
 
@@ -34,7 +34,10 @@ test("a signed-out visitor is sent to the login page", async ({ page }) => {
 });
 
 test("sign in with Google, agree, and stay signed in", async ({ page }) => {
-  await startAsNewUser(page);
+  await signInWithGoogleAsNewUser(page);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Agree and continue" }).click();
+  await expect(page).toHaveURL(/\/home$/);
   await page.reload();
   await expect(page).toHaveURL(/\/home$/);
 });

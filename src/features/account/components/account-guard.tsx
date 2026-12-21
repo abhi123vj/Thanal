@@ -11,7 +11,7 @@ import {
   watchLeaving,
 } from "@/features/auth/data/session";
 import { useOnline } from "@/features/records/components/sync-status";
-import { watchProfile } from "../data/watch-profile";
+import { profileOnServer, watchProfile } from "../data/watch-profile";
 import { applyTheme } from "./theme";
 
 /**
@@ -19,12 +19,14 @@ import { applyTheme } from "./theme";
  * profile goes, another device may be in the middle of it. Look for a while
  * before letting anyone reach /welcome and start new records.
  */
-async function handleRemoved() {
+async function handleRemoved(userId: string) {
   if (getLeaving()) return;
   setLeaving("checking");
   for (const seconds of [0, 1, 2, 3, 4]) {
     await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
     if ((await checkAccount()) === "gone") return; // watchSession clears up.
+    // A false alarm: the profile is still there. Let the person carry on.
+    if ((await profileOnServer(userId)) === true) break;
   }
   setLeaving(null);
 }
@@ -34,7 +36,7 @@ export function AccountGuard({ children }: { children: React.ReactNode }) {
   const userId = useSession()?.id;
   const leaving = useSyncExternalStore(watchLeaving, getLeaving, () => null);
   useEffect(() => {
-    if (userId) return watchProfile(userId, { theme: applyTheme, removed: handleRemoved });
+    if (userId) return watchProfile(userId, { theme: applyTheme, removed: () => handleRemoved(userId) });
   }, [userId]);
   return leaving ? <LeavingScreen leaving={leaving} /> : children;
 }

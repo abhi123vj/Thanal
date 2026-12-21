@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { type Browser, expect, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, recordsLeft, seed, signInAsNewUser, startAsNewUser, test, type User, userIdOf } from "./helpers";
+import { expectNoSidewaysScroll, profileFieldOnServer, recordsLeft, seed, signInWithGoogleAsNewUser, startAsNewUser, test, type User, userIdOf } from "./helpers";
 
 const AUTH = `http://localhost:${process.env.AUTH_EMULATOR_PORT ?? 59099}`;
 const PASSWORD = "correct-horse";
@@ -160,12 +160,15 @@ test("the theme is kept, before the first paint and on another device", async ({
   browser,
   colorScheme,
 }) => {
-  const { email } = await signUp(page);
+  const user = await signUp(page);
+  const { email } = user;
   await agree(page);
   await page.goto("/settings");
   const [name, colour] = colorScheme === "dark" ? ["Light", LIGHT] : ["Dark", DARK];
   await page.getByRole("radio", { name }).check();
   await expect(page.locator("body")).toHaveCSS("background-color", colour);
+  // Another device can only learn it once it has reached the server.
+  await expect.poll(() => profileFieldOnServer(user, "theme")).toBe(name.toLowerCase());
   await expectNoSidewaysScroll(page);
 
   // Without the app's scripts, only the inline one can have set it.
@@ -338,7 +341,7 @@ test("a device that was closed during the deletion clears its copy when opened",
 });
 
 test("a Google account is deleted after confirming with Google", async ({ page }) => {
-  const user = await signInAsNewUser(page);
+  const user = await signInWithGoogleAsNewUser(page);
   await agree(page);
   await page.goto("/settings");
   await expect(page.getByText("This address is not confirmed yet.")).toBeHidden();

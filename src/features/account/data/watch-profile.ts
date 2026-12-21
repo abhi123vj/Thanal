@@ -33,3 +33,19 @@ export function watchProfile(
     stop?.();
   };
 }
+
+/**
+ * Whether the server still has the profile. A cached read can briefly show it
+ * missing, so ask before treating the account as removed. Unknown offline.
+ */
+export async function profileOnServer(userId: string): Promise<boolean | null> {
+  const [{ doc, getDocFromServer }, { getDb }] = await Promise.all([
+    import("firebase/firestore"),
+    import("@/lib/firebase/firestore"),
+  ]);
+  try {
+    return (await getDocFromServer(doc(getDb(), `users/${userId}`))).exists();
+  } catch {
+    return null;
+  }
+}
