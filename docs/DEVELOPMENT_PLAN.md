@@ -13,14 +13,14 @@ For each milestone:
 5. Update the affected documents.
 6. Report what is done and what remains.
 
-**Done means:** acceptance criteria met; type check, lint and tests pass; new tables have row-level security, isolation tests and are covered by the deletion test; works at 320 px in both themes; no unexplained dependency; documents current; status below updated.
+**Done means:** acceptance criteria met; type check, lint and tests pass; new collections have rules, isolation tests and are covered by the deletion test; works at 320 px in both themes; no unexplained dependency; documents current; status below updated.
 
 ## Status
 
 | Milestone | Status |
 |---|---|
-| M0 Foundation | Built and passing locally. Open: the CI workflow has not run, because there is no remote; permanent location (Q-09) |
-| M1 Accounts and consent | Not started |
+| M0 Foundation | Rebuilt on Firebase (D-33). Open: rules and end-to-end tests not yet run on the emulators; CI has not run, because there is no remote; permanent location (Q-09) |
+| M1 Accounts and consent | In progress. Google sign-in, sign-out and the auth gate are built |
 | M2 Quick logging and sync | Not started |
 | M3 Episode detail and symptoms | Not started |
 | M4 Medication | Not started |
@@ -33,6 +33,8 @@ For each milestone:
 Until M9 there is no production environment, so use invented data only.
 
 ## M0 Foundation
+
+> The database steps below were replaced by the Firebase emulators and Security Rules (D-33).
 
 **Objective:** prove the whole toolchain, including the container, before any feature depends on it.
 
@@ -62,22 +64,22 @@ Until M9 there is no production environment, so use invented data only.
 
 **Needs:** Q-03 and Q-05, or their defaults.
 
-**Work:** auth tables; sign-up, login, reset, verification and logout; rate limits; `profiles` and consent; auth gate; app shell; account deletion with the self-extending test; Google sign-in last, hidden unless configured.
+**Work:** Google sign-in; email sign-up, login, reset and verification; consent on `/welcome`; app shell; account deletion with a test that covers every collection.
 
-**Files:** `src/server/{auth,email}/`, `src/features/{auth,account}/`, `src/app/(auth)/`, `src/app/(app)/layout.tsx`, `src/app/api/{auth,account}/`, migrations, tests
+**Files:** `src/features/{auth,account}/`, `src/lib/firebase/`, `src/app/(auth)/`, `src/app/(app)/layout.tsx`, `firestore.rules`, tests
 
 ## M2 Quick logging and sync (F-02)
 
 **Objective:** record an attack with one tap, online or not. This is the core of the product.
 
 **Work, in order**
-1. `lib/dates`, episode schema, table and validation.
-2. Browser store, outbox and `POST /api/sync`, with every case in the architecture's sync table tested before any screen uses it.
+1. `lib/dates`, episode schema, rules and validation.
+2. Firestore reads and writes that never wait for the network, tested offline and with two devices before any screen uses them.
 3. Home, quick-log sheet, ongoing card, ending, saved and offline status. Built-in symptoms only.
-4. Connect sign-out and account deletion to the browser store.
+4. Warn about unsynced changes at sign-out, and extend account deletion.
 5. End-to-end test: log offline, reconnect, see it on a second device.
 
-**Files:** `src/lib/{dates,local}/`, `src/server/sync/`, `src/app/api/sync/`, `src/features/episodes/`, `src/features/options/domain/`, `src/app/(app)/home/`, migrations, tests
+**Files:** `src/lib/dates/`, `src/features/episodes/`, `src/features/options/domain/`, `src/app/(app)/home/`, `firestore.rules`, tests
 
 **Gate:** the owner runs the timing trial with at least 3 people. If they miss 15 seconds, fix it before M3.
 
@@ -89,7 +91,7 @@ Until M9 there is no production environment, so use invented data only.
 
 **Work:** detail page; time editor with precision; past entry; impact and notes; delete; "Add details" prompt; custom, archived and hidden symptoms.
 
-**Files:** `src/app/(app)/episodes/`, `src/app/(app)/settings/`, `src/features/{episodes,options}/`, migrations, tests
+**Files:** `src/app/(app)/episodes/`, `src/app/(app)/settings/`, `src/features/{episodes,options}/`, `firestore.rules`, tests
 
 ## M4 Medication (F-05)
 
@@ -99,7 +101,7 @@ Until M9 there is no production environment, so use invented data only.
 
 **Work:** medication list; dose sheet; editing and deleting doses; **Took medication** in the quick-log sheet; link to episodes; "Did it help?". Episode deletion unlinks doses.
 
-**Files:** `src/features/medications/`, additions to Home, episode detail and settings, `src/server/sync/`, migrations, tests
+**Files:** `src/features/medications/`, additions to Home, episode detail and settings, `firestore.rules`, tests
 
 ## M5 Calendar and history (F-06)
 
@@ -129,7 +131,7 @@ Until M9 there is no production environment, so use invented data only.
 
 **Objective:** make the app fit to hold other people's health data.
 
-**Work:** security headers; review against every SEC requirement; two-device deletion test; install manifest and icons; accessibility and performance passes; migration test from the previous version; draft privacy notice and terms for legal review.
+**Work:** security headers; review against every SEC requirement; two-device deletion test; install manifest and icons; accessibility and performance passes; rules tested with the previous app version; draft privacy notice and terms for legal review.
 
 **Files:** `next.config.ts`, `public/`, `src/features/account/`, tests, documents
 
@@ -137,13 +139,13 @@ Until M9 there is no production environment, so use invented data only.
 
 **Objective:** put v1.0 into the hands of a small private beta, with a way back.
 
-**Needs from the owner:** Q-02, Q-06, Q-08 and Q-10 decided; the hosting account, domain and SMTP access; reviewed privacy notice; approval of the cost and of each production deployment.
+**Needs from the owner:** Q-02, Q-06, Q-08 and Q-10 decided; the hosting account and domain; reviewed privacy notice; approval of the cost and of each production deployment.
 
 **Work**
 1. Write `docs/OPERATIONS.md`: deploy, roll back, back up, restore, rotate secrets, respond to an incident.
 2. Set up staging, then deploy the image from CI. Provider-specific steps stay in deployment files and that document.
-3. On staging, rehearse a migration, a rollback and a restore. Record the times.
-4. Set up production: TLS, domain, private database access, backups with point-in-time recovery, uptime check, error and budget alerts, two-factor authentication.
+3. On staging, rehearse a rules change, a rollback and a restore. Record the times.
+4. Set up production: TLS, domain, a separate Firebase project, backups with point-in-time recovery, uptime check, error and budget alerts, two-factor authentication.
 5. Complete the pre-release list in [PRIVACY_AND_SECURITY.md](PRIVACY_AND_SECURITY.md#before-public-release).
 6. Deploy to production, run smoke tests with a test account and delete it. Tag `v1.0.0`.
 7. Invite the beta group. Check errors, sync failures and email delivery daily for the first week.

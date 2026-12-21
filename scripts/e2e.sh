@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds the image, runs it beside a new PostgreSQL, and tests both. Uses its
+# Builds the image, runs it beside new Firebase emulators, and tests both. Uses its
 # own Compose project and ports, so it does not touch development data.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export IMAGE_TAG=e2e APP_PORT=${E2E_APP_PORT:-53100} POSTGRES_PORT=55433 SMTP_PORT=51026 MAIL_UI_PORT=58026
+export IMAGE_TAG=e2e APP_PORT=${E2E_APP_PORT:-53100} AUTH_EMULATOR_PORT=59199 FIRESTORE_EMULATOR_PORT=58180
 export E2E_BASE_URL="http://localhost:$APP_PORT"
 compose=(docker compose -p thanal-e2e --profile app)
 
@@ -17,7 +17,7 @@ finish() {
 }
 trap finish EXIT
 
-"${compose[@]}" build --quiet app
+"${compose[@]}" build --quiet
 "${compose[@]}" up -d --wait --wait-timeout 90
 
 [ "$("${compose[@]}" exec -T app id -u)" != 0 ] || fail "the image runs as root"
@@ -30,12 +30,6 @@ grep -q '"event":"invalid_configuration"' <<<"$output" || fail "no clear configu
 echo "ok: refuses to start without configuration"
 
 npx playwright test "$@"
-
-"${compose[@]}" stop --timeout 20 postgres >/dev/null 2>&1
-code() { curl -s -o /dev/null -m 10 -w '%{http_code}' "$E2E_BASE_URL/api/health/$1" || true; }
-[ "$(code live)" = 200 ] || fail "not live while the database is down"
-[ "$(code ready)" = 503 ] || fail "ready while the database is down"
-echo "ok: live but not ready without the database"
 
 app=$("${compose[@]}" ps -q app)
 docker stop --timeout 20 "$app" >/dev/null

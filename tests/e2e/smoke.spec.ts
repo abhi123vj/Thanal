@@ -21,10 +21,35 @@ test("the page renders at 320 px in the system theme", async ({
   expect(errors).toEqual([]);
 });
 
-test("health endpoints answer", async ({ request }) => {
-  for (const check of ["live", "ready"]) {
-    const response = await request.get(`/api/health/${check}`);
-    expect(response.status()).toBe(200);
-    expect(await response.json()).toEqual({ status: "ok" });
-  }
+test("the health endpoint answers", async ({ request }) => {
+  const response = await request.get("/api/health/live");
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual({ status: "ok" });
+});
+
+test("a signed-out visitor is sent to the login page", async ({ page }) => {
+  await page.goto("/home");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("sign in with Google, stay signed in, sign out", async ({ page }) => {
+  await page.goto("/login");
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+
+  // The Auth emulator's stand-in for Google's own window.
+  const google = await opened;
+  await google.getByRole("button", { name: "Add new account" }).click();
+  await google.getByRole("button", { name: /auto-generate/i }).click();
+  await google.getByRole("button", { name: /sign in with google/i }).click();
+
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByText(/^Signed in as .+@/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/^Signed in as .+@/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto("/home");
+  await expect(page).toHaveURL(/\/login$/);
 });

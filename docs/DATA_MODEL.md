@@ -1,19 +1,19 @@
 # Data Model
 
-PostgreSQL holds the permanent records. Each browser keeps a working copy in IndexedDB so logging works offline. Only standard PostgreSQL features are used, with no provider-specific extensions (D-23).
+Cloud Firestore holds the permanent records, and its SDK keeps a working copy in each browser so logging works offline (D-33).
 
 ```text
-Auth library tables      user, session, account, verification
-profiles                 consent and preferences, one per user
-episodes                 migraine and headache episodes
-medications              the user's medication list
-medication_logs          individual doses
-custom_options           the user's own symptoms, triggers, ...
-check_ins                daily check-ins (v1.2)
-deletions                IDs of deleted records, for sync
-applied_mutations        IDs of changes already processed, for sync
-deleted_accounts         IDs of deleted users, so their devices clear themselves
+users/{uid}                      profile: consent and preferences
+users/{uid}/episodes/{id}        migraine and headache episodes
+users/{uid}/medications/{id}     the user's medication list
+users/{uid}/medicationLogs/{id}  individual doses
+users/{uid}/customOptions/{id}   the user's own symptoms, triggers, ...
+users/{uid}/checkIns/{id}        daily check-ins (v1.2)
 ```
+
+Accounts live in Firebase Authentication, not in Firestore.
+
+The tables below keep the `snake_case` names and SQL types from the earlier PostgreSQL design. **In Firestore, use the `camelCase` names in the JSON examples**, with the types under Conventions.
 
 Built-in symptoms, triggers and relief methods are constants in code, not rows. They are identical for everyone.
 
@@ -21,18 +21,15 @@ Built-in symptoms, triggers and relief methods are constants in code, not rows. 
 
 | Topic | Rule |
 |---|---|
-| Names | `snake_case` in SQL, `camelCase` in TypeScript and JSON |
-| Not recorded | `NULL` for single values, an empty array for lists. Never 0, "" or "unknown" |
-| Instants | `timestamptz`; ISO 8601 UTC in JSON |
-| Local dates | `date`; `YYYY-MM-DD` in JSON, never converted through a JavaScript `Date` |
-| Record IDs | `uuid`, generated in the browser so records can be created offline |
-| Keys | Primary key `(user_id, id)`. References between records include `user_id`, so a row can never point to another user's row |
-| Enumerations | `text` with a `CHECK` constraint, which is easier to migrate than a PostgreSQL enum |
-| Deletion | `user_id` references the auth user with `ON DELETE CASCADE` in every table |
+| Names | `camelCase` |
+| Not recorded | `null` for single values, an empty array for lists. Never 0, "" or "unknown". Fields are always present |
+| Instants (`timestamptz`) | Firestore `Timestamp` |
+| Local dates (`date`) | `YYYY-MM-DD` string, never converted through a JavaScript `Date` |
+| Record IDs | UUID, generated in the browser and used as the document ID |
+| Enumerations | String, checked by the rules |
+| `CHECK` | A condition in the rules |
 
-**Common columns** on every record table, omitted from the tables below: `user_id text`, `id uuid`, `revision bigint`, `created_at timestamptz`, `updated_at timestamptz`. The server sets all of them except `id`.
-
-Examples show the JSON form without the common columns.
+**Common fields** on every record: `createdAt` and `updatedAt`, set to the server's time.
 
 ## Time
 
@@ -45,26 +42,19 @@ Examples show the JSON form without the common columns.
 
 Ending an episode with no known time or date sets `status` to `ended` and leaves every end column null.
 
-## Auth tables
+## Profile, `users/{uid}`
 
-**Purpose:** accounts, sessions, credentials and one-time tokens. Their shape is defined by the auth library (D-25), and its migrations are committed with ours. Thanal does not store the name or photo Google supplies. If the library requires a name, store an empty string.
-
-## profiles
-
-**Purpose:** consent and preferences. Created when the user consents; without this row the API accepts no health records.
+**Purpose:** consent and preferences. Created when the user consents; without it the rules must refuse health records.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
-| `user_id` | text | Yes | Primary key; this table has no `id` |
 | `consent_version` | text | Yes | |
 | `consented_at` | timestamptz | Yes | Set by the server |
 | `theme` | text | Yes | `system`, `light`, `dark` |
 | `hidden_option_ids` | text[] | Yes | Built-in options the user hid; at most 100 |
-| `revision_counter` | bigint | Yes | Latest revision for this user; see [Sync tables](#sync-tables) |
-| `revision` | bigint | Yes | Revision of the last preference change; preferences sync like any record |
 | `check_in_enabled`, `check_in_factor_ids` | boolean, text[] | v1.2 | |
 
-**Relationships:** one per auth user.
+**Relationships:** one per account.
 
 ```json
 {
@@ -190,7 +180,7 @@ This episode ran from 22:00 to about 02:30 local time, so it counts for both 20 
 }
 ```
 
-**Validation:** `taken_date` is not in the future. When an episode is deleted, the server sets `episode_id` to null on its doses in the same transaction and gives each a new revision, so other devices learn about it.
+**Validation:** `taken_date` is not in the future. When an episode is deleted, `episodeId` is set to null on its doses in the same batch.
 
 ## custom_options
 
@@ -208,7 +198,7 @@ This episode ran from 22:00 to about 02:30 local time, so it counts for both 20 
 { "kind": "symptom", "label": "Ringing ears", "archived": false }
 ```
 
-**Validation:** `kind` cannot change. The client prevents duplicate labels; the server accepts them, since two offline devices may both add one. Options are archived, never deleted, so old records keep their labels. A rename applies to history, and the UI says so.
+**Validation:** `kind` cannot change. The client prevents duplicate labels; the rules accept them, since two offline devices may both add one. Options are archived, never deleted, so old records keep their labels. A rename applies to history, and the UI says so.
 
 ## Built-in options
 
@@ -250,66 +240,26 @@ Pain location, pain characteristic and aura type keys are defined in the v1.1 sp
 
 **Validation:** the date is not in the future. `hadMigraine` true with `hadHeadache` false is allowed, because migraine can occur without head pain. Two questions must be settled before v1.2: how check-ins merge with episode-based day counts, and how two devices creating the same date offline are reconciled.
 
-## Sync tables
-
-| Table | Columns | Purpose |
-|---|---|---|
-| `deletions` | `user_id`, `entity`, `record_id`, `revision`, `deleted_at` | Tells other devices to remove a record. Holds no health content |
-| `applied_mutations` | `user_id`, `mutation_id`, `applied_at` | Makes a repeated request harmless. Rows older than 90 days may be removed |
-| `deleted_accounts` | `deleted_user_id`, `deleted_at` | Lets the server tell a deleted account from an expired session. Holds no email or health data, and deliberately has no link to the auth user |
-
-**Revisions.** Each write transaction first increments `profiles.revision_counter` for that user and stamps the result on every row it touches. The row lock puts one user's writes in order, so a device asking for "everything after revision N" cannot miss a change. A global sequence would not guarantee this.
-
-## Browser store
-
-IndexedDB, one database per user ID:
-
-| Store | Contents |
-|---|---|
-| One per record table | Copies of the user's records |
-| `outbox` | Changes not yet accepted by the server, in order |
-| `meta` | Last revision received, schema version |
-
-The sync protocol is in [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md#sync).
-
 ## Queries and indexes
 
-Screens query the browser store. The server mainly serves "changes since", so it needs few indexes.
-
-| Need | Index |
+| Need | Query |
 |---|---|
-| Changes since a revision | `(user_id, revision)` on each record table and `deletions` |
-| Doses of a deleted episode | `(user_id, episode_id)` on `medication_logs` |
-| Browser: calendar and history | `startDate` on episodes, `takenDate` on doses |
-| Browser: ongoing episodes | `status` |
-| Browser: doses by episode or medication | `episodeId`, `medicationId` |
+| Calendar and history | `episodes` by `startDate`, `medicationLogs` by `takenDate` |
+| Ongoing episodes | `episodes` where `status` is `ongoing` |
+| Doses by episode or medication | `medicationLogs` by `episodeId` or `medicationId` |
 
-An episode touches a range when `startDate <= rangeEnd` and its last counted day (D-06) is on or after `rangeStart`. Filters and search run in the browser.
+Each uses one field, which Firestore indexes by itself. An episode touches a range when `startDate <= rangeEnd` and its last counted day (D-06) is on or after `rangeStart`. Filters and search run in the browser.
 
 ## Isolation
 
-1. The API takes the user ID from the session, never from the request, and includes it in every query.
-2. PostgreSQL row-level security repeats the check. Each transaction runs `set_config('app.user_id', …, true)`, and policies compare `user_id` with it. An unset value matches nothing.
-3. The app connects as a role that does not own the tables and cannot bypass row-level security. A separate role runs migrations.
+[firestore.rules](../firestore.rules) is the only authorization layer.
 
-Every migration that creates a record table includes:
+1. Every path starts with `users/{uid}`, and rules compare it with `request.auth.uid`.
+2. Anything the rules do not name is refused, so a forgotten collection fails closed.
+3. Rules list the allowed fields and check their types and sizes. They cannot check every element of a list, so the app also validates what it reads.
+4. References between records are IDs within the same user, so they cannot reach another user's data.
 
-```sql
-ALTER TABLE t ENABLE ROW LEVEL SECURITY;
-ALTER TABLE t FORCE ROW LEVEL SECURITY;
-CREATE POLICY owner_only ON t
-  USING (user_id = nullif(current_setting('app.user_id', true), ''))
-  WITH CHECK (user_id = nullif(current_setting('app.user_id', true), ''));
-GRANT SELECT, INSERT, UPDATE, DELETE ON t TO thanal_app;
-```
+## Changes to the model
 
-`nullif` matters: on a reused connection an unset value reads as an empty string, not null. There are no default grants, so a forgotten one fails closed. The roles `thanal_app` and `thanal_migrator` are created with the database, because their passwords are deployment secrets.
-
-Auth tables and `deleted_accounts` are used without a session, so they have no such policies. Only the auth module may query them.
-
-## Migrations
-
-1. Migrations are SQL files in the repository, applied by a separate command, never on app start.
-2. They must be compatible with the previous app version: add first, use next, remove in a later release. That is what makes a rollback safe.
-3. Browsers may run an old version for days. The API must accept the previous version's requests.
-4. IndexedDB changes use versioned upgrades and must preserve the outbox.
+1. Browsers may run an old version for days. Add fields first and require them in a later release, in both rules and code.
+2. Deploy rules that accept both versions before the app that needs them.

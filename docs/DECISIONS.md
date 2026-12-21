@@ -89,33 +89,33 @@ Preview deployments use development. Automated tests use emulators only.
 
 The owner requires a backend that can later move to AWS or GKE. Firestore cannot meet that: its Security Rules held the authorization and its SDK provided offline storage, so leaving would have meant rewriting both. These entries replace the Firebase and Vercel choices in the original brief, as the owner confirmed on 21 December 2026.
 
-### D-22 The backend depends only on open interfaces (Accepted)
+### D-22 The backend depends only on open interfaces (Superseded by D-33)
 An OCI container, PostgreSQL, SMTP, environment variables and HTTPS. No provider SDK in the source. The contract, and how CI checks it, is in [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md#portability-contract).
 - **Rejected:** hiding Firestore behind an interface. The interface would port, but the data, authorization and offline behaviour would not.
 
-### D-23 PostgreSQL with row-level security (Accepted)
+### D-23 PostgreSQL with row-level security (Superseded by D-33)
 Available from every major cloud and on Kubernetes. Row-level security repeats the user filter inside the database.
 - **Trade-off:** a managed database usually has a fixed monthly cost, unlike Firestore's free tier.
 
-### D-24 A browser store with an outbox, synced through our API (Accepted)
+### D-24 A browser store with an outbox, synced through our API (Superseded by D-33)
 Replaces Firestore's offline support. The UI reads and writes IndexedDB only, and a background sync exchanges changes. Records sit unencrypted in the browser profile while signed in, which is disclosed; sign-out clears them.
 - **Trade-off:** we own the sync code. This is the largest cost of portability, so M2 has its own sync tests.
 
-### D-25 Accounts are kept in our own database, through Better Auth (Accepted)
+### D-25 Accounts are kept in our own database, through Better Auth (Superseded by D-33)
 Users, password hashes and sessions move with the database, so changing cloud does not force password resets.
 - **Trade-off:** we are responsible for updates and email delivery.
 
-### D-26 Account deletion is one server transaction, built in M1 (Accepted)
+### D-26 Account deletion is one server transaction, built in M1 (Superseded by D-33)
 Deleting the auth user cascades to every table. Each later migration extends the deletion test.
 
-### D-27 Dependencies (Accepted)
+### D-27 Dependencies (Superseded by D-33)
 Next.js, React, Tailwind, shadcn/ui, Lucide, `pg`, Drizzle, Better Auth, Nodemailer, Dexie, Zod, date-fns, and Recharts through shadcn charts. No global state, data-fetching or form library until a concrete need appears. npm is the package manager.
 
-### D-28 First host is Cloud Run with Cloud SQL in Mumbai, `asia-south1` (Accepted)
+### D-28 First host is Cloud Run with Cloud SQL in Mumbai, `asia-south1` (Accepted; Cloud SQL dropped by D-33)
 Confirmed by the owner on 21 December 2026, which also settles Q-01 (hosting region). The monthly cost still needs approval (Q-06).
 It runs the same image GKE would, without a cluster to operate. Vercel is not used: it does not run our image, so it would be a second deployment path to maintain.
 
-### D-29 One image, separate databases for staging and production (Accepted)
+### D-29 One image, separate databases for staging and production (Superseded by D-33)
 Staging and local environments contain invented data only.
 
 ### D-30 No maximum episode length (Accepted)
@@ -127,10 +127,25 @@ The earlier 90-day limit existed only for Firestore queries. It would have force
 `typescript-eslint` needs the compiler API, which TypeScript 7 does not offer yet. This is the setup Next.js documents. Remove the alias when `typescript-eslint` supports version 7.
 
 ### D-32 Supporting packages beyond D-27 (Accepted)
+Packages for PostgreSQL and its migrations were removed by D-33.
 - `server-only`: makes importing server code into the browser a build error.
 - `cn`, `class-variance-authority`: imported by the components shadcn/ui generates.
-- Development only: `drizzle-kit` writes migrations, `esbuild` bundles the migration command into one file for the image, and Vitest and Playwright run the tests.
-- **Known advisory:** `npm audit` reports four moderate findings, all one old `esbuild` inside `drizzle-kit`. It affects esbuild's development server, which we do not run, and it is not in the image.
+- `radix-ui`: imported by the shadcn/ui button.
+- Development only: Vitest and Playwright run the tests, and `@firebase/rules-unit-testing` tests the Firestore rules.
+
+## Return to Firebase, 21 December 2026
+
+### D-33 Firebase provides accounts, storage and offline sync (Accepted)
+The owner chose Firebase after M0, knowing the trade-offs below. Firebase Authentication replaces Better Auth, and Firestore replaces PostgreSQL, the browser outbox and `/api/sync`.
+- **Restored:** D-11 (the browser talks directly to Firestore; Security Rules are the authorization boundary), D-12 (records under `users/{uid}`), D-13 (offline persistence, writes not awaited) and D-18 (account deletion from the client). Their mentions of Vercel do not apply.
+- **Kept:** one container image that runs anywhere, with settings read at run time. Cloud Run in `asia-south1` stays the first host.
+- **Gain:** offline sync is no longer our own code, which was the largest risk in the plan.
+- **Trade-off:** data, authorization and offline behaviour are tied to Google. Moving to AWS would mean rewriting them. Only `lib/firebase` and `features/*/data` may use the SDK, which limits how much.
+- **Trade-off:** Firebase Authentication processes account data in the United States, whatever region Firestore uses. The privacy notice must say so.
+- **Dependencies:** `firebase` replaces `pg`, Drizzle, Better Auth, Nodemailer and Dexie. The rest of D-27 stands. No Firebase Analytics (D-10).
+
+### D-34 Google sign-in uses a pop-up (Accepted)
+Redirect sign-in needs the auth pages on our own domain in Safari and Firefox. Recheck pop-ups in an installed iOS app before F-10.
 
 ## Open questions
 
@@ -144,4 +159,4 @@ The earlier 90-day limit existed only for Firestore queries. It would have force
 | Q-07 | Is English-only acceptable for v1.0? | Yes; keep strings out of business logic | M2 |
 | Q-08 | What are the final logo and domain? | Text wordmark "Thanal" with തണൽ | M9 |
 | Q-09 | Is "Trash/Thanal" the permanent project location? A folder with that name is easy to delete by mistake. | Move it and put it under git | M0 |
-| Q-10 | Which SMTP provider and sending domain? | None; a local mail catcher until chosen | M9 |
+| Q-10 | Which sender name and domain for Firebase's account emails? | Firebase's default sender | M9 |

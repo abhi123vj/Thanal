@@ -167,7 +167,7 @@ Signing in on several devices is already part of v1.0 through sync. The Stage 4 
 | NFR-5 | Light, dark and system themes; no flashing, autoplay, sound or essential animation |
 | NFR-6 | No health content in URLs, logs or error messages |
 | NFR-7 | Current and previous major versions of Chrome, Safari, Firefox and Edge |
-| NFR-8 | The backend can move between cloud providers without code changes, as defined in the portability contract |
+| NFR-8 | The app server runs unchanged on any container host. Accounts and records depend on Firebase (D-33) |
 | NFR-9 | A failed release can be rolled back within 15 minutes without losing records |
 | NFR-10 | Production data can be restored from backup, proved by a rehearsal |
 

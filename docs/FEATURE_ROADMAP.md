@@ -138,7 +138,7 @@ There are no dates; a solo project moves to the next release when the current on
 - **Acceptance criteria**
   - Every NFR is met, and the pre-release list in the privacy document is complete for the chosen audience.
   - The app can be installed to a phone's home screen.
-  - The built image passes the end-to-end tests on plain PostgreSQL, with no cloud service.
+  - The built image passes the end-to-end tests on the Firebase emulators, with no cloud account.
   - A rollback and a restore have both been rehearsed.
 - **Testing:** Automated accessibility scan, manual screen reader and zoom checks, performance measurement on a mid-range phone.
 

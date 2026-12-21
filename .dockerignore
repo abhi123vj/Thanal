@@ -3,7 +3,6 @@
 .next
 .env*
 node_modules
-dist
 docs
 tests
 test-results
@@ -11,4 +10,7 @@ playwright-report
 *.md
 *.tsbuildinfo
 compose.yaml
+docker
+firebase.json
+firestore.rules
 Dockerfile

@@ -20,19 +20,19 @@ Milestones M0 to M9, in order. Requirements marked v1.1 or later are out of scop
 
 ## What matters most
 
-1. **Logging never waits for the network.** The tap writes to the browser store, and the interface updates from there. If a design would make logging slower or add a question before saving, choose another.
-2. **No entry is lost.** Sync is our own code and the riskiest part. Test every case in the architecture's sync table before building screens on it, including a lost response and two devices.
-3. **No user can reach another's data.** Every record query goes through `withUser`, and every table has row-level security and the full isolation test matrix.
-4. **The backend stays portable.** Follow the portability contract: a container, PostgreSQL, SMTP and environment variables, with no provider SDK in `src/`. Provider-specific steps belong only in deployment files and `docs/OPERATIONS.md`.
+1. **Logging never waits for the network.** The tap writes to Firestore's local cache, and the interface updates from there. If a design would make logging slower or add a question before saving, choose another.
+2. **No entry is lost.** Firestore queues writes made offline. Test offline logging, a refused write and two devices before building screens on it.
+3. **No user can reach another's data.** Security Rules are the only barrier. Every collection has rules and the full isolation test matrix.
+4. **Firebase stays contained.** Only `lib/firebase` and `features/*/data` use its SDK, and the app stays one container image (D-33).
 5. **Health content stays private.** Never put it in logs, URLs, error messages or third-party services. Use invented data everywhere except production.
 6. **The app does not give medical advice.** Follow the safety language in `PRIVACY_AND_SECURITY.md`.
 
 ## How to work
 
 - For each milestone, state the objective, build the smallest scope that meets its acceptance criteria, and test it as the documents describe. Run the app and use the feature at 320 px width in light and dark themes; passing tests alone is not enough.
-- Test database behaviour against real PostgreSQL, not mocks. From M0 on, run end-to-end tests against the built container image.
+- Test rules and data access on the Firebase emulators, not mocks. From M0 on, run end-to-end tests against the built container image.
 - Look up current documentation for library APIs instead of relying on memory. Several versions in the stack are recent.
-- Add a dependency only if it is listed in D-27 or you record why it is needed. If a listed one does not work, record the replacement in `DECISIONS.md`.
+- Add a dependency only if it is listed in D-27 or D-33, or you record why it is needed. If a listed one does not work, record the replacement in `DECISIONS.md`.
 - Keep the documents true as you go. Add new decisions to the log rather than rewriting old ones.
 - Work on one branch per milestone, with small local commits. When the milestone meets the plan's definition of done, merge it locally, update the status table, give a short report and continue to the next.
 
@@ -54,7 +54,7 @@ Some work needs a person: testing on physical iPhones and Android phones, screen
 ## Finished means
 
 - Every v1.0 requirement in `PRD.md` is met, with a table linking each ID to the test or manual check that proves it.
-- The same image passes all end-to-end tests on plain PostgreSQL and runs in production.
+- The same image passes all end-to-end tests on the emulators and runs in production.
 - A rollback and a restore from backup have been rehearsed, with times recorded.
 - The pre-release list is complete for a private beta, or each open item is named with its owner.
 - `v1.0.0` is tagged, and a beta user can sign up and log an attack on their own phone.

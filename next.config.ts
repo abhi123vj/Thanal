@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
-// cacheComponents is deliberately off: the portability contract in
-// docs/TECHNICAL_ARCHITECTURE.md rules out features that need state shared
+// cacheComponents is deliberately off: the rules in
+// docs/TECHNICAL_ARCHITECTURE.md exclude features that need state shared
 // between instances.
 const nextConfig: NextConfig = {
   output: "standalone",

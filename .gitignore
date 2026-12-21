@@ -42,6 +42,9 @@ yarn-error.log*
 next-env.d.ts
 
 # build and test output
-/dist/
 /test-results/
 /playwright-report/
+
+# firebase
+.firebase/
+*-debug.log

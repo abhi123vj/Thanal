@@ -1,62 +1,43 @@
-# `docker compose up -d --wait` starts what `npm run dev` needs.
+# `docker compose up -d --wait` starts the Firebase emulators.
 # `docker compose --profile app up --build` also runs the built image.
-# Every credential here is invented and for local use only.
+# The emulators keep nothing after they stop.
 name: thanal
 
 services:
-  postgres:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_PASSWORD: local-superuser
+  firebase:
+    image: thanal-firebase:local
+    build:
+      context: docker
+      dockerfile: firebase.Dockerfile
     volumes:
-      - postgres:/var/lib/postgresql/data
-      - ./docker/postgres-init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - ./firebase.json:/firebase/firebase.json:ro
+      - ./firestore.rules:/firebase/firestore.rules:ro
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+      - "127.0.0.1:${AUTH_EMULATOR_PORT:-59099}:9099"
+      - "127.0.0.1:${FIRESTORE_EMULATOR_PORT:-58080}:8080"
     healthcheck:
-      # TCP, because the temporary server used during setup has only a socket.
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9099/ && wget -qO- http://127.0.0.1:8080/"]
       interval: 2s
-      retries: 30
-
-  mail:
-    image: axllent/mailpit:v1.35.1
-    ports:
-      - "127.0.0.1:${SMTP_PORT:-51025}:1025"
-      - "127.0.0.1:${MAIL_UI_PORT:-58025}:8025"
-
-  migrate:
-    profiles: [app]
-    image: thanal:${IMAGE_TAG:-local}
-    build: .
-    command: ["node", "migrate.mjs"]
-    environment:
-      MIGRATION_DATABASE_URL: postgresql://thanal_migrator:local-migrator@postgres:5432/thanal
-    depends_on:
-      postgres:
-        condition: service_healthy
+      retries: 45
 
   app:
     profiles: [app]
     image: thanal:${IMAGE_TAG:-local}
     build: .
     environment:
-      DATABASE_URL: postgresql://thanal_app:local-app@postgres:5432/thanal
-      APP_URL: http://localhost:${APP_PORT:-3000}
-      AUTH_SECRET: local-only-secret-local-only-secret
-      SMTP_URL: smtp://mail:1025
-      EMAIL_FROM: Thanal <thanal@example.test>
+      FIREBASE_PROJECT_ID: demo-thanal
+      FIREBASE_API_KEY: demo-key
+      FIREBASE_AUTH_DOMAIN: demo-thanal.firebaseapp.com
+      FIREBASE_APP_ID: demo-app
+      # Used by the browser, so these are addresses on the host.
+      FIREBASE_AUTH_EMULATOR_URL: http://localhost:${AUTH_EMULATOR_PORT:-59099}
+      FIRESTORE_EMULATOR_HOST: localhost:${FIRESTORE_EMULATOR_PORT:-58080}
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     depends_on:
-      migrate:
-        condition: service_completed_successfully
-      mail:
-        condition: service_started
+      firebase:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health/ready"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health/live"]
       interval: 2s
       retries: 30
-
-volumes:
-  postgres:

@@ -17,11 +17,3 @@ export function log(
   const line = { ...fields, time: new Date().toISOString(), level, event };
   process.stdout.write(`${JSON.stringify(line)}\n`);
 }
-
-/** The PostgreSQL or Node error code, which is safe to log. */
-export function errorCode(error: unknown): string {
-  for (let e = error; e instanceof Error; e = e.cause) {
-    if ("code" in e && typeof e.code === "string") return e.code;
-  }
-  return "unknown";
-}
