@@ -1,5 +1,5 @@
-import { Page } from "@/components/page";
+import { SymptomSettings } from "@/features/options/components/symptom-settings";
 
-export default function Placeholder() {
-  return <Page title="Not built yet">{null}</Page>;
+export default function SymptomsPage() {
+  return <SymptomSettings />;
 }

@@ -1,5 +1,5 @@
-import { Page } from "@/components/page";
+import { HomeScreen } from "@/features/episodes/components/home-screen";
 
 export default function Home() {
-  return <Page title="Thanal">{null}</Page>;
+  return <HomeScreen />;
 }

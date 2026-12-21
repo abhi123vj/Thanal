@@ -25,10 +25,43 @@ export function getDb(): Firestore {
   return db;
 }
 
+/** Another tab gives up its hold on the copy within a moment of signing out. */
+const OTHER_TABS_MS = 8000;
+
+const withLimit = <T>(promise: Promise<T>) =>
+  Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("The local copy is still in use")), OTHER_TABS_MS),
+    ),
+  ]);
+
+/**
+ * Names of the databases Firestore keeps on this device. A tab that is closing
+ * can write to one just after another tab deleted it, so look, not assume.
+ */
+export async function localCopies(): Promise<string[]> {
+  if (!indexedDB.databases) return [];
+  const all = await indexedDB.databases();
+  return all.flatMap(({ name }) => (name?.startsWith("firestore/") ? [name] : []));
+}
+
+function deleteDatabase(name: string) {
+  return new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(name);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(new Error("The local copy could not be deleted"));
+  });
+}
+
 /** Removes this device's copy of the records. Reload the page afterwards. */
 export async function clearLocalRecords() {
-  const current = getDb();
-  await terminate(current);
-  db = undefined;
-  await clearIndexedDbPersistence(current);
+  if (db) {
+    const current = db;
+    await terminate(current);
+    db = undefined;
+    // Without a limit, a tab that never lets go would leave this waiting forever.
+    await withLimit(clearIndexedDbPersistence(current));
+  }
+  for (const name of await localCopies()) await withLimit(deleteDatabase(name));
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { signInWithGoogle } from "../data/session";
-import { signInMessage } from "../domain/sign-in-error";
+import { errorCode, signInMessage } from "../domain/sign-in-error";
 import { useSession } from "./session-provider";
 
 export function GoogleButton() {
@@ -17,9 +17,7 @@ export function GoogleButton() {
     try {
       await signInWithGoogle();
     } catch (error) {
-      const code =
-        error instanceof Error && "code" in error ? String(error.code) : undefined;
-      setMessage(signInMessage(code));
+      setMessage(signInMessage(errorCode(error)));
     } finally {
       setBusy(false);
     }
@@ -28,6 +26,7 @@ export function GoogleButton() {
   return (
     <div>
       <Button
+        variant="outline"
         className="h-12 w-full text-base"
         disabled={busy || session === undefined}
         onClick={handleClick}

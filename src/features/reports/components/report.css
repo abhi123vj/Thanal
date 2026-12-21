@@ -1,0 +1,62 @@
+/* The report on paper (D-17). Paper size is left to the print dialog. */
+@media print {
+  @page {
+    margin: 15mm;
+
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font: 9pt system-ui, sans-serif;
+    }
+  }
+
+  html:has(.report) {
+    /* Every size is in rem, so this scales the whole report. */
+    font-size: 10pt;
+
+    main {
+      max-width: none;
+      padding: 0;
+    }
+
+    /* The report has its own heading. */
+    main > div:has(> h1) {
+      display: none;
+    }
+  }
+
+  /* Black on white whatever the theme. Browsers drop backgrounds when printing. */
+  html:has(.report):has(.report) {
+    color-scheme: light;
+    --background: #fff;
+    --surface: #fff;
+    --text: #000;
+    --text-muted: #333;
+    --control: #666;
+  }
+
+  .report {
+    padding: 0;
+
+    h2,
+    h3 {
+      break-after: avoid;
+    }
+
+    /* Repeats the column names after a page break. */
+    thead {
+      display: table-header-group;
+    }
+
+    tr,
+    li,
+    .keep-together {
+      break-inside: avoid;
+    }
+
+    p,
+    li {
+      orphans: 3;
+      widows: 3;
+    }
+  }
+}

@@ -1,5 +1,5 @@
-import { Page } from "@/components/page";
+import { ReportsView } from "@/features/reports/components/reports-view";
 
-export default function Placeholder() {
-  return <Page title="Not built yet">{null}</Page>;
+export default function ReportsPage() {
+  return <ReportsView />;
 }

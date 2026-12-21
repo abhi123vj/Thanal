@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { dose, DOSES, episode, EPISODES, TODAY } from "../../insights/domain/fixtures";
+import { episodeStats, medicationStats } from "../../insights/domain/stats";
+import { toCsv } from "./csv";
+import { dosesIn, doseTable, episodesIn, episodeTable } from "./tables";
+
+const range = { from: "2026-10-01", to: TODAY };
+
+describe("CSV text", () => {
+  it("starts with a byte-order mark, quotes every field and ends lines with CRLF", () => {
+    const csv = toCsv([["a", 1, null], ["b", 0, ""]]);
+    expect(csv).toBe('\uFEFF"a","1",""\r\n"b","0",""\r\n');
+    expect([...new TextEncoder().encode(csv).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+  });
+  it.each(["=1+1", "+1", "-1 tablet", "@SUM(A1)", "\t=1", "\r=1"])("disarms %j", (text) => {
+    expect(toCsv([[text]])).toBe(`\uFEFF"'${text}"\r\n`);
+  });
+  it("leaves the same characters alone further in", () => {
+    expect(toCsv([["a=b-c@d", " =1"]])).toBe('\uFEFF"a=b-c@d"," =1"\r\n');
+  });
+  it("keeps quotes, commas, line breaks and Malayalam", () => {
+    expect(toCsv([['said "no", then\nslept', "തലവേദന, ഓക്കാനം"]])).toBe(
+      '\uFEFF"said ""no"", then\nslept","തലവേദന, ഓക്കാനം"\r\n',
+    );
+    expect(toCsv([['="x"']])).toBe('\uFEFF"\'=""x"""\r\n');
+  });
+});
+
+describe("tables", () => {
+  it("lists what the figures count, oldest first", () => {
+    const episodes = episodesIn(EPISODES, range);
+    expect(episodes.map((e) => e.id).join("")).toBe("BCDEFGIH");
+    expect(episodes).toHaveLength(episodeStats(EPISODES, range).episodes);
+    expect(dosesIn(DOSES, range)).toHaveLength(medicationStats(DOSES, range).doses);
+  });
+  it("writes an episode, with blanks for what was not recorded", () => {
+    const custom = [{ id: "c1", kind: "symptom" as const, label: "Yawning", archived: true }];
+    const [header, full, open] = episodeTable(
+      [
+        episode("1", ["2026-10-31", "22:00", "approximate"], ["2026-11-01", "06:00"], {
+          painPeak: 0, symptomIds: ["nausea", "c1"], impact: "in_bed", notes: "=1",
+        }),
+        episode("2", ["2026-11-10"], "unknown"),
+      ],
+      custom,
+      true,
+    );
+    expect(header).toHaveLength(14);
+    expect(full).toEqual([
+      "2026-10-31", "22:00", "Approximate", "2026-11-01", "06:00", "Exact", "Asia/Kolkata",
+      "Ended", "Migraine", 480, 0, "Nausea; Yawning", "Stayed in bed", "=1",
+    ]);
+    // The placeholder noon of a date-only start is not exported.
+    expect(open).toEqual([
+      "2026-11-10", null, "Date only", null, null, null, "Asia/Kolkata", "Ended", "Migraine",
+      null, null, "", null, null,
+    ]);
+  });
+  it("writes a dose", () => {
+    const list = [dose("1", ["2026-10-05", "10:30"], { episodeId: "B", effect: "some", notes: "n" })];
+    expect(doseTable(list, EPISODES, true)[1]).toEqual([
+      "2026-10-05", "10:30", "Exact", "Asia/Kolkata", "Sumatriptan", "For attacks", "50 mg",
+      "A little", "2026-10-05", "n",
+    ]);
+  });
+  it("leaves notes out completely when asked", () => {
+    const tables = [
+      episodeTable([episode("1", ["2026-11-10"], "unknown", { notes: "secret" })], [], false),
+      doseTable([dose("1", ["2026-11-10"], { notes: "secret" })], [], false),
+    ];
+    for (const table of tables) {
+      expect(toCsv(table)).not.toMatch(/secret|Notes/);
+      expect(table[0]).toHaveLength(table[1]!.length);
+    }
+  });
+});

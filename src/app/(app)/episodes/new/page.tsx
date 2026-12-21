@@ -1,5 +1,5 @@
-import { Page } from "@/components/page";
+import { NewEpisodeForm } from "@/features/episodes/components/new-episode-form";
 
-export default function Placeholder() {
-  return <Page title="Not built yet">{null}</Page>;
+export default function NewEpisodePage() {
+  return <NewEpisodeForm />;
 }

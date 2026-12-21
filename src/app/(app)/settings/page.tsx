@@ -1,5 +1,10 @@
 import { Page } from "@/components/page";
+import { Settings } from "@/features/account/components/settings";
 
-export default function Placeholder() {
-  return <Page title="Not built yet">{null}</Page>;
+export default function SettingsPage() {
+  return (
+    <Page title="Settings">
+      <Settings />
+    </Page>
+  );
 }

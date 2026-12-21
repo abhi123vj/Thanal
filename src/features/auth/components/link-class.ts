@@ -1,0 +1,1 @@
+export const linkClass = "inline-flex min-h-11 items-center text-primary underline";
