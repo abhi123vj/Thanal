@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
 import {
   assertFails,
   assertSucceeds,
-  initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import {
@@ -11,35 +9,21 @@ import {
   getDoc,
   serverTimestamp,
   setDoc,
-  setLogLevel,
   Timestamp,
   updateDoc,
 } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { profile, startEnvironment } from "./environment";
 
 let env: RulesTestEnvironment;
 
 beforeAll(async () => {
-  setLogLevel("silent"); // Refusals are expected here.
-  env = await initializeTestEnvironment({
-    projectId: "demo-thanal-rules",
-    firestore: {
-      host: "localhost",
-      port: Number(process.env.FIRESTORE_EMULATOR_PORT ?? 58080),
-      rules: readFileSync("firestore.rules", "utf8"),
-    },
-  });
+  env = await startEnvironment("demo-thanal-rules");
 });
 beforeEach(() => env.clearFirestore());
 afterAll(() => env?.cleanup());
 
 const as = (user: string) => env.authenticatedContext(user).firestore();
-const profile = () => ({
-  consentVersion: "2026-12",
-  consentedAt: serverTimestamp(),
-  theme: "system",
-  hiddenOptionIds: [] as string[],
-});
 const own = (user: string) => doc(as(user), "users", user);
 
 describe("profiles", () => {
@@ -90,7 +74,7 @@ describe("profiles", () => {
 });
 
 it("refuses every path the rules do not name", async () => {
-  for (const path of ["users/ana/episodes/1", "other/1"]) {
+  for (const path of ["users/ana/checkIns/1", "users/ana/episodes/1/more/1", "other/1"]) {
     await assertFails(getDoc(doc(as("ana"), path)));
     await assertFails(setDoc(doc(as("ana"), path), { a: 1 }));
   }

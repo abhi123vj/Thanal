@@ -1,0 +1,154 @@
+import type { RulesTestEnvironment } from "@firebase/rules-unit-testing";
+import {
+  disableNetwork,
+  doc,
+  enableNetwork,
+  type Firestore,
+  getDoc,
+  setDoc,
+  waitForPendingWrites,
+} from "firebase/firestore";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createEpisode, deleteEpisode, updateEpisode } from "@/features/episodes/data/episodes";
+import { endedAt, newEpisode } from "@/features/episodes/domain/episode";
+import { createDose, createMedication } from "@/features/medications/data/medications";
+import { newDose } from "@/features/medications/domain/medication";
+import {
+  discardFailures,
+  type Records,
+  retryFailures,
+  watchRecords,
+} from "@/features/records/data/records";
+import { profile, startEnvironment } from "./environment";
+
+// The real data layer, with its connection swapped for a simulated device.
+const device = vi.hoisted(() => ({ db: undefined as unknown }));
+vi.mock("@/lib/firebase/firestore", () => ({ getDb: () => device.db }));
+const connect = (db: Firestore) => {
+  device.db = db;
+};
+
+let env: RulesTestEnvironment;
+let phone: Firestore;
+let laptop: Firestore;
+const stops: (() => void)[] = [];
+
+beforeAll(async () => {
+  env = await startEnvironment("demo-thanal-sync");
+});
+beforeEach(async () => {
+  await env.clearFirestore();
+  phone = env.authenticatedContext("ana").firestore() as unknown as Firestore;
+  laptop = env.authenticatedContext("ana").firestore() as unknown as Firestore;
+  await setDoc(doc(phone, "users/ana"), profile());
+});
+afterEach(() => {
+  stops.splice(0).forEach((stop) => stop());
+  discardFailures();
+});
+afterAll(() => env?.cleanup());
+
+function watch(db: Firestore) {
+  connect(db);
+  const seen: { now?: Records } = {};
+  stops.push(watchRecords("ana", (records) => (seen.now = records)));
+  return seen;
+}
+const ready = (seen: { now?: Records }) =>
+  vi.waitFor(() => expect(seen.now?.isComplete).toBe(true), { timeout: 5000 });
+const zone = "Asia/Kolkata";
+
+describe("offline", () => {
+  it("shows an entry at once, then sends it exactly once", async () => {
+    const onPhone = watch(phone);
+    await ready(onPhone);
+    await disableNetwork(phone);
+
+    const id = createEpisode("ana", newEpisode(new Date(), zone));
+    await vi.waitFor(() => expect(onPhone.now?.episodes).toHaveLength(1));
+    const episode = onPhone.now!.episodes[0]!;
+    updateEpisode("ana", episode, { painPeak: 7, symptomIds: ["nausea"] });
+    await vi.waitFor(() => expect(onPhone.now?.episodes[0]?.painPeak).toBe(7));
+    expect(onPhone.now).toMatchObject({ hasUnsynced: true, failedCount: 0 });
+    expect(onPhone.now?.pendingIds.has(id)).toBe(true);
+
+    await enableNetwork(phone);
+    await waitForPendingWrites(phone);
+    await vi.waitFor(() => expect(onPhone.now?.hasUnsynced).toBe(false));
+
+    const onLaptop = watch(laptop);
+    await ready(onLaptop);
+    expect(onLaptop.now?.episodes).toMatchObject([
+      { id, painPeak: 7, symptomIds: ["nausea"], status: "ongoing" },
+    ]);
+  });
+});
+
+describe("two devices", () => {
+  it("keeps edits to different fields made while both were offline", async () => {
+    const onPhone = watch(phone);
+    const id = createEpisode("ana", newEpisode(new Date(), zone));
+    await waitForPendingWrites(phone);
+    const onLaptop = watch(laptop);
+    await ready(onLaptop);
+    await vi.waitFor(() => expect(onPhone.now?.episodes).toHaveLength(1));
+    await Promise.all([disableNetwork(phone), disableNetwork(laptop)]);
+
+    connect(phone);
+    updateEpisode("ana", onPhone.now!.episodes[0]!, { painPeak: 4 });
+    connect(laptop);
+    updateEpisode("ana", onLaptop.now!.episodes[0]!, endedAt(new Date(), zone));
+
+    await Promise.all([enableNetwork(phone), enableNetwork(laptop)]);
+    for (const seen of [onPhone, onLaptop]) {
+      await vi.waitFor(
+        () => expect(seen.now?.episodes).toMatchObject([{ id, painPeak: 4, status: "ended" }]),
+        { timeout: 5000 },
+      );
+    }
+  });
+});
+
+describe("a refused write", () => {
+  it("stays visible, and is saved with its edits on retry", async () => {
+    const onPhone = watch(phone);
+    await ready(onPhone);
+    await env.withSecurityRulesDisabled((admin) =>
+      admin.firestore().doc("users/ana").delete(),
+    );
+    const id = createEpisode("ana", newEpisode(new Date(), zone));
+    await vi.waitFor(() => expect(onPhone.now?.failedCount).toBe(1), { timeout: 5000 });
+    expect(onPhone.now?.episodes).toMatchObject([{ id }]);
+
+    updateEpisode("ana", onPhone.now!.episodes[0]!, { painPeak: 5 });
+    await vi.waitFor(() => expect(onPhone.now?.failedCount).toBe(2), { timeout: 5000 });
+    expect(onPhone.now?.episodes).toMatchObject([{ id, painPeak: 5 }]);
+    expect(onPhone.now?.hasUnsynced).toBe(true);
+
+    await setDoc(doc(phone, "users/ana"), profile());
+    retryFailures();
+    await waitForPendingWrites(phone);
+    const saved = await getDoc(doc(laptop, "users/ana/episodes", id));
+    expect(saved.data()).toMatchObject({ painPeak: 5 });
+    expect(onPhone.now?.failedCount).toBe(0);
+  });
+});
+
+it("keeps doses, without their link, when their episode is deleted", async () => {
+  const onPhone = watch(phone);
+  const id = createEpisode("ana", newEpisode(new Date(), zone));
+  const medication = createMedication("ana", {
+    name: "Example",
+    category: "acute",
+    usualDose: null,
+    archived: false,
+  });
+  createDose("ana", newDose(medication, new Date(), zone, id));
+  createDose("ana", newDose(medication, new Date(), zone, null));
+  await vi.waitFor(() => expect(onPhone.now?.doses).toHaveLength(2));
+  deleteEpisode("ana", id, onPhone.now!.doses);
+  await waitForPendingWrites(phone);
+  await vi.waitFor(() => expect(onPhone.now?.hasUnsynced).toBe(false));
+  expect(onPhone.now).toMatchObject({ episodes: [], failedCount: 0 });
+  expect(onPhone.now?.doses.map((d) => d.episodeId)).toEqual([null, null]);
+});

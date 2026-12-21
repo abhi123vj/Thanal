@@ -3,31 +3,23 @@
 /* Colour tokens from docs/UI_UX_GUIDELINES.md. Recheck contrast on change. */
 :root {
   color-scheme: light dark;
-  --background: #f6f7f4;
-  --surface: #ffffff;
-  --text: #1f2a28;
-  --text-muted: #55635f;
-  --primary: #2f6b5e;
-  --on-primary: #ffffff;
-  --control: #7a8883;
-  --danger: #a13d3d;
-  --migraine: #6b4e8e;
-  --headache: #8f5d18;
+  --background: light-dark(#f6f7f4, #121816);
+  --surface: light-dark(#ffffff, #1b2321);
+  --text: light-dark(#1f2a28, #d6ddd9);
+  --text-muted: light-dark(#55635f, #9aa8a3);
+  --primary: light-dark(#2f6b5e, #7fb8a8);
+  --on-primary: light-dark(#ffffff, #0f1a17);
+  --control: light-dark(#7a8883, #6b7b75);
+  --danger: light-dark(#a13d3d, #e09a94);
+  --migraine: light-dark(#6b4e8e, #b9a0db);
+  --headache: light-dark(#8f5d18, #d0a566);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #121816;
-    --surface: #1b2321;
-    --text: #d6ddd9;
-    --text-muted: #9aa8a3;
-    --primary: #7fb8a8;
-    --on-primary: #0f1a17;
-    --control: #6b7b75;
-    --danger: #e09a94;
-    --migraine: #b9a0db;
-    --headache: #d0a566;
-  }
+/* The theme setting. Without it, the system decides. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -65,4 +57,13 @@ body {
   background: var(--background);
   color: var(--text);
   line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

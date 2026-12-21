@@ -5,17 +5,48 @@ rules_version = '2';
 // needs tests in tests/integration first.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // --- Checks shared by every record ---
+
+    function hasExactly(d, fields) {
+      return d.keys().hasOnly(fields) && d.keys().hasAll(fields);
+    }
+    function isText(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+    function isTextOrNull(value, max) {
+      return value == null || isText(value, max);
+    }
+    function isLocalDate(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    // A day of slack, because a device's clock may be wrong and time zones
+    // differ. The app itself refuses future dates.
+    function notInFuture(value) {
+      return value is timestamp && value <= request.time + duration.value(1, 'd');
+    }
+    function stampedOnCreate() {
+      return request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+    }
+    function stampedOnUpdate() {
+      return request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /users/{uid} {
       function isOwner() {
         return request.auth != null && request.auth.uid == uid;
       }
 
+      // The profile exists only after consent (AUTH-6).
+      function hasConsented() {
+        return existsAfter(/databases/$(database)/documents/users/$(uid));
+      }
+
       function validProfile() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['consentVersion', 'consentedAt', 'theme', 'hiddenOptionIds'])
-          && d.keys().hasAll(['consentVersion', 'consentedAt', 'theme', 'hiddenOptionIds'])
-          && d.consentVersion is string
-          && d.consentVersion.size() > 0 && d.consentVersion.size() <= 20
+        return hasExactly(d, ['consentVersion', 'consentedAt', 'theme', 'hiddenOptionIds'])
+          && isText(d.consentVersion, 20)
           && d.consentedAt is timestamp
           && d.theme in ['system', 'light', 'dark']
           && d.hiddenOptionIds is list && d.hiddenOptionIds.size() <= 100;
@@ -32,6 +63,89 @@ service cloud.firestore {
         && request.resource.data.consentedAt == request.time;
       allow update: if isOwner() && validProfile()
         && (consentUnchanged() || request.resource.data.consentedAt == request.time);
+
+      match /episodes/{id} {
+        function validEnd(d) {
+          return (d.endAt == null && d.endPrecision == null && d.endDate == null)
+            || (d.status == 'ended' && isLocalDate(d.endDate) && d.endDate >= d.startDate
+              && ((d.endPrecision == 'dateOnly' && d.endAt == null)
+                || (d.endPrecision in ['exact', 'approximate'] && d.endAt is timestamp
+                  && (d.startPrecision == 'dateOnly' || d.endAt >= d.startAt))));
+        }
+        function validEpisode() {
+          let d = request.resource.data;
+          return hasExactly(d, ['type', 'status', 'startAt', 'startPrecision', 'startDate',
+              'endAt', 'endPrecision', 'endDate', 'timeZone', 'painPeak', 'symptomIds',
+              'impact', 'notes', 'detailsDismissed', 'createdAt', 'updatedAt'])
+            && d.type in ['migraine', 'headache', 'unsure']
+            && d.status in ['ongoing', 'ended']
+            && notInFuture(d.startAt)
+            && d.startPrecision in ['exact', 'approximate', 'dateOnly']
+            && isLocalDate(d.startDate)
+            && validEnd(d)
+            && isText(d.timeZone, 64)
+            && (d.painPeak == null
+              || (d.painPeak is int && d.painPeak >= 0 && d.painPeak <= 10))
+            && d.symptomIds is list && d.symptomIds.size() <= 50
+            && d.impact in [null, 'normal', 'reduced', 'mostly_stopped', 'in_bed']
+            && isTextOrNull(d.notes, 2000)
+            && d.detailsDismissed is bool;
+        }
+        allow read, delete: if isOwner();
+        allow create: if isOwner() && hasConsented() && validEpisode() && stampedOnCreate();
+        allow update: if isOwner() && hasConsented() && validEpisode() && stampedOnUpdate();
+      }
+
+      match /medications/{id} {
+        function validMedication() {
+          let d = request.resource.data;
+          return hasExactly(d, ['name', 'category', 'usualDose', 'archived',
+              'createdAt', 'updatedAt'])
+            && isText(d.name, 100)
+            && d.category in ['acute', 'preventive', 'other']
+            && isTextOrNull(d.usualDose, 60)
+            && d.archived is bool;
+        }
+        allow read, delete: if isOwner();
+        allow create: if isOwner() && hasConsented() && validMedication() && stampedOnCreate();
+        allow update: if isOwner() && hasConsented() && validMedication() && stampedOnUpdate();
+      }
+
+      match /medicationLogs/{id} {
+        function validDose() {
+          let d = request.resource.data;
+          return hasExactly(d, ['medicationId', 'medicationName', 'category', 'dose',
+              'takenAt', 'takenPrecision', 'takenDate', 'timeZone', 'episodeId',
+              'effect', 'notes', 'createdAt', 'updatedAt'])
+            && isText(d.medicationId, 64)
+            && isText(d.medicationName, 100)
+            && d.category in ['acute', 'preventive', 'other']
+            && isTextOrNull(d.dose, 60)
+            && notInFuture(d.takenAt)
+            && d.takenPrecision in ['exact', 'approximate', 'dateOnly']
+            && isLocalDate(d.takenDate)
+            && isText(d.timeZone, 64)
+            && isTextOrNull(d.episodeId, 64)
+            && d.effect in [null, 'none', 'some', 'good']
+            && isTextOrNull(d.notes, 500);
+        }
+        allow read, delete: if isOwner();
+        allow create: if isOwner() && hasConsented() && validDose() && stampedOnCreate();
+        allow update: if isOwner() && hasConsented() && validDose() && stampedOnUpdate();
+      }
+
+      match /customOptions/{id} {
+        function validOption() {
+          let d = request.resource.data;
+          return hasExactly(d, ['kind', 'label', 'archived', 'createdAt', 'updatedAt'])
+            && d.kind == 'symptom'
+            && isText(d.label, 40)
+            && d.archived is bool;
+        }
+        allow read, delete: if isOwner();
+        allow create: if isOwner() && hasConsented() && validOption() && stampedOnCreate();
+        allow update: if isOwner() && hasConsented() && validOption() && stampedOnUpdate();
+      }
     }
   }
 }
