@@ -23,6 +23,8 @@ export type WeatherChoice = z.infer<typeof choiceSchema>;
 
 const CHOICE_KEY = "thanal:weather-place";
 const LAST_KEY = "thanal:weather-last";
+/** Home has asked for the location once on this device, or a choice was made. */
+const ASKED_KEY = "thanal:weather-asked";
 
 function read<T>(key: string, schema: z.ZodType<T>): T | null {
   try {
@@ -45,7 +47,12 @@ export const readChoice = () => read(CHOICE_KEY, choiceSchema);
 export function saveChoice(choice: WeatherChoice | null) {
   write(CHOICE_KEY, choice);
   if (choice === null) write(LAST_KEY, null);
+  // Any choice, stopping included, means Home never asks by itself.
+  markAsked();
 }
+
+export const wasAsked = () => read(ASKED_KEY, z.literal(true)) === true;
+export const markAsked = () => write(ASKED_KEY, true);
 
 export const choiceCoordinates = (choice: WeatherChoice): Coordinates =>
   choice.kind === "manual" ? choice.place : choice;

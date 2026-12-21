@@ -28,7 +28,7 @@ async function screenshot(page: Page, name: string) {
   if (dir) await page.screenshot({ path: `${dir}/${name}.png` });
 }
 
-test("Home greets by the name set in Settings, and shows the weather after a tap", async ({ page, context }) => {
+test("Home greets by the name set in Settings, and asks for the weather once", async ({ page, context }) => {
   await page.clock.setFixedTime("2026-12-22T14:00:00Z");
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(KOCHI);
@@ -36,8 +36,11 @@ test("Home greets by the name set in Settings, and shows the weather after a tap
   await startAsNewUser(page);
   await expect(page.getByRole("heading", { level: 1, name: "Good evening" })).toBeVisible();
   await expect(page.getByText("Tuesday, 22 December")).toBeVisible();
-  // Nothing is asked of the location until the person taps.
-  expect(asked).toEqual([]);
+  // Home asks for the location by itself; the browser here has allowed it.
+  await expect(
+    page.getByRole("button", { name: "Weather: 27° Partly cloudy, Kochi. Change place" }),
+  ).toBeVisible();
+  expect(asked.at(-1)?.search).toBe("?lat=9.93&lon=76.27&lang=en&named=1");
 
   await page.getByRole("button", { name: "Your profile" }).click();
   await page.getByRole("menuitem", { name: "Profile and account" }).click();
@@ -48,11 +51,7 @@ test("Home greets by the name set in Settings, and shows the weather after a tap
 
   await page.getByRole("link", { name: "Home" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Good evening, Asha" })).toBeVisible();
-  await page.getByRole("button", { name: "Show local weather" }).click();
-  await expect(
-    page.getByRole("button", { name: "Weather: 27° Partly cloudy, Kochi. Change place" }),
-  ).toBeVisible();
-  expect(asked.at(-1)?.search).toBe("?lat=9.93&lon=76.27&lang=en&named=1");
+  await expect(page.getByRole("button", { name: /^Weather: .*Kochi/ })).toBeVisible();
   await expectNoSidewaysScroll(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -80,7 +79,9 @@ test("a refused location offers a town instead", async ({ page }) => {
   const asked = await stubWeather(page);
   await startAsNewUser(page);
   await expect(page.getByRole("heading", { level: 1, name: "Good night" })).toBeVisible();
-  // No permission granted: the browser refuses.
+  // No permission granted: Home's own question is refused, and it stays quiet.
+  await expect(page.getByRole("button", { name: "Show local weather" })).toBeVisible();
+  expect(asked).toEqual([]);
   await page.getByRole("button", { name: "Show local weather" }).click();
   const sheet = page.getByRole("dialog", { name: "Weather location" });
   await expect(sheet.getByRole("alert")).toContainText("not allowed to use your location");

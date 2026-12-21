@@ -50,7 +50,8 @@ export function Settings() {
   const session = useSession();
   const { t } = useText();
   const wide = useSyncExternalStore(watchWide, isWide, () => false);
-  const shown = section ?? "profile";
+  // Beside the list, Settings opens on its first setting: Profile has its own way in.
+  const shown = section ?? "preferences";
   const Content = CONTENT[shown];
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLElement>(null);

@@ -10,10 +10,12 @@ import {
   LocateError,
   type LocateProblem,
   locationPermission,
+  markAsked,
   readChoice,
   readLast,
   saveChoice,
   saveLast,
+  wasAsked,
   type WeatherChoice,
   weatherKey,
 } from "../data/weather";
@@ -35,8 +37,8 @@ export type WeatherState =
   | { status: "error" };
 
 /**
- * Home's weather (D-62). Nothing is asked of the browser or the network until
- * the person has chosen a place or tapped for their location.
+ * Home's weather (D-62). Nothing is asked of the network until the person has
+ * chosen a place or allowed their location. Home asks for it once by itself.
  */
 export function useWeather(locale: Locale) {
   // Home is drawn only in the browser, after the session is known.
@@ -144,11 +146,12 @@ export function useWeather(locale: Locale) {
     };
   }, [choice, load]);
 
-  return {
-    state,
-    choice,
-    /** Call from a tap: it may ask for permission. Resolves with what went wrong. */
-    async locateMe(): Promise<LocateProblem | null> {
+  /**
+   * Call from a tap, or from `askOnce`: it may ask for permission. Resolves
+   * with what went wrong. `quietly`: a refusal leaves the weather off.
+   */
+  const locateMe = useCallback(
+    async ({ quietly = false } = {}): Promise<LocateProblem | null> => {
       const id = ++latest.current;
       setState({ status: "locating" });
       try {
@@ -162,11 +165,26 @@ export function useWeather(locale: Locale) {
         if (id === latest.current) {
           // Back to what was shown before, if anything.
           if (chosen.current && shown.current) show(shown.current, chosen.current);
-          else setState(problem === "denied" ? { status: "denied" } : { status: "off" });
+          else setState(problem === "denied" && !quietly ? { status: "denied" } : { status: "off" });
         }
         return problem;
       }
     },
+    [load, remember, show],
+  );
+
+  /** Home's one question when it first opens on this device, if nothing is set up. */
+  const askOnce = useCallback(() => {
+    if (chosen.current || wasAsked()) return;
+    markAsked();
+    void locateMe({ quietly: true });
+  }, [locateMe]);
+
+  return {
+    state,
+    choice,
+    locateMe,
+    askOnce,
     choosePlace(place: Place) {
       const next: WeatherChoice = { kind: "manual", place };
       remember(next);

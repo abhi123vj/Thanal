@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+// Listens from the first page, as the browser offers installing only once.
+import "../install";
 
 /**
  * F-13. Installs the worker in public/sw.js, which keeps the app's pages so an

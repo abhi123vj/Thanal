@@ -38,7 +38,7 @@ export function HomeHeader({ now, duringAttack }: { now: Date; duringAttack: boo
         {name ? t("home.greetingNamed", { greeting: hello, name }) : hello}
       </h1>
       <div className="mt-2 flex min-w-0">
-        <WeatherPill now={now} quiet={duringAttack} />
+        <WeatherPill now={now} quiet={duringAttack} askOnOpen />
       </div>
     </header>
   );

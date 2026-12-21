@@ -102,7 +102,7 @@ test.describe("on a desktop", () => {
   test("the sections stay beside the one in view", async ({ page }) => {
     await startAsNewUser(page);
     await page.goto("/settings");
-    await expect(section(page, "Profile")).toBeVisible();
+    await expect(section(page, "Language and region")).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Settings sections" });
     for (const name of ["Privacy and data", "Your diary"]) {
       await nav.getByRole("link", { name }).click();
@@ -112,6 +112,6 @@ test.describe("on a desktop", () => {
       expect(await violations(page)).toEqual([]);
     }
     await page.goBack();
-    await expect(section(page, "Profile")).toBeVisible();
+    await expect(section(page, "Language and region")).toBeVisible();
   });
 });

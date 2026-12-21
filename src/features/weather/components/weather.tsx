@@ -64,8 +64,17 @@ const pill =
 /**
  * The weather in Home's header (D-62): one pill that opens the place sheet.
  * `quiet` during an attack: what is set up still shows, but nothing is offered.
+ * `askOnOpen`: asks for the location once, the first time it is shown here.
  */
-export function WeatherPill({ now, quiet = false }: { now: Date; quiet?: boolean }) {
+export function WeatherPill({
+  now,
+  quiet = false,
+  askOnOpen = false,
+}: {
+  now: Date;
+  quiet?: boolean;
+  askOnOpen?: boolean;
+}) {
   const text = useText();
   const { t } = text;
   const weather = useWeather(text.locale);
@@ -76,6 +85,12 @@ export function WeatherPill({ now, quiet = false }: { now: Date; quiet?: boolean
   });
   const [fahrenheit] = useState(() => prefersFahrenheit(navigator.languages ?? []));
   const openSheet = (problem: LocateProblem | null = null) => setSheet({ open: true, problem });
+
+  // Not during an attack, when a browser dialog would be one thing too many.
+  const { askOnce } = weather;
+  useEffect(() => {
+    if (askOnOpen && !quiet) askOnce();
+  }, [askOnOpen, quiet, askOnce]);
 
   // One button in every state, so the focus stays on it while it changes.
   // Named by its visible words, with a few for screen readers only (WCAG 2.5.3).

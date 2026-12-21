@@ -6,6 +6,7 @@ import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/components/session-provider";
 import { sendPasswordLink } from "@/features/auth/data/session";
+import { InstallRow } from "@/features/offline/components/install-row";
 import { useOnline } from "@/features/records/components/use-sync";
 import { SignOut } from "../sign-out";
 import { VerifyEmail } from "../verify-email";
@@ -50,6 +51,7 @@ export function AccountSection() {
         )}
       </Group>
       <Group title={t("settings.account.device")}>
+        <InstallRow />
         <div className="py-4">
           <p className="mb-4 text-sm text-text-muted">{t("account.signOutNote")}</p>
           <SignOut />

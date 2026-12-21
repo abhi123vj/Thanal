@@ -10,12 +10,12 @@ Thanal stores health information. These requirements apply from the first milest
 | Episodes, medication, symptoms, notes | Firestore | The product itself |
 | Consent version and time, preferences | Firestore | Proof of consent, settings |
 | A copy of the user's records | The user's browser | Offline use |
-| Home's weather place: a rounded position (about 1 km) or a chosen town, and the last weather | The user's browser only; cleared at sign-out | The weather on Home, if the user turns it on (D-62) |
+| Home's weather place: a rounded position (about 1 km) or a chosen town, and the last weather | The user's browser only; cleared at sign-out | The weather on Home, if the user allows their location or chooses a town (D-62) |
 | Language, time format, theme, text size and reduced movement | The user's browser; kept after sign-out, and says nothing about health | Showing the app as chosen |
 
 **Name and photo.** Google passes these to Firebase Authentication at sign-in; anyone can also set a name in Settings, which is kept by Firebase Authentication. Thanal shows them on Home and in Settings and never copies them into its records or exports (D-62).
 
-**Weather.** Off until the user taps for it. The browser sends a position rounded to two decimals, or a chosen town's, to Thanal's server, which asks Open-Meteo for the weather and OpenStreetMap's Nominatim for the town's name. Neither provider receives the user's IP address, account or any health data. Town searches go to Open-Meteo the same way. Nothing about the weather is logged or stored on the server.
+**Weather.** Home asks the browser for the location once, the first time it opens on a device; nothing is sent until the user allows it or chooses a town. The browser sends a position rounded to two decimals, or a chosen town's, to Thanal's server, which asks Open-Meteo for the weather and OpenStreetMap's Nominatim for the town's name. Neither provider receives the user's IP address, account or any health data. Town searches go to Open-Meteo the same way. Nothing about the weather is logged or stored on the server.
 
 **Not collected:** date of birth, gender, phone number, address, contacts, advertising identifiers or behavioural analytics. Location is not stored with the records or on the server; see Weather. Fonts are not loaded from third parties.
 

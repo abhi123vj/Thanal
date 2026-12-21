@@ -76,14 +76,12 @@ it("greets without a name when the account has none, and shows initials", () => 
   expect(screen.getByRole("button", { name: "Your profile" }).querySelector("[aria-hidden]")?.textContent).toBe("A");
 });
 
-it("asks for the location only after a tap, then shows the weather there", async () => {
+it("asks for the location once on opening, then shows the weather there", async () => {
   position.mockImplementation(coordsAt(9.931234, 76.267345));
   fetchMock.mockResolvedValue(reply(forecast));
   header();
-  expect(position).not.toHaveBeenCalled();
-  expect(fetchMock).not.toHaveBeenCalled();
+  expect(position).toHaveBeenCalledTimes(1);
 
-  await userEvent.click(screen.getByRole("button", { name: "Show local weather" }));
   const weather = await screen.findByRole("button", {
     name: "Weather: 27° Partly cloudy, Kochi. Change place",
   });
@@ -97,6 +95,21 @@ it("asks for the location only after a tap, then shows the weather there", async
   });
 });
 
+it("asks by itself only once on this device", async () => {
+  position.mockImplementation(refused);
+  header();
+  await screen.findByRole("button", { name: "Show local weather" });
+  cleanup();
+  header();
+  expect(position).toHaveBeenCalledTimes(1);
+});
+
+it("does not ask by itself once a choice was made, even to stop", () => {
+  localStorage.setItem("thanal:weather-asked", "true");
+  header();
+  expect(position).not.toHaveBeenCalled();
+});
+
 it("offers a town search when the location is refused", async () => {
   position.mockImplementation(refused);
   fetchMock.mockImplementation(async (url) =>
@@ -105,7 +118,10 @@ it("offers a town search when the location is refused", async () => {
       : reply({ ...forecast, place: null, code: 63 }),
   );
   header();
-  await userEvent.click(screen.getByRole("button", { name: "Show local weather" }));
+  // Home's own question is refused: it stays quiet, and offers the button.
+  const offer = await screen.findByRole("button", { name: "Show local weather" });
+  expect(screen.queryByText("Location is off")).toBeNull();
+  await userEvent.click(offer);
 
   const sheet = await screen.findByRole("dialog", { name: "Weather location" });
   expect(within(sheet).getByRole("alert").textContent).toMatch(/not allowed to use your location/);
@@ -170,4 +186,6 @@ it("forgets the device's position once permission is withdrawn", async () => {
 it("offers nothing new during an attack", () => {
   header(evening, true);
   expect(screen.queryByRole("button", { name: "Show local weather" })).toBeNull();
+  // Nor is the location asked for.
+  expect(position).not.toHaveBeenCalled();
 });
