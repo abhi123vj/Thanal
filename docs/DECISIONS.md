@@ -1,0 +1,147 @@
+# Decisions
+
+Log of product and technical decisions, plus the questions still open. When a decision changes, add a new entry and mark the old one superseded; do not rewrite history.
+
+Status values: **Accepted** (build on it), **Proposed** (the working default, needs the owner's confirmation or a spike before the milestone named).
+
+## Resolving tensions in the project brief
+
+The brief describes some capabilities both as core requirements (§4) and as later-stage work (§3). These entries settle which release owns them.
+
+### D-01 Detailed fields are split between v1.0 and v1.1 (Proposed, confirm before M3)
+- **Tension:** §4.3 and §4.7 list pain location, pain characteristics, aura, triggers, relief methods and side effects as core. §3 puts detailed symptoms, triggers and pain location in Stage 2.
+- **Decision:** v1.0 has times, type, severity, symptoms, medication, daily activity impact and notes. The rest ships in v1.1.
+- **Why:** v1.0 then covers every item §4.11 requires in a report, with the smallest possible form.
+
+### D-02 v1.0 records medication effectiveness; v1.3 analyses it (Proposed, confirm before M4)
+- **Tension:** §3 puts "medication effectiveness" in Stage 2, but §4.11 requires it in the first reports.
+- **Decision:** v1.0 has one optional "Did it help?" answer per dose. Summaries per medication come in v1.3.
+
+### D-03 Daily check-in is v1.2 (Accepted)
+- **Consequence:** In v1.0, headache days come only from logged episodes. A day without an entry is "nothing recorded", never "headache-free".
+
+## Product decisions
+
+### D-04 Starting an episode is one tap, and that tap saves (Accepted)
+Tapping **Start migraine** writes the episode immediately. Severity and symptoms are optional follow-ups that save as they are tapped. There is no save button to forget. An **Undo** action covers accidental taps.
+
+### D-05 Three episode types (Accepted)
+`migraine`, `headache`, `unsure`. The start button creates `migraine`; one tap changes it. `unsure` exists so people do not have to diagnose themselves.
+
+### D-06 How days are counted (Accepted)
+- A **migraine day** is a local calendar day touched by at least one `migraine` episode.
+- A **headache day** is a local calendar day touched by an episode of any type, so migraine days are a subset. The UI always says "Headache days (including migraine)".
+- An episode crossing midnight counts for each day it touches.
+- An episode that is ongoing, or whose end date is unknown, counts for its start day only. The UI says so. This may undercount, but a forgotten open episode can never inflate the totals.
+
+### D-07 Severity is one optional 0–10 number, the worst pain so far (Accepted)
+Eleven tap targets, not a slider: sliders need fine motor control. 0 is valid, because migraine can occur without head pain. "Not recorded" is stored as `null`, never 0. Pain readings over time are out of scope until there is evidence people want them.
+
+### D-08 Multiple ongoing episodes are allowed (Accepted)
+If one is ongoing, the home screen leads with updating it, and "Start another" stays available. Nothing is closed or overwritten automatically.
+
+### D-09 "Remember frequent options" is derived, not stored (Accepted)
+Options are ordered by use in the 20 most recent episodes, which are already loaded. This needs no counters to keep in sync.
+
+### D-10 No analytics or crash-reporting service in v1.0 (Accepted)
+Speed and usability are measured in hands-on tests. Any later telemetry must exclude health content and be opt-in.
+
+## Technical decisions
+
+### D-11 The browser talks directly to Firestore (Superseded by D-22, D-24)
+No Next.js API layer in v1.0. Security Rules are the authorization boundary, and health records never pass through Vercel.
+- **Trade-off:** rules carry the validation burden and need thorough tests.
+
+### D-12 Records live in subcollections under `users/{uid}` (Superseded by D-23)
+Isolation is one path match, and no query can cross users.
+
+### D-13 Offline persistence is on, and writes are not awaited by the UI (Superseded by D-24)
+Firestore write promises do not resolve until the server confirms, so awaiting one would freeze the UI offline. IDs are generated on the client and the UI follows the local snapshot. Sign-out clears the local cache.
+- **Trade-off:** records sit unencrypted in the browser profile while signed in. This is disclosed to users.
+
+### D-14 Quick logging is a sheet on the home screen, not a route (Accepted)
+Navigating to a dynamic route needs the network. A sheet that is already loaded does not.
+
+### D-15 Local dates are stored beside timestamps (Accepted)
+Each record has an instant, an IANA time zone and a `YYYY-MM-DD` local date. History therefore does not shift when a user travels.
+
+### D-16 Statistics are computed on the client from loaded records (Accepted)
+A heavy user has a few hundred episodes a year, so stored aggregates would add drift for no benefit. Revisit if a one-year view takes over 1 second on a mid-range phone.
+
+### D-17 PDF export uses a print-optimized page and the browser's "Save as PDF" (Proposed, spike in M7)
+- **Why:** it renders notes in any script, including Malayalam, without shipping fonts or a PDF library, and data stays on the device.
+- **Risk:** more steps on mobile, and behaviour in an installed iOS app is unverified. If the spike fails, evaluate a client-side PDF library, testing Malayalam shaping specifically.
+
+### D-18 Account deletion runs on the client (Superseded by D-26)
+Flag the account, delete subcollections, delete the user document, then delete the Auth user. It is resumable if interrupted, and avoids Cloud Functions and an Admin SDK secret.
+- **Trade-off:** the user must keep the app open until it completes.
+
+### D-19 Minimal dependencies (Superseded by D-27)
+Next.js, React, Tailwind, shadcn/ui, Lucide, Firebase, Zod, date-fns, and Recharts through shadcn charts. No global state library, data-fetching library or form library until a concrete need appears. npm is the package manager.
+
+### D-20 Firebase Storage is not enabled (Superseded by D-22)
+No v1.x feature uploads files.
+
+### D-21 Separate Firebase projects for development and production (Superseded by D-29)
+Preview deployments use development. Automated tests use emulators only.
+
+## Decisions from the portability review, 21 December 2026
+
+The owner requires a backend that can later move to AWS or GKE. Firestore cannot meet that: its Security Rules held the authorization and its SDK provided offline storage, so leaving would have meant rewriting both. These entries replace the Firebase and Vercel choices in the original brief, as the owner confirmed on 21 December 2026.
+
+### D-22 The backend depends only on open interfaces (Accepted)
+An OCI container, PostgreSQL, SMTP, environment variables and HTTPS. No provider SDK in the source. The contract, and how CI checks it, is in [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md#portability-contract).
+- **Rejected:** hiding Firestore behind an interface. The interface would port, but the data, authorization and offline behaviour would not.
+
+### D-23 PostgreSQL with row-level security (Accepted)
+Available from every major cloud and on Kubernetes. Row-level security repeats the user filter inside the database.
+- **Trade-off:** a managed database usually has a fixed monthly cost, unlike Firestore's free tier.
+
+### D-24 A browser store with an outbox, synced through our API (Accepted)
+Replaces Firestore's offline support. The UI reads and writes IndexedDB only, and a background sync exchanges changes. Records sit unencrypted in the browser profile while signed in, which is disclosed; sign-out clears them.
+- **Trade-off:** we own the sync code. This is the largest cost of portability, so M2 has its own sync tests.
+
+### D-25 Accounts are kept in our own database, through Better Auth (Accepted)
+Users, password hashes and sessions move with the database, so changing cloud does not force password resets.
+- **Trade-off:** we are responsible for updates and email delivery.
+
+### D-26 Account deletion is one server transaction, built in M1 (Accepted)
+Deleting the auth user cascades to every table. Each later migration extends the deletion test.
+
+### D-27 Dependencies (Accepted)
+Next.js, React, Tailwind, shadcn/ui, Lucide, `pg`, Drizzle, Better Auth, Nodemailer, Dexie, Zod, date-fns, and Recharts through shadcn charts. No global state, data-fetching or form library until a concrete need appears. npm is the package manager.
+
+### D-28 First host is Cloud Run with Cloud SQL in Mumbai, `asia-south1` (Accepted)
+Confirmed by the owner on 21 December 2026, which also settles Q-01 (hosting region). The monthly cost still needs approval (Q-06).
+It runs the same image GKE would, without a cluster to operate. Vercel is not used: it does not run our image, so it would be a second deployment path to maintain.
+
+### D-29 One image, separate databases for staging and production (Accepted)
+Staging and local environments contain invented data only.
+
+### D-30 No maximum episode length (Accepted)
+The earlier 90-day limit existed only for Firestore queries. It would have forced people with continuous headache to record something untrue.
+
+## Decisions from M0, 21 December 2026
+
+### D-31 TypeScript 7 checks types; TypeScript 6 serves the lint tooling (Accepted)
+`typescript-eslint` needs the compiler API, which TypeScript 7 does not offer yet. This is the setup Next.js documents. Remove the alias when `typescript-eslint` supports version 7.
+
+### D-32 Supporting packages beyond D-27 (Accepted)
+- `server-only`: makes importing server code into the browser a build error.
+- `cn`, `class-variance-authority`: imported by the components shadcn/ui generates.
+- Development only: `drizzle-kit` writes migrations, `esbuild` bundles the migration command into one file for the image, and Vitest and Playwright run the tests.
+- **Known advisory:** `npm audit` reports four moderate findings, all one old `esbuild` inside `drizzle-kit`. It affects esbuild's development server, which we do not run, and it is not in the image.
+
+## Open questions
+
+| ID | Question | Working default | Needed by |
+|---|---|---|---|
+| Q-02 | Is the app public at v1.0, or a private beta? Public use needs a privacy policy, terms and legal review. | Private beta first | M9 |
+| Q-03 | What is the minimum age, given parental-consent rules for minors' health data? | 18+ | M1 |
+| Q-04 | Should there be a static "when to seek urgent care" page? It needs review by a clinician. | Leave out until reviewed | M8 |
+| Q-05 | Is Google sign-in needed in v1.0? | Yes, after email sign-in works | M1 |
+| Q-06 | What monthly hosting budget is acceptable, including managed backups? | None assumed; the owner approves current prices | M9 |
+| Q-07 | Is English-only acceptable for v1.0? | Yes; keep strings out of business logic | M2 |
+| Q-08 | What are the final logo and domain? | Text wordmark "Thanal" with തണൽ | M9 |
+| Q-09 | Is "Trash/Thanal" the permanent project location? A folder with that name is easy to delete by mistake. | Move it and put it under git | M0 |
+| Q-10 | Which SMTP provider and sending domain? | None; a local mail catcher until chosen | M9 |

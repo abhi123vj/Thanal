@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* Colour tokens from docs/UI_UX_GUIDELINES.md. Recheck contrast on change. */
+:root {
+  color-scheme: light dark;
+  --background: #f6f7f4;
+  --surface: #ffffff;
+  --text: #1f2a28;
+  --text-muted: #55635f;
+  --primary: #2f6b5e;
+  --on-primary: #ffffff;
+  --control: #7a8883;
+  --danger: #a13d3d;
+  --migraine: #6b4e8e;
+  --headache: #8f5d18;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #121816;
+    --surface: #1b2321;
+    --text: #d6ddd9;
+    --text-muted: #9aa8a3;
+    --primary: #7fb8a8;
+    --on-primary: #0f1a17;
+    --control: #6b7b75;
+    --danger: #e09a94;
+    --migraine: #b9a0db;
+    --headache: #d0a566;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-control: var(--control);
+  --color-danger: var(--danger);
+  --color-migraine: var(--migraine);
+  --color-headache: var(--headache);
+
+  /* The names shadcn/ui components use, mapped to the tokens above. */
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary-foreground: var(--on-primary);
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--background);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent: var(--background);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--danger);
+  --color-border: var(--control);
+  --color-input: var(--control);
+  --color-ring: var(--primary);
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+  line-height: 1.5;
+}
