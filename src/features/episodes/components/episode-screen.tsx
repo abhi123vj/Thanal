@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  Activity, Armchair, Clock, Eye, Gauge, Leaf, ListChecks, MapPin, NotebookPen, Pill, Search,
+  Shapes,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -35,10 +39,11 @@ import {
 } from "../domain/details";
 import { hasSameClock } from "../domain/time-form";
 import { AuraPicker, ListPicker, ReliefPicker } from "./detail-pickers";
+import { HeadPreview } from "./head-figure";
 import { LocationPicker } from "./head-map";
 import { ImpactPicker } from "./impact-picker";
 import { NotesField } from "./notes-field";
-import { Section } from "./section";
+import { Section, SectionGroup } from "./section";
 import { SeverityPicker } from "./severity-picker";
 import { TimeEditor, zoneName } from "./time-editor";
 import { TypePicker } from "./type-picker";
@@ -102,135 +107,152 @@ function EpisodeDetails({ episode, onDelete }: { episode: Episode; onDelete: () 
       >
         {hasChanged && savedText}
       </p>
-      <div className="space-y-3">
-        <Section title="Type" value={TYPE_LABELS[episode.type]}>
-          <TypePicker value={episode.type} onChange={(type) => save({ type })} />
-        </Section>
-        <Section title="Time" value={describeTimes(episode)}>
-          <TimeEditor episode={episode} onSave={save} />
-        </Section>
-        <Section title="Severity" value={describeSeverity(episode.painPeak)}>
-          <p className="mb-3">Worst pain so far. Tap the selected answer to clear it.</p>
-          <SeverityPicker value={episode.painPeak} onChange={(painPeak) => save({ painPeak })} />
-        </Section>
-        <Section
-          title="Symptoms"
-          value={
-            episode.symptomIds.map((id) => symptomLabel(id, customOptions)).join(", ") || null
-          }
-        >
-          <SymptomPicker
-            value={episode.symptomIds}
-            initialCount={Infinity}
-            onChange={(symptomIds) => {
-              if (symptomIds.length <= MAX_SYMPTOMS) save({ symptomIds });
-            }}
-          />
-          {episode.symptomIds.length >= MAX_SYMPTOMS && (
-            <p className="mt-3 text-sm text-text-muted">
-              An episode can have at most {MAX_SYMPTOMS} symptoms.
+      <div className="space-y-6">
+        <SectionGroup title="The attack">
+          <Section title="Time" icon={Clock} value={describeTimes(episode)}>
+            <TimeEditor episode={episode} onSave={save} />
+          </Section>
+          <Section title="Type" icon={Shapes} value={TYPE_LABELS[episode.type]}>
+            <TypePicker value={episode.type} onChange={(type) => save({ type })} />
+          </Section>
+          <Section title="Severity" icon={Gauge} value={describeSeverity(episode.painPeak)}>
+            <p className="mb-3">Worst pain so far. Tap the selected answer to clear it.</p>
+            <SeverityPicker value={episode.painPeak} onChange={(painPeak) => save({ painPeak })} />
+          </Section>
+          <Section title="Impact" icon={Armchair} value={episode.impact && IMPACT_LABELS[episode.impact]}>
+            <p className="mb-3">How did it affect your day? Tap the selected answer to clear it.</p>
+            <ImpactPicker value={episode.impact} onChange={(impact) => save({ impact })} />
+          </Section>
+        </SectionGroup>
+        <SectionGroup title="What it felt like">
+          <Section
+            title="Pain location"
+            icon={MapPin}
+            value={episode.painLocationIds.map(locationLabel).join(", ") || null}
+            preview={
+              episode.painLocationIds.length > 0 && <HeadPreview ids={episode.painLocationIds} />
+            }
+          >
+            <LocationPicker
+              value={episode.painLocationIds}
+              onChange={(painLocationIds) => save({ painLocationIds })}
+            />
+          </Section>
+          <Section
+            title="What the pain was like"
+            icon={Activity}
+            value={episode.painQualityIds.map(qualityLabel).join(", ") || null}
+          >
+            <ListPicker
+              label="What the pain was like"
+              options={PAIN_QUALITIES}
+              value={episode.painQualityIds}
+              onChange={(painQualityIds) => save({ painQualityIds })}
+            />
+          </Section>
+          <Section
+            title="Symptoms"
+            icon={ListChecks}
+            value={
+              episode.symptomIds.map((id) => symptomLabel(id, customOptions)).join(", ") || null
+            }
+          >
+            <SymptomPicker
+              value={episode.symptomIds}
+              initialCount={Infinity}
+              onChange={(symptomIds) => {
+                if (symptomIds.length <= MAX_SYMPTOMS) save({ symptomIds });
+              }}
+            />
+            {episode.symptomIds.length >= MAX_SYMPTOMS && (
+              <p className="mt-3 text-sm text-text-muted">
+                An episode can have at most {MAX_SYMPTOMS} symptoms.
+              </p>
+            )}
+            <Link
+              href="/settings/symptoms"
+              className="mt-2 inline-flex min-h-11 items-center text-primary underline"
+            >
+              Change this list
+            </Link>
+          </Section>
+          <Section title="Aura" icon={Eye} value={describeAura(episode)}>
+            <p className="mb-3">
+              Changes in sight, feeling or speech before or during the headache. Tap the selected
+              answer to clear it.
             </p>
-          )}
-          <Link
-            href="/settings/symptoms"
-            className="mt-2 inline-flex min-h-11 items-center text-primary underline"
+            <AuraPicker value={episode.aura} onChange={(aura) => save({ aura })} />
+          </Section>
+          <Section
+            title="Possible triggers"
+            icon={Search}
+            value={
+              episode.triggerIds.map((id) => optionLabel("trigger", id, customOptions)).join(", ") ||
+              null
+            }
           >
-            Change this list
-          </Link>
-        </Section>
-        <Section
-          title="Pain location"
-          value={episode.painLocationIds.map(locationLabel).join(", ") || null}
-        >
-          <LocationPicker
-            value={episode.painLocationIds}
-            onChange={(painLocationIds) => save({ painLocationIds })}
-          />
-        </Section>
-        <Section
-          title="What the pain was like"
-          value={episode.painQualityIds.map(qualityLabel).join(", ") || null}
-        >
-          <ListPicker
-            label="What the pain was like"
-            options={PAIN_QUALITIES}
-            value={episode.painQualityIds}
-            onChange={(painQualityIds) => save({ painQualityIds })}
-          />
-        </Section>
-        <Section title="Aura" value={describeAura(episode)}>
-          <p className="mb-3">
-            Changes in sight, feeling or speech before or during the headache. Tap the selected
-            answer to clear it.
-          </p>
-          <AuraPicker value={episode.aura} onChange={(aura) => save({ aura })} />
-        </Section>
-        <Section
-          title="Possible triggers"
-          value={
-            episode.triggerIds.map((id) => optionLabel("trigger", id, customOptions)).join(", ") ||
-            null
-          }
-        >
-          <p className="mb-3">
-            Anything you noticed beforehand. This records what came before, not what caused it.
-          </p>
-          <OptionPicker
-            kind="trigger"
-            label="Possible triggers"
-            value={episode.triggerIds}
-            initialCount={Infinity}
-            onChange={(triggerIds) => {
-              if (triggerIds.length <= MAX_TRIGGERS) save({ triggerIds });
-            }}
-          />
-          <Link
-            href="/settings/triggers"
-            className="mt-2 inline-flex min-h-11 items-center text-primary underline"
+            <p className="mb-3">
+              Anything you noticed beforehand. This records what came before, not what caused it.
+            </p>
+            <OptionPicker
+              kind="trigger"
+              label="Possible triggers"
+              value={episode.triggerIds}
+              initialCount={Infinity}
+              onChange={(triggerIds) => {
+                if (triggerIds.length <= MAX_TRIGGERS) save({ triggerIds });
+              }}
+            />
+            <Link
+              href="/settings/triggers"
+              className="mt-2 inline-flex min-h-11 items-center text-primary underline"
+            >
+              Change this list
+            </Link>
+          </Section>
+        </SectionGroup>
+        <SectionGroup title="What helped">
+          <Section
+            title="Medication"
+            icon={Pill}
+            value={[...new Set(ownDoses.map((d) => d.medicationName))].join(", ") || null}
           >
-            Change this list
-          </Link>
-        </Section>
-        <Section
-          title="Medication"
-          value={[...new Set(ownDoses.map((d) => d.medicationName))].join(", ") || null}
-        >
-          <DoseList doses={ownDoses} />
-          <Button variant="outline" className="mt-3" onClick={() => setAddingDose(true)}>
-            Add medication
-          </Button>
-        </Section>
-        <Section
-          title="Other relief"
-          value={
-            episode.reliefMethods
-              .map(
-                (r) =>
-                  `${optionLabel("relief", r.id, customOptions)}${
-                    r.helped ? `, helped: ${HELPED_LABELS[r.helped].toLowerCase()}` : ""
-                  }`,
-              )
-              .join("; ") || null
-          }
-        >
-          <ReliefPicker
-            value={episode.reliefMethods}
-            onChange={(reliefMethods) => save({ reliefMethods })}
-          />
-          <Link
-            href="/settings/relief"
-            className="mt-2 inline-flex min-h-11 items-center text-primary underline"
+            <DoseList doses={ownDoses} />
+            <Button variant="outline" className="mt-3" onClick={() => setAddingDose(true)}>
+              Add medication
+            </Button>
+          </Section>
+          <Section
+            title="Other relief"
+            icon={Leaf}
+            value={
+              episode.reliefMethods
+                .map(
+                  (r) =>
+                    `${optionLabel("relief", r.id, customOptions)}${
+                      r.helped ? `, helped: ${HELPED_LABELS[r.helped].toLowerCase()}` : ""
+                    }`,
+                )
+                .join("; ") || null
+            }
           >
-            Change this list
-          </Link>
-        </Section>
-        <Section title="Impact" value={episode.impact && IMPACT_LABELS[episode.impact]}>
-          <p className="mb-3">How did it affect your day? Tap the selected answer to clear it.</p>
-          <ImpactPicker value={episode.impact} onChange={(impact) => save({ impact })} />
-        </Section>
-        <Section title="Notes" value={episode.notes}>
-          <NotesField value={episode.notes} onSave={(notes) => save({ notes })} />
-        </Section>
+            <ReliefPicker
+              value={episode.reliefMethods}
+              onChange={(reliefMethods) => save({ reliefMethods })}
+            />
+            <Link
+              href="/settings/relief"
+              className="mt-2 inline-flex min-h-11 items-center text-primary underline"
+            >
+              Change this list
+            </Link>
+          </Section>
+        </SectionGroup>
+        <SectionGroup title="In your own words">
+          <Section title="Notes" icon={NotebookPen} value={episode.notes}>
+            <NotesField value={episode.notes} onSave={(notes) => save({ notes })} />
+          </Section>
+        </SectionGroup>
       </div>
       <Button
         variant="ghost"

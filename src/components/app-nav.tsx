@@ -30,7 +30,14 @@ export function AppNav() {
                   current ? "font-semibold text-primary" : "text-text-muted"
                 }`}
               >
-                <Icon aria-hidden className="size-5" />
+                <span
+                  aria-hidden
+                  className={`flex h-7 w-12 items-center justify-center rounded-full ${
+                    current ? "bg-primary-soft" : ""
+                  }`}
+                >
+                  <Icon className="size-5" />
+                </span>
                 {label}
               </Link>
             </li>

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ENDED_UNKNOWN, endedAt, type Episode, newEpisode, startedAt, startedOn } from "./episode";
-import { endNow, endText, episodeToComplete, isLong, startText, timeProblem } from "./home";
+import {
+  endNow, endText, episodeToComplete, greeting, isLong, soFarText, startText, timeProblem,
+} from "./home";
 
 const zone = "Asia/Kolkata";
 const now = new Date("2026-12-20T16:30:00Z"); // 22:00
@@ -18,6 +20,20 @@ it("shows the date only when it is not today", () => {
   expect(startText(episode(startedOn("2025-12-20", null, zone)), now)).toBe("20 December 2025");
   expect(endText(episode(endedAt(now, zone)), now)).toBe("22:00");
   expect(endText(episode(ENDED_UNKNOWN), now)).toBeNull();
+});
+
+it("says how long it has lasted, only when the start time is known", () => {
+  expect(soFarText(episode(startedAt(hoursAgo(2.5), zone)), now)).toBe("2 h 30 min so far");
+  expect(soFarText(episode(startedAt(hoursAgo(2), zone, "approximate")), now)).toBe("about 2 h so far");
+  expect(soFarText(episode(startedOn("2026-12-20", null, zone)), now)).toBeNull();
+  expect(soFarText(episode(), now)).toBeNull();
+  expect(soFarText(episode(startedAt(hoursAgo(-1), zone)), now)).toBeNull();
+});
+
+it("greets by the time of day", () => {
+  expect(["04:59", "05:00", "11:59", "12:00", "17:59", "18:00"].map(greeting)).toEqual([
+    "Good evening", "Good morning", "Good morning", "Good afternoon", "Good afternoon", "Good evening",
+  ]);
 });
 
 it("asks about an episode only after 72 hours", () => {

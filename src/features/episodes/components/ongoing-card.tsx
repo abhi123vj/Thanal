@@ -5,9 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { localDateOf } from "@/lib/dates";
 import { useSavedText } from "@/features/records/components/sync-status";
-import { ENDED_UNKNOWN, endedAt, type Episode, STILL_GOING } from "../domain/episode";
-import { endNow, endText, episodeName, isLong, startText, timeProblem } from "../domain/home";
+import {
+  ENDED_UNKNOWN, endedAt, type Episode, severityWord, STILL_GOING,
+} from "../domain/episode";
+import {
+  endNow, endText, episodeName, isLong, soFarText, startText, timeProblem,
+} from "../domain/home";
 import { EarlierPicker } from "./earlier-picker";
+import { HeadPreview } from "./head-figure";
 import { ignoreSecondTap } from "./second-tap";
 import { useEpisodeEdits } from "./use-episode-edits";
 
@@ -68,11 +73,27 @@ export function OngoingCard({
   const ended = episode.status === "ended";
   const asking = !ended && isLong(episode, now) && now.getTime() >= quietUntil;
   const ending = endText(episode, now);
+  const facts = [
+    !ended && soFarText(episode, now),
+    episode.painPeak !== null &&
+      (episode.painPeak === 0
+        ? severityWord(0)
+        : `Severity ${episode.painPeak}, ${severityWord(episode.painPeak)}`),
+  ].filter(Boolean);
   return (
-    <Card aria-label={`${name}, started ${startText(episode, now)}`}>
-      <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
-        {name} since {startText(episode, now)}
-      </h2>
+    <Card
+      aria-label={`${name}, started ${startText(episode, now)}`}
+      className={episode.type === "migraine" ? "bg-migraine-soft" : "bg-primary-soft"}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
+            {name} since {startText(episode, now)}
+          </h2>
+          {facts.length > 0 && <p className="text-text-muted">{facts.join(" · ")}</p>}
+        </div>
+        {episode.painLocationIds.length > 0 && <HeadPreview ids={episode.painLocationIds} />}
+      </div>
       <p role="status" className="empty:hidden">
         {ended && `Ended${ending ? ` ${ending}` : ". The time is not recorded"}. ${savedText}`}
       </p>

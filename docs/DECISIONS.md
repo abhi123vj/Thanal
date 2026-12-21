@@ -191,6 +191,20 @@ Episodes, medications, doses and profiles may lack the fields added in v1.1 to v
 ### D-44 Detail keys (Accepted)
 Pain locations, pain characteristics and aura types are fixed lists in `features/episodes/domain/details.ts`. Left and right are the person's own. The head map stores the same location keys as the list. Triggers and relief methods are custom options, like symptoms.
 
+## Decisions from v1.4, 21 December 2026
+
+### D-45 The head map is in quick logging, closed (Accepted, by the owner)
+Quick logging had gained nothing since v1.0 (F-11). It now has one more closed row, "Where does it hurt?". The one-tap start, the first questions and their order are unchanged. Repeat the timing trial with it.
+
+### D-46 One drawing for recording and looking back (Accepted)
+`head-figure.tsx` holds one shape for each location key, and a test checks that none is missing. Recording, Insights and the report all use it. "Both sides" sets the two existing side keys, so nothing new is stored. On the maps that look back, every shade has its count written on it and the same figures in a list.
+
+### D-47 "Days reported without migraine", never "migraine-free" (Accepted)
+Only an explicit No in a check-in counts, and only if no migraine or "not sure" episode touches the day.
+
+### D-48 Severity on the calendar is one to three bars (Accepted)
+Not red to green (see the UI guidelines). Nothing is drawn when severity was not recorded; "no pain" is only in the spoken label and the day's list.
+
 ## Open questions
 
 | ID | Question | Working default | Needed by |

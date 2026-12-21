@@ -43,6 +43,7 @@ export const BUILT_IN_RELIEF = [
   { id: "warm_compress", label: "Warm compress" },
   { id: "hydration", label: "Drinking water" },
   { id: "fresh_air", label: "Fresh air" },
+  { id: "relaxation", label: "Relaxation" },
 ] as const;
 
 export type Option = { id: string; label: string };

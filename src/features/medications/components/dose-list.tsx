@@ -36,7 +36,7 @@ function DoseRow({ dose, onOpen }: { dose: Dose; onOpen: () => void }) {
   const { userId } = useRecords();
   const row = useRef<HTMLButtonElement>(null);
   return (
-    <li className="rounded-xl bg-surface">
+    <li className="rounded-2xl bg-surface shadow-soft">
       <button
         ref={row}
         type="button"

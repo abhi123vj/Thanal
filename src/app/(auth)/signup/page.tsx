@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Card } from "@/components/ui/card";
 import { PasswordForm } from "@/features/auth/components/email-forms";
 import { GoogleButton } from "@/features/auth/components/google-button";
 import { linkClass } from "@/features/auth/components/link-class";
@@ -13,7 +14,9 @@ export default function SignUp() {
       <p className="mt-2 mb-6 text-text-muted">
         Thanal is for people aged 18 or over. By creating an account you confirm that you are.
       </p>
-      <PasswordForm mode="signUp" />
+      <Card>
+        <PasswordForm mode="signUp" />
+      </Card>
       <div className="my-4 flex flex-wrap gap-x-6">
         <Link href="/login" className={linkClass}>
           I have an account

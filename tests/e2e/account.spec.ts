@@ -245,7 +245,11 @@ test("signing out offline warns about unsent changes, then clears the device", a
 });
 
 test("signing out with nothing unsent works offline", async ({ page, context }) => {
-  await startAsNewUser(page);
+  const user = await startAsNewUser(page);
+  // Until the consent is stored, the app rightly warns about it. The browser
+  // hears that it was stored a moment after the server has it.
+  await expect.poll(() => profileFieldOnServer(user, "theme")).toBe("system");
+  await page.waitForTimeout(500);
   await page.getByRole("link", { name: "Settings" }).click();
   // A page cannot be opened offline until there is a service worker (v1.1).
   await expect(button(page, "Sign out")).toBeVisible();

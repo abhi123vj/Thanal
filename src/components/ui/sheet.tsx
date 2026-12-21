@@ -23,15 +23,16 @@ export function Sheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
+        <Dialog.Overlay className="fixed inset-0 z-40 animate-fade bg-black/50" />
         <Dialog.Content
           {...(!description && { "aria-describedby": undefined })}
           className={cn(
             "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-[40rem]",
-            "flex-col rounded-t-xl border-t border-control/40 bg-surface outline-none",
+            "animate-rise flex-col rounded-t-3xl border-t border-control/40 bg-surface outline-none",
           )}
         >
-          <header className="px-4 pt-4">
+          <span aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-control/40" />
+          <header className="px-4 pt-3">
             <Dialog.Title className="text-xl font-semibold">{title}</Dialog.Title>
             {description && (
               <Dialog.Description asChild>

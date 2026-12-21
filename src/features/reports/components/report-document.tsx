@@ -4,6 +4,8 @@ import {
 import {
   type Episode, IMPACT_LABELS, IMPACTS, severityWord, TYPE_LABELS,
 } from "@/features/episodes/domain/episode";
+import { PainMap } from "@/features/insights/components/pain-map";
+import { ReliefList } from "@/features/insights/components/relief-list";
 import { MonthTable } from "@/features/insights/components/month-table";
 import {
   checkInFacts, count, episodeFacts, type Fact, HEADACHE_DAYS, medicationFacts, scaleFact,
@@ -152,8 +154,9 @@ export function ReportDocument({
           <h2>Pain location</h2>
           <p className="text-sm text-text-muted">
             From the {count(stats.locations.answered, "episode")} with a location recorded, out of{" "}
-            {stats.episodes}
+            {stats.episodes}. Darker areas were recorded more often.
           </p>
+          <PainMap tally={stats.locations} />
           <Tally
             items={stats.locations.items.map(({ id, count: uses }) => ({
               name: locationLabel(id),
@@ -219,6 +222,17 @@ export function ReportDocument({
           </>
         )}
       </section>
+
+      {stats.relief.answered > 0 && (
+        <section className="keep-together">
+          <h2>Other relief</h2>
+          <p className="text-sm text-text-muted">
+            From the {count(stats.relief.answered, "episode")} with any recorded, out of{" "}
+            {stats.episodes}
+          </p>
+          <ReliefList relief={stats.relief} customOptions={customOptions} />
+        </section>
+      )}
 
       {checkIn.days > 0 && (
         <section className="keep-together">

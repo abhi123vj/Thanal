@@ -10,6 +10,7 @@ What ships when, and why. Requirement IDs point to [PRD.md](PRD.md); build order
 | **v1.1** | 2 | F-11 richer episodes, F-12 possible triggers, F-13 opening offline |
 | **v1.2** | 2 | F-14 daily check-in |
 | **v1.3** | 2 | F-15 medication insight, F-16 head map and advanced reports |
+| **v1.4** | 2 | Head map in quick log, Insights and reports (D-45, D-46); calendar severity; own dates, relief and days without migraine in Insights |
 | **v2.x** | 3 | Weather, voice, wearables, cycle tracking, pattern analysis |
 | **v3.x** | 4 | SaaS evaluation |
 

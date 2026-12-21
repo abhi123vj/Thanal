@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronDown, Pill } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, Clock, type LucideIcon, MapPin, Pill } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Sheet } from "@/components/ui/sheet";
 import { DoseList } from "@/features/medications/components/dose-list";
 import { DoseSheet } from "@/features/medications/components/dose-sheet";
@@ -11,9 +12,11 @@ import { SymptomPicker } from "@/features/options/components/symptom-picker";
 import { useRecords } from "@/features/records/components/records-provider";
 import { useSavedText } from "@/features/records/components/sync-status";
 import { deleteEpisode } from "../data/episodes";
+import { locationLabel } from "../domain/details";
 import { type Episode, EPISODE_TYPES, startedAt, TYPE_LABELS } from "../domain/episode";
 import { episodeName, startText, timeProblem } from "../domain/home";
 import { EarlierPicker } from "./earlier-picker";
+import { LocationPicker } from "./head-map";
 import { ignoreSecondTap } from "./second-tap";
 import { SeverityPicker } from "./severity-picker";
 import { useEpisodeEdits } from "./use-episode-edits";
@@ -108,7 +111,20 @@ export function QuickLogSheet({
             />
           </section>
           <div className="space-y-2">
-            <Reveal label={episode.type === "migraine" ? "Not a migraine?" : "Change the type"}>
+            <Reveal
+              icon={MapPin}
+              label="Where does it hurt?"
+              value={episode.painLocationIds.map(locationLabel).join(", ")}
+            >
+              <LocationPicker
+                value={episode.painLocationIds}
+                onChange={(painLocationIds) => save({ painLocationIds })}
+              />
+            </Reveal>
+            <Reveal
+              icon={ArrowLeftRight}
+              label={episode.type === "migraine" ? "Not a migraine?" : "Change the type"}
+            >
               <div role="group" aria-label="Type" className="flex flex-wrap gap-2">
                 {EPISODE_TYPES.map((type) => (
                   <Chip key={type} pressed={episode.type === type} onClick={() => save({ type })}>
@@ -117,7 +133,7 @@ export function QuickLogSheet({
                 ))}
               </div>
             </Reveal>
-            <Reveal label="Started earlier?">
+            <Reveal icon={Clock} label="Started earlier?">
               <EarlierPicker
                 label="Started earlier"
                 from={first.startPrecision === "dateOnly" ? null : first.startAt}
@@ -135,10 +151,10 @@ export function QuickLogSheet({
               ref={doseButton}
               variant="outline"
               size="lg"
-              className="w-full justify-start px-3"
+              className="h-auto min-h-12 w-full justify-start gap-3 px-3"
               onClick={() => setLoggingDose(true)}
             >
-              <Pill aria-hidden />
+              <Pill aria-hidden className="size-5 text-primary" />
               Took medication
             </Button>
           </div>
@@ -157,21 +173,42 @@ export function QuickLogSheet({
   );
 }
 
-function Reveal({ label, children }: { label: string; children: React.ReactNode }) {
+/** Closed until asked for, so the sheet opens with only the two quick questions. */
+function Reveal({
+  icon: Icon,
+  label,
+  value,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  /** What was chosen, shown while closed. */
+  value?: string;
+  children: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   return (
-    <div>
-      <Button
-        variant="outline"
-        size="lg"
-        aria-expanded={open}
-        className="w-full justify-between px-3"
-        onClick={() => setOpen(!open)}
-      >
-        {label}
-        <ChevronDown aria-hidden className={open ? "rotate-180" : undefined} />
-      </Button>
-      {open && <div className="py-3">{children}</div>}
-    </div>
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger asChild>
+        <Button
+          variant="outline"
+          size="lg"
+          className="h-auto min-h-12 w-full gap-3 px-3 text-left whitespace-normal"
+        >
+          <Icon aria-hidden className="size-5 text-primary" />
+          <span className="min-w-0 flex-1">
+            {label}
+            {!open && value && (
+              <span className="block text-sm font-normal break-words text-text-muted">{value}</span>
+            )}
+          </span>
+          <ChevronDown
+            aria-hidden
+            className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+          />
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="py-3">{children}</CollapsibleContent>
+    </Collapsible>
   );
 }

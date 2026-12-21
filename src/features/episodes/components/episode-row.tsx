@@ -16,7 +16,7 @@ export function EpisodeRow({ episode }: { episode: Episode }) {
   return (
     <Link
       href={`/episodes/${episode.id}`}
-      className="flex min-h-14 items-center gap-3 rounded-xl bg-surface p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="flex min-h-14 items-center gap-3 rounded-2xl bg-surface shadow-soft p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <span
         aria-hidden

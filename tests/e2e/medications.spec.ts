@@ -40,7 +40,7 @@ const episode = (more: object = {}) => ({
 
 async function showDoses(page: Page) {
   await page.getByRole("link", { name: "History" }).click();
-  await button(page, "Medication").or(page.getByRole("tab", { name: "Medication" })).click();
+  await page.getByRole("tab", { name: "Medication" }).click();
 }
 /** The app is open already, so this keeps what is on the device. */
 async function openMedications(page: Page) {
@@ -97,6 +97,14 @@ test("a listed medication takes three taps from Home, most recent first", async 
 test("several doses in one episode, then edit and delete one", async ({ page }) => {
   const user = await startAsNewUser(page);
   await seed(user, "medications", [medication("First example"), medication("Second example")]);
+  // The sheet lists what is there when it opens, so wait for the seeded ones.
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await button(page, "Log medication").click({ timeout: 1000 });
+    await expect(button(page, "Second example")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toBeHidden();
   await button(page, /^Start migraine/).click();
   const quickLog = page.getByRole("dialog").first();
   for (const name of ["First example", "Second example"]) {
@@ -135,6 +143,26 @@ test("several doses in one episode, then edit and delete one", async ({ page }) 
   await expect(quickLog.getByRole("button", { name: /^Second example/ })).toBeVisible();
   await button(page, "Done").click();
   await expect(button(page, "It's over")).toBeVisible();
+});
+
+test("log another dose from History", async ({ page }) => {
+  const user = await startAsNewUser(page);
+  await seed(user, "medications", [medication("Example")]);
+  await showDoses(page);
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await button(page, "Log medication").click({ timeout: 1000 });
+    await expect(button(page, "Example")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await button(page, "Example").click();
+  await save(page);
+  await expect(page.getByText("1 dose", { exact: true })).toBeVisible();
+  // Still offered once there is a dose.
+  await button(page, "Log medication").click();
+  await button(page, "Example").last().click();
+  await save(page);
+  await expect(page.getByText("2 doses", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage your list" })).toBeVisible();
 });
 
 test("the link offered on Home can be removed", async ({ page }) => {

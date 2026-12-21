@@ -28,6 +28,7 @@ For each milestone:
 | M6 Statistics | Done. Open: comprehension check with 3 people |
 | M7 Reports and export | Done. The PDF spike passed in Chromium; iOS Safari and Android are unverified |
 | M8 Hardening | In progress. Security headers and install manifest built |
+| v1.4 Head maps and calmer screens | Done on the emulators. Open: timing trial with the head map row; printing the report on iOS Safari and Android |
 | M9 Release | Not started |
 | v1.1 to v1.3 (F-11 to F-16) | Built ahead of the v1.0 release, on branch `v1.1-v1.3`, at the owner's request. Open: the quick-log timing trial again (F-11), cold offline start and an update between two deployed versions on real iOS and Android (F-13), the check-in's 20-second trial with people (F-14), wording review of triggers and medication answers (F-12, F-15), screen reader check of the head map (F-16). Pre-existing e2e failures, also on v1.0: "signing out with nothing unsent works offline" and "several doses in one episode" |
 

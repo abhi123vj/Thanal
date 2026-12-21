@@ -11,8 +11,10 @@ import {
   buildMonth,
   type CalendarDay,
   hasOpenEpisode,
+  hasSpreadSeverity,
   lastCalendarDay,
   moveDay,
+  severityLevel,
 } from "../domain/calendar";
 import { DayPanel } from "./day-panel";
 import type { HistoryState } from "./history-state";
@@ -41,6 +43,17 @@ function Mark({ type }: { type: NonNullable<CalendarDay["mark"]> }) {
         strokeWidth="2.5"
       />
     </svg>
+  );
+}
+
+/** One to three bars. Their number says it, so no colour is needed. */
+function Bars({ level }: { level: number }) {
+  return (
+    <span aria-hidden data-level={level} className="flex h-1 gap-0.5">
+      {Array.from({ length: level }, (_, i) => (
+        <span key={i} className="h-1 w-1.5 rounded-full bg-text" />
+      ))}
+    </span>
   );
 }
 
@@ -78,7 +91,7 @@ export function CalendarView({
   return (
     <>
       {/* Wider than the text column, so that each day is 44 px at 320 px. */}
-      <section aria-labelledby={headingId} className="-mx-3 rounded-xl bg-surface py-2 sm:mx-0 sm:px-3">
+      <section aria-labelledby={headingId} className="-mx-3 rounded-2xl bg-surface shadow-soft py-2 sm:mx-0 sm:px-3">
         <div className="flex items-center justify-between px-1">
           <Button
             variant="ghost"
@@ -149,6 +162,7 @@ export function CalendarView({
                           {day.mark && <Mark type={day.mark} />}
                           {day.episodeCount > 1 && day.episodeCount}
                         </span>
+                        <Bars level={day.severity === null ? 0 : severityLevel(day.severity)} />
                       </button>
                     )}
                   </td>
@@ -164,7 +178,17 @@ export function CalendarView({
           <li className="flex items-center gap-1.5">
             <Mark type="headache" /> Other headache
           </li>
+          {["Mild pain", "Moderate", "Severe"].map((name, i) => (
+            <li key={name} className="flex items-center gap-1.5">
+              <Bars level={i + 1} /> {name}
+            </li>
+          ))}
         </ul>
+        {hasSpreadSeverity(episodes, month) && (
+          <p className="px-3 pt-1 text-sm text-text-muted">
+            An episode over several days shows its worst pain on each of them.
+          </p>
+        )}
         {hasOpenEpisode(episodes, month) && (
           <p className="px-3 pt-1 text-sm text-text-muted">
             An episode with no end date is marked on its start day only.

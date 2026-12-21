@@ -32,10 +32,16 @@
     --text: #000;
     --text-muted: #333;
     --control: #666;
+    --migraine: #444;
+    --primary-soft: #f4f4f4;
   }
 
   .report {
     padding: 0;
+
+    svg {
+      print-color-adjust: exact;
+    }
 
     h2,
     h3 {

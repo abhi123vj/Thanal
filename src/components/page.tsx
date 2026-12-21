@@ -4,12 +4,15 @@ import Link from "next/link";
 /** The frame of every signed-in page. */
 export function Page({
   title,
+  subtitle,
   back,
   wide = false,
   actions,
   children,
 }: {
   title: string;
+  /** One short line, so that the page does not start lower. */
+  subtitle?: string;
   back?: { href: string; label: string };
   wide?: boolean;
   actions?: React.ReactNode;
@@ -27,7 +30,10 @@ export function Page({
         </Link>
       )}
       <div className="mb-4 flex min-h-11 items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold">{title}</h1>
+          {subtitle && <p className="text-sm text-text-muted">{subtitle}</p>}
+        </div>
         {actions}
       </div>
       {children}

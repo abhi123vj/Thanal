@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Card } from "@/components/ui/card";
 import { PasswordForm } from "@/features/auth/components/email-forms";
 import { GoogleButton } from "@/features/auth/components/google-button";
 import { linkClass } from "@/features/auth/components/link-class";
@@ -10,7 +11,9 @@ export default function Login() {
     <main className="mx-auto w-full max-w-[40rem] p-4">
       <RedirectSignedIn />
       <h1 className="mb-6 text-2xl font-semibold">Sign in to Thanal</h1>
-      <PasswordForm mode="signIn" />
+      <Card>
+        <PasswordForm mode="signIn" />
+      </Card>
       <div className="my-4 flex flex-wrap gap-x-6">
         <Link href="/reset-password" className={linkClass}>
           Forgot your password?

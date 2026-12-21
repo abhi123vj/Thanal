@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CheckIn } from "../../check-ins/domain/check-in";
 import { countDays } from "../../episodes/domain/days";
 import { episode, ZONE } from "./fixtures";
-import { previousRange } from "./ranges";
+import { previousRange, rangeError } from "./ranges";
 import { checkInStats, episodeStats, firstRecordDate, monthlyStats } from "./stats";
 
 const checkIn = (date: string, answers: Partial<CheckIn> = {}): CheckIn => ({
@@ -87,6 +87,59 @@ describe("possible triggers and locations", () => {
   it("counts locations the same way", () => {
     expect(stats.locations).toEqual({ answered: 1, items: [{ id: "forehead", count: 1 }] });
   });
+});
+
+it("counts relief once an episode, with every answer to whether it helped", () => {
+  const helped = (id: string, day: string, answer: "yes" | "some" | "no" | null) =>
+    episode(id, [day, "08:00"], "unknown", {
+      reliefMethods: [{ id: "rest", helped: answer }],
+    });
+  const { relief } = episodeStats(
+    [
+      helped("1", "2026-12-01", "yes"), helped("2", "2026-12-02", "yes"),
+      helped("3", "2026-12-03", "no"), helped("4", "2026-12-04", null),
+      episode("5", ["2026-12-05"], "unknown", {
+        reliefMethods: [{ id: "relaxation", helped: "some" }, { id: "rest", helped: "some" }],
+      }),
+      helped("before", "2026-11-30", "yes"), episode("6", ["2026-12-06"], "unknown"),
+    ],
+    december,
+  );
+  expect(relief).toEqual({
+    answered: 5,
+    items: [
+      { id: "rest", count: 5, helped: { yes: 2, some: 1, no: 1, notRecorded: 1 } },
+      { id: "relaxation", count: 1, helped: { yes: 0, some: 1, no: 0, notRecorded: 0 } },
+    ],
+  });
+});
+
+it("counts a day without migraine only from an explicit no that nothing contradicts", () => {
+  const no = { hadMigraine: false };
+  const { noMigraineDays } = checkInStats(
+    [
+      checkIn("2026-12-01", no),
+      checkIn("2026-12-02", { ...no, hadHeadache: true }),
+      checkIn("2026-12-03", no), // A migraine is logged.
+      checkIn("2026-12-10", no), // Only a headache is logged.
+      checkIn("2026-12-15", no), // The person was not sure.
+      checkIn("2026-12-16", { hadHeadache: false }), // Not asked about migraine.
+      checkIn("2026-11-30", no), // Outside the range.
+    ],
+    episodes,
+    december,
+  );
+  expect(noMigraineDays).toBe(3);
+});
+
+it("explains a range that cannot be used", () => {
+  const today = "2026-12-21";
+  const error = (from: string, to: string) => rangeError({ from, to }, today);
+  expect(error("2026-12-01", today)).toBeNull();
+  expect(error("", today)).toBe("Choose both dates.");
+  expect(error("0202-01-01", today)).toBe("Check the year.");
+  expect(error("2026-12-02", "2026-12-01")).toBe("The first day is after the last day.");
+  expect(error("2026-12-01", "2026-12-22")).toBe("The last day cannot be after today.");
 });
 
 describe("check-in figures", () => {

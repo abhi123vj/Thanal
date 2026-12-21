@@ -15,7 +15,7 @@ export function Chip({
       type="button"
       aria-pressed={pressed}
       className={cn(
-        "inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-lg border px-3 text-left text-base outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50",
+        "inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-xl border px-3 text-left text-base outline-none transition-transform duration-150 active:scale-[0.97] focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50",
         pressed
           ? "border-primary bg-primary text-on-primary"
           : "border-control bg-surface text-text",

@@ -208,7 +208,7 @@ Fields added after v1.0 may be missing from older records, and then read as "not
 |---|---|
 | Symptoms | `head_pain`, `nausea`, `vomiting`, `light_sensitivity`, `sound_sensitivity`, `smell_sensitivity`, `dizziness`, `visual_disturbance`, `neck_stiffness`, `fatigue`, `brain_fog`, `difficulty_concentrating` |
 | Triggers (v1.1) | `stress`, `lack_of_sleep`, `excess_sleep`, `dehydration`, `skipped_meal`, `certain_foods`, `caffeine_change`, `weather_change`, `screen_exposure`, `physical_exertion`, `hormonal_change` |
-| Relief (v1.1) | `rest`, `dark_room`, `sleep`, `cold_compress`, `warm_compress`, `hydration`, `fresh_air` |
+| Relief (v1.1) | `rest`, `dark_room`, `sleep`, `cold_compress`, `warm_compress`, `hydration`, `fresh_air`, `relaxation` (v1.4) |
 
 Pain location, pain characteristic and aura type keys are in `features/episodes/domain/details.ts` (D-44). Keys are permanent: labels may change, but a key is never reused or removed.
 

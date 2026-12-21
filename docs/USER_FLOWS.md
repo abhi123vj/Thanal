@@ -36,6 +36,7 @@ Bottom navigation has four items: Home, History, Insights, Settings. Reports is 
 3. Optional, in any order, each saved on tap:
    - Severity: ten numbers plus "No pain".
    - Symptoms: the six most used, then **More**.
+   - **Where does it hurt?** opens the head map.
    - **Not a migraine?** changes the type.
    - **Started earlier?** offers 30 minutes, 1 hour, 2 hours, or a chosen time.
    - **Took medication** opens flow 5.
@@ -58,7 +59,7 @@ With several ongoing episodes, each has its own card, newest first.
 ## 4. Add detail or fix a record [EP-1, 6, 7, 8, 9]
 
 1. Open an episode from Home, the calendar or the list.
-2. Sections: Time, Severity, Symptoms, Medication, Impact, Notes. Each is closed until needed and shows its current value or "Not recorded".
+2. Sections in four groups: the attack (time, type, severity, impact), what it felt like (pain location, kind of pain, symptoms, aura, possible triggers), what helped (medication, other relief) and notes. Each is closed until needed and shows its current value or "Not recorded".
 3. Changes save as they are made. Notes save after a pause in typing and when the field loses focus.
 4. Start and end are saved together, and only when valid. Until then the error appears beside the field and the stored value is unchanged.
 
@@ -87,14 +88,15 @@ Other episodes on the same day are listed for reference. They never block the en
 ## 7. Look back [HIS-1 to HIS-6]
 
 1. History opens on the current month. Migraine days have a filled marker, other headache days an outlined one.
-2. Selecting a day lists its episodes and doses.
+2. Small bars show the highest severity recorded for a day. Selecting a day lists its episodes and doses.
+   **Medication** shows every dose, and a new one can be logged there.
 3. **List** shows all episodes with filters and search. Active filters are visible, with **Clear**.
 
 Empty days say "Nothing recorded".
 
 ## 8. Understand patterns [STA-1 to STA-8]
 
-1. Insights opens on the last 3 months. The range can be changed to 1, 6 or 12 months.
+1. Insights opens on the last 3 months. The range can be changed to 1, 6 or 12 months, or to own dates.
 2. Each figure shows its basis, for example "Average severity 6.2, from 6 of 9 episodes".
 3. With too little data, the card says what is missing: "Needs 3 episodes with severity recorded".
 

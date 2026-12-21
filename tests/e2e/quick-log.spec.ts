@@ -39,6 +39,16 @@ test("one tap survives closing the page at once", async ({ page, context }) => {
   await expect(cards(again)).toHaveCount(1);
 });
 
+test("the severity numbers appear clear of the start button, also offline", async ({ page, context }) => {
+  await startAsNewUser(page);
+  await context.setOffline(true);
+  await expect(page.getByText(/^Offline/)).toBeVisible();
+  const button = (await start(page).boundingBox())!;
+  await start(page).click();
+  const first = page.getByRole("button", { name: "1, mild", exact: true });
+  await expect.poll(async () => (await first.boundingBox())!.y).toBeGreaterThan(button.y + button.height);
+});
+
 test("a double tap creates one episode and leaves the sheet open", async ({ page }) => {
   await startAsNewUser(page);
   await start(page).dblclick();

@@ -89,14 +89,22 @@ test("the calendar: months, marks that differ in shape, days and keys", async ({
   await expectNoSidewaysScroll(page);
 
   const both = month.getByRole("button", {
-    name: `${spoken(inLastMonth(2))}, migraine and other headache, 2 episodes, 1 dose`,
+    name: `${spoken(inLastMonth(2))}, migraine and other headache, 2 episodes, highest severity 8, 1 dose`,
     exact: true,
   });
   await expect(both).toHaveText("22");
-  const carried = month.getByRole("button", { name: `${spoken(inLastMonth(1))}, other headache, 1 episode`, exact: true });
+  const carried = month.getByRole("button", { name: `${spoken(inLastMonth(1))}, other headache, 1 episode, highest severity 4`, exact: true });
   const box = (await carried.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);
+
+  // Three bars for severe, two for moderate, none when it was not recorded.
+  await expect(both.locator("[data-level]")).toHaveAttribute("data-level", "3");
+  await expect(carried.locator("[data-level]")).toHaveAttribute("data-level", "2");
+  await expect(
+    month.getByRole("button", { name: `${spoken(inLastMonth(15))}, migraine, 1 episode`, exact: true }).locator("[data-level]"),
+  ).toHaveAttribute("data-level", "0");
+  await expect(page.getByText("shows its worst pain on each of them")).toBeVisible();
 
   // Filled against hollow, whatever the colours are.
   const fill = (day: typeof both) => day.locator("circle").evaluate((c) => getComputedStyle(c).fill);

@@ -105,6 +105,11 @@ export function checkInFacts(stats: CheckInStats): Fact[] {
       value: String(stats.clearDays),
       basis: "from check-ins, on days with no episode logged",
     },
+    {
+      name: "Days reported without migraine",
+      value: String(stats.noMigraineDays),
+      basis: "from check-ins that said no, on days with no migraine or unsure episode logged",
+    },
     ...(Object.keys(SCALE_NAMES) as (keyof typeof SCALE_NAMES)[])
       .filter((field) => stats.scales[field].count > 0)
       .map((field) => scaleFact(SCALE_NAMES[field], stats.scales[field])),

@@ -1,5 +1,7 @@
 "use client";
 
+import { Pill } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -28,13 +30,20 @@ export function MedicationView({
 
   return (
     <>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <Button onClick={() => setLogging(true)}>
+          <Pill aria-hidden />
+          Log medication
+        </Button>
+        <Link
+          href="/settings/medications"
+          className="inline-flex min-h-11 items-center text-primary underline"
+        >
+          Manage your list
+        </Link>
+      </div>
       {doses.length === 0 ? (
-        <>
-          <p>{isComplete ? "No medication recorded." : "No medication on this device so far."}</p>
-          <Button className="mt-4" onClick={() => setLogging(true)}>
-            Log medication
-          </Button>
-        </>
+        <p>{isComplete ? "No medication recorded." : "No medication on this device so far."}</p>
       ) : (
         <>
           <Field label="Medication">

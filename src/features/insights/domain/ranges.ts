@@ -1,5 +1,5 @@
 import {
-  addDays, addMonths, daysBetween, formatDate, type LocalDate, monthOf, startOfMonth,
+  addDays, addMonths, daysBetween, formatDate, isLocalDate, type LocalDate, monthOf, startOfMonth,
 } from "@/lib/dates";
 
 /** Both days included. */
@@ -16,6 +16,15 @@ export const lastMonths = (count: number, today: LocalDate): DateRange => ({
   from: startOfMonth(addMonths(monthOf(today), 1 - count)),
   to: today,
 });
+
+/** Why a chosen range cannot be used, or null. */
+export function rangeError({ from, to }: DateRange, today: LocalDate): string | null {
+  if (!isLocalDate(from) || !isLocalDate(to)) return "Choose both dates.";
+  // Someone halfway through typing a year, which would be thousands of months.
+  if (from < "2000" || to < "2000") return "Check the year.";
+  if (from > to) return "The first day is after the last day.";
+  return to > today ? "The last day cannot be after today." : null;
+}
 
 export const formatRange = ({ from, to }: DateRange) =>
   from === to ? formatDate(from) : `${formatDate(from)} to ${formatDate(to)}`;

@@ -1,12 +1,13 @@
 import {
   eachMonth, endOfMonth, type LocalDate, type LocalMonth, monthOf, startOfMonth,
 } from "@/lib/dates";
-import { countDays, type ReportedDay, touchesRange } from "../../episodes/domain/days";
+import { countDays, countedDays, type ReportedDay, touchesRange } from "../../episodes/domain/days";
 import {
   type CheckIn,
   reportsClearDay,
   type ScaleField,
 } from "../../check-ins/domain/check-in";
+import type { Helped } from "../../episodes/domain/details";
 import { durationOf, type Episode, type Impact } from "../../episodes/domain/episode";
 import type { Category, Dose, Effect } from "../../medications/domain/medication";
 import type { DateRange } from "./ranges";
@@ -39,11 +40,33 @@ export type EpisodeStats = {
   /** Recorded alongside episodes, never causes (TRG-3). */
   triggers: Tally;
   locations: Tally;
+  relief: ReliefStats;
   impact: Record<Impact | "notRecorded", number>;
 };
 
 /** How many episodes had each answer, out of those with any answer. */
 export type Tally = { answered: number; items: { id: string; count: number }[] };
+
+/** Like a tally, with the answers to "Did it help?" for each method (EP-14). */
+export type ReliefStats = {
+  answered: number;
+  items: { id: string; count: number; helped: Record<Helped | "notRecorded", number> }[];
+};
+
+function reliefStats(episodes: readonly Episode[]): ReliefStats {
+  const { answered, items } = tally(episodes, (e) => e.reliefMethods.map((r) => r.id));
+  return {
+    answered,
+    items: items.map(({ id, count }) => {
+      const helped = { yes: 0, some: 0, no: 0, notRecorded: 0 };
+      for (const e of episodes) {
+        const used = e.reliefMethods.find((r) => r.id === id);
+        if (used) helped[used.helped ?? "notRecorded"] += 1;
+      }
+      return { id, count, helped };
+    }),
+  };
+}
 
 function tally(episodes: readonly Episode[], idsOf: (e: Episode) => readonly string[]): Tally {
   const uses = new Map<string, number>();
@@ -89,6 +112,7 @@ export function episodeStats(
     symptoms: tally(episodes, (e) => e.symptomIds),
     triggers: tally(episodes, (e) => e.triggerIds),
     locations: tally(episodes, (e) => e.painLocationIds),
+    relief: reliefStats(episodes),
     impact,
   };
 }
@@ -199,6 +223,8 @@ export type CheckInStats = {
   days: number;
   /** Days the person said had no headache and no migraine, and nothing else says so. */
   clearDays: number;
+  /** Days with an explicit No to migraine, and no episode that is or may be one. */
+  noMigraineDays: number;
   scales: Record<ScaleField, ScaleSummary>;
   custom: { id: string; summary: ScaleSummary }[];
 };
@@ -215,6 +241,11 @@ export function checkInStats(
     range.from,
     range.to,
   );
+  const maybeMigraine = new Set(
+    episodes
+      .filter((e) => e.type !== "headache" && touchesRange(e, range.from, range.to))
+      .flatMap((e) => countedDays(e, range.from, range.to)),
+  );
   const summary = (values: readonly number[]): ScaleSummary => ({
     count: values.length,
     average: average(values),
@@ -225,6 +256,8 @@ export function checkInStats(
   return {
     days: checkIns.length,
     clearDays: checkIns.filter((c) => reportsClearDay(c) && !headache.has(c.date)).length,
+    noMigraineDays: checkIns.filter((c) => c.hadMigraine === false && !maybeMigraine.has(c.date))
+      .length,
     scales: {
       wellbeing: scale("wellbeing"),
       sleepQuality: scale("sleepQuality"),

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildMonth, episodesOn, hasOpenEpisode, lastCalendarDay, moveDay } from "./calendar";
+import {
+  buildMonth, episodesOn, hasOpenEpisode, hasSpreadSeverity, lastCalendarDay, moveDay, severityLevel,
+} from "./calendar";
 
 type Input = Parameters<typeof buildMonth>[1][number];
 const episode = (startDate: string, endDate: string | null = startDate, more: Partial<Input> = {}): Input => ({
-  type: "migraine", status: "ended", startDate, endDate, ...more,
+  type: "migraine", status: "ended", startDate, endDate, painPeak: null, ...more,
 });
 const ongoing = (startDate: string) => episode(startDate, null, { status: "ongoing" });
 const TODAY = "2026-12-21";
@@ -45,6 +47,26 @@ describe("buildMonth", () => {
     expect(days.get("2026-12-21")?.label).toBe("21 December, nothing recorded");
     expect(days.get("2026-12-19")?.label).toBe("19 December, no episodes, 1 dose");
   });
+  it("takes the highest recorded severity of a day's episodes, and keeps 0 apart from not recorded", () => {
+    const days = month([
+      episode("2026-11-29", "2026-12-02", { painPeak: 4 }),
+      episode("2026-12-02", "2026-12-02", { painPeak: 8 }),
+      episode("2026-12-02"),
+      episode("2026-12-10", "2026-12-10", { painPeak: 0 }),
+      episode("2026-12-12"),
+    ]);
+    expect(days.get("2026-12-01")?.severity).toBe(4);
+    expect(days.get("2026-12-02")).toMatchObject({
+      severity: 8, label: "2 December, migraine, 3 episodes, highest severity 8",
+    });
+    expect(days.get("2026-12-10")).toMatchObject({
+      severity: 0, label: "10 December, migraine, 1 episode, no pain",
+    });
+    expect(days.get("2026-12-12")).toMatchObject({
+      severity: null, label: "12 December, migraine, 1 episode",
+    });
+    expect([0, 1, 3, 4, 6, 7, 10].map(severityLevel)).toEqual([0, 1, 1, 2, 2, 3, 3]);
+  });
   it("does not offer future days", () => {
     const days = month([]);
     expect(days.get(TODAY)?.selectable).toBe(true);
@@ -68,6 +90,14 @@ it("explains open episodes only where they matter", () => {
   expect(hasOpenEpisode([episode("2026-12-10", null)], "2026-12")).toBe(true);
   expect(hasOpenEpisode([episode("2026-11-10", null)], "2026-12")).toBe(false);
   expect(hasOpenEpisode([ongoing("2026-11-10")], "2026-12")).toBe(true);
+});
+
+it("explains one severity over several days only where it shows", () => {
+  const long = episode("2026-11-30", "2026-12-02", { painPeak: 5 });
+  expect(hasSpreadSeverity([long], "2026-12")).toBe(true);
+  expect(hasSpreadSeverity([long], "2027-01")).toBe(false);
+  expect(hasSpreadSeverity([episode("2026-12-02", "2026-12-02", { painPeak: 5 })], "2026-12")).toBe(false);
+  expect(hasSpreadSeverity([episode("2026-12-02", "2026-12-04")], "2026-12")).toBe(false);
 });
 
 it("moves by day, week, week end and month, and stops at the last day", () => {

@@ -1,4 +1,6 @@
-import { addDays, formatDate, formatShortDate, localDateOf, localTimeOf } from "@/lib/dates";
+import {
+  addDays, formatDate, formatDuration, formatShortDate, localDateOf, localTimeOf,
+} from "@/lib/dates";
 import {
   ENDED_UNKNOWN,
   endedAt,
@@ -9,6 +11,22 @@ import {
   LONG_EPISODE_MS,
   TYPE_LABELS,
 } from "./episode";
+
+/** For Home, by the device's clock ("14:32"). */
+export const greeting = (time: string) =>
+  time < "05:00" || time >= "18:00"
+    ? "Good evening"
+    : time < "12:00"
+      ? "Good morning"
+      : "Good afternoon";
+
+/** "about 2 h 10 min so far", or null in the first minute and when only the date is known. */
+export function soFarText(e: EpisodeFields, now: Date): string | null {
+  const elapsed = now.getTime() - e.startAt.getTime();
+  if (e.startPrecision === "dateOnly" || elapsed < 60_000) return null;
+  const about = e.startPrecision === "approximate" ? "about " : "";
+  return `${about}${formatDuration(elapsed)} so far`;
+}
 
 /** For sentences, where "Not sure since 14:32" would not make sense. */
 export const episodeName = (type: EpisodeType) =>

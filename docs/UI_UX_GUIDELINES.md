@@ -27,6 +27,8 @@ A muted, shaded green, with low saturation because bright colour can be uncomfor
 | `danger` | `#A13D3D` | `#E09A94` | Destructive actions, errors |
 | `migraine` | `#6B4E8E` | `#B9A0DB` | Migraine data |
 | `headache` | `#8F5D18` | `#D0A566` | Other headache data |
+| `primary-soft` | `#E4EEE9` | `#22332E` | Behind icons, chosen places, the head map |
+| `migraine-soft` | `#ECE6F3` | `#2C2638` | Behind an ongoing migraine |
 
 Calculated contrast on both backgrounds: text and data colours are at least 4.5:1, and `control` is at least 3:1. Recheck whenever a token changes.
 
@@ -38,7 +40,7 @@ The theme follows the system by default, and the switch is reachable from Home, 
 
 - The system font stack. It loads instantly and renders any script, including Malayalam.
 - Body 16 px, minimum 14 px. Main action 20 px. Line height 1.5 for text.
-- Spacing in steps of 4 px. Page margin 16 px. Cards 16 px padding and 12 px radius.
+- Spacing in steps of 4 px. Page margin 16 px. Cards 16 px padding (20 px from 640 px wide), 16 px radius and a soft shadow.
 - Content is at most 640 px wide; Insights may use 960 px.
 - Sizes in `rem`, so text enlargement works.
 
@@ -47,6 +49,7 @@ The theme follows the system by default, and the switch is reachable from Home, 
 - Quick-log targets at least 48 × 48 px with 8 px between them; others at least 44 × 44 px.
 - Main actions sit in the lower half of the screen.
 - No action depends on a swipe, long press or hover.
+- Content that appears moves up a little and is never faint, so it can be read at once.
 - Transitions at most 150 ms, and none under `prefers-reduced-motion`. No flashing, confetti, sound or vibration.
 
 ## Key components
@@ -66,9 +69,15 @@ A new user sees the start button and one sentence, not a page of zeros.
 - Severity: two rows of five for 1–10, plus "No pain". Labels: 1–3 mild, 4–6 moderate, 7–10 severe. Tapping the selected number clears it.
 - Symptoms are toggle chips with a check mark when selected. The order is fixed while the sheet is open, so targets never move.
 
-**Episode detail:** collapsible sections, each showing its value when closed.
+**Components:** shadcn/ui Button, Tabs, Collapsible and Progress in `components/ui`, in our tokens.
 
-**Calendar:** filled dot for migraine, ring for other headache, plus the count if there are several. Each day has a full spoken label, such as "20 December, migraine, 2 episodes".
+**Episode detail:** collapsible sections in four groups, each showing its value when closed.
+
+**Calendar:** filled dot for migraine, ring for other headache, plus the count if there are several. One to three small bars below show mild, moderate or severe pain. Each day has a full spoken label, such as "20 December, migraine, 2 episodes, highest severity 7".
+
+**Head map:** one large head on a phone with a Front and Back switch, both from 640 px. Tapping anywhere in an area chooses it; each also has a named 44 px button. Chosen places are listed below and can be removed there. "Show as a list" is always offered.
+
+**Icons:** small line icons on a soft tint beside section titles. Decoration only; the words carry the meaning.
 
 **Statistic card:** plain name, value, basis. Example: "Average severity / 6.2 / from 6 of 9 episodes".
 

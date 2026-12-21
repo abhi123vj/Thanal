@@ -11,9 +11,10 @@ const open = (page: Page, title: string) =>
 /** Starts an episode with one tap and opens it, as someone would afterwards. */
 async function startAndOpen(page: Page) {
   await page.getByRole("button", { name: "Start migraine" }).click();
-  // Quick logging gains nothing in v1.1: the sheet asks what it asked before.
+  // The place is one closed row (D-45). Nothing else is added to quick logging.
   const sheet = page.getByRole("dialog");
-  await expect(sheet.getByText(/trigger|aura|location/i)).toHaveCount(0);
+  await expect(sheet.getByText(/trigger|aura/i)).toHaveCount(0);
+  await expect(sheet.getByRole("group", { name: /^Head from/ })).toHaveCount(0);
   await sheet.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("link", { name: /Migraine/ }).first().click();
   await expect(page).toHaveURL(/\/episodes\/[0-9a-f-]{36}$/);
@@ -77,6 +78,69 @@ test("record location on the map by keyboard, and the other v1.1 details", async
   const triggers = page.getByRole("region", { name: "Possible triggers" });
   await expect(triggers).toContainText("not what caused an attack");
   await expect(triggers).toContainText(/Stress\s*1 of 1/);
+});
+
+test("the head map: tap an area, turn it round, both sides, and take one back", async ({ page }) => {
+  await startAsNewUser(page);
+  await startAndOpen(page);
+  await open(page, "Pain location");
+  const pressed = (name: string) => page.getByRole("button", { name, exact: true, pressed: true });
+  // Anywhere in the area counts, not only its button.
+  await page.locator('[data-area="face"]').first().click({ position: { x: 45, y: 40 } });
+  await expect(pressed("Face or jaw")).toBeVisible();
+
+  const back = page.getByRole("tab", { name: "Back" });
+  await expect(page.getByRole("button", { name: "Neck", exact: true })).toBeHidden();
+  await page.getByRole("button", { name: "Both sides", exact: true }).click();
+  await expect(back).toHaveAttribute("aria-selected", "true");
+  await expect(back).toHaveAccessibleName(/2 chosen/);
+  await expect(pressed("Left side of the head")).toBeVisible();
+  await expect(pressed("Right side of the head")).toBeVisible();
+  // The person's left is on our left from behind.
+  const x = async (name: string) => (await pressed(name).boundingBox())!.x;
+  expect(await x("Left side of the head")).toBeLessThan(await x("Right side of the head"));
+  await page.getByRole("button", { name: "Neck", exact: true }).click();
+  await expectNoSidewaysScroll(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.getByRole("button", { name: "Remove Right side of the head" }).click();
+  await expect(page.getByRole("button", { name: "Both sides", exact: true, pressed: false })).toBeVisible();
+  await page.reload();
+  await expect(section(page, "Pain location")).toContainText(
+    "Face or jaw, Left side of the head, Neck",
+  );
+});
+
+test("the head map from quick logging, offline", async ({ page, context }) => {
+  await startAsNewUser(page);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Start migraine" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Where does it hurt?" }).click();
+  for (const name of ["Around the left eye", "Forehead"]) {
+    await sheet.getByRole("button", { name, exact: true }).click();
+  }
+  await expectNoSidewaysScroll(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await sheet.getByRole("button", { name: /^Where does it hurt/ }).click();
+  await expect(sheet.getByText("Around the left eye, Forehead")).toBeVisible();
+  await sheet.getByRole("button", { name: "Done", exact: true }).click();
+  await context.setOffline(false);
+  await page.getByRole("link", { name: /Migraine/ }).first().click();
+  await expect(section(page, "Pain location")).toContainText("Around the left eye, Forehead");
+});
+
+test("relaxation is offered as relief", async ({ page }) => {
+  await startAsNewUser(page);
+  await startAndOpen(page);
+  await open(page, "Other relief");
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "Relaxation", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Did Relaxation help?" })
+    .getByRole("button", { name: "Yes" })
+    .click();
+  await expect(section(page, "Other relief")).toContainText("Relaxation, helped: yes");
 });
 
 test("add an own trigger and use it", async ({ page }) => {

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Tabs } from "radix-ui";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRecords } from "@/features/records/components/records-provider";
 import { useOnline } from "@/features/records/components/sync-status";
 import { CalendarView } from "./calendar-view";
@@ -32,27 +32,20 @@ export function HistoryPage() {
         </Button>
       }
     >
-      <Tabs.Root
+      <Tabs
         value={state.view}
         onValueChange={(view) => update({ view: view as HistoryState["view"] })}
         onClickCapture={(event) => {
           if ((event.target as Element).closest('a[href^="/episodes/"]')) keep();
         }}
       >
-        <Tabs.List
-          aria-label="View"
-          className="mb-4 flex rounded-lg border border-control bg-surface p-0.5"
-        >
+        <TabsList aria-label="View" className="mb-4">
           {VIEWS.map(({ value, label }) => (
-            <Tabs.Trigger
-              key={value}
-              value={value}
-              className="min-h-11 flex-auto rounded-md px-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=active]:bg-primary data-[state=active]:font-semibold data-[state=active]:text-on-primary"
-            >
+            <TabsTrigger key={value} value={value}>
               {label}
-            </Tabs.Trigger>
+            </TabsTrigger>
           ))}
-        </Tabs.List>
+        </TabsList>
         {!isComplete && (
           <p className="mb-4 text-sm text-text-muted">
             {online
@@ -61,15 +54,11 @@ export function HistoryPage() {
           </p>
         )}
         {VIEWS.map(({ value, View }) => (
-          <Tabs.Content
-            key={value}
-            value={value}
-            className="outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
+          <TabsContent key={value} value={value}>
             <View state={state} update={update} />
-          </Tabs.Content>
+          </TabsContent>
         ))}
-      </Tabs.Root>
+      </Tabs>
     </Page>
   );
 }

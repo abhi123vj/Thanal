@@ -48,6 +48,61 @@ test("figures, their basis, and the ranges", async ({ page }) => {
   await expectNoSidewaysScroll(page);
 });
 
+const DETAILED = [
+  episode("L1", ["2026-12-05", "10:00"], ["2026-12-05", "12:00"], {
+    painLocationIds: ["forehead", "neck"], reliefMethods: [{ id: "rest", helped: "yes" }],
+  }),
+  episode("L2", ["2026-12-08", "10:00"], ["2026-12-08", "12:00"], {
+    painLocationIds: ["forehead"], reliefMethods: [{ id: "rest", helped: null }, { id: "dark_room", helped: "some" }],
+  }),
+  episode("L3", ["2026-10-08", "10:00"], ["2026-10-08", "12:00"], { painLocationIds: ["neck"] }),
+];
+
+test("where it hurt and relief, over own dates, agree with the report", async ({ page }) => {
+  const user = await startAsNewUser(page);
+  await seed(user, "episodes", DETAILED);
+  await openInsights(page);
+  const where = page.getByRole("region", { name: "Where it hurt" });
+  await expect(where.getByRole("listitem")).toHaveText(["Forehead2 of 3", "Neck2 of 3"]);
+
+  await page.getByRole("button", { name: "Choose dates" }).click();
+  await page.getByLabel("First day").fill("2026-12-01");
+  await expect(page.getByText("1 December 2026 to 21 December 2026")).toBeVisible();
+  await expect(where.getByRole("listitem")).toHaveText(["Forehead2 of 2", "Neck1 of 2"]);
+  // The count is written on the map, and more often is darker.
+  await expect(where.locator("svg text")).toHaveText(["2", "1"]);
+  const strength = async (id: string) =>
+    Number(await where.locator(`[data-area="${id}"]`).getAttribute("data-strength"));
+  expect(await strength("forehead")).toBeGreaterThan(await strength("neck"));
+  expect(await strength("face")).toBe(0);
+  const relief = page.getByRole("region", { name: "Other relief" });
+  const lines = [
+    /^Dark room: 1 episode\s*Did it help\? Yes 0, A little 1, No 0, no answer 0$/,
+    /^Rest: 2 episodes\s*Did it help\? Yes 1, A little 0, No 0, no answer 1$/,
+  ];
+  await expect(relief.getByRole("listitem")).toHaveText(lines);
+  await expectNoSidewaysScroll(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // A range that cannot be used shows no figures.
+  await page.getByLabel("First day").fill("2026-12-20");
+  await page.getByLabel("Last day").fill("2026-12-19");
+  await expect(page.getByRole("alert").filter({ hasText: "after the last day" })).toBeVisible();
+  await expect(page.locator("dl")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Create a report or export" }).click();
+  // Insights has the same button, so wait for the page to change.
+  await expect(page.getByRole("heading", { name: "Report", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Choose dates" }).click();
+  await page.getByLabel("First day").fill("2026-12-01");
+  const report = page.getByRole("article", { name: "Report preview" });
+  await expect(report).toContainText("Forehead2 of 2");
+  await expect(report).toContainText("Neck1 of 2");
+  await expect(report.locator("svg text")).toHaveText(["2", "1"]);
+  await expect(report).toContainText("Rest: 2 episodes");
+  await expectNoSidewaysScroll(page);
+});
+
 test("the chart shows the same values as the table", async ({ page }) => {
   const user = await startAsNewUser(page);
   await seed(user, "episodes", EPISODES);

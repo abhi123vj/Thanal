@@ -9,10 +9,10 @@ import { CheckInCard } from "@/features/check-ins/components/check-in-card";
 import { MonthOverview } from "@/features/insights/components/month-overview";
 import { DoseSheet } from "@/features/medications/components/dose-sheet";
 import { useRecords } from "@/features/records/components/records-provider";
-import { deviceTimeZone, localDateOf } from "@/lib/dates";
+import { deviceTimeZone, localDateOf, localTimeOf } from "@/lib/dates";
 import { createEpisode, updateEpisode } from "../data/episodes";
 import { type Episode, newEpisode } from "../domain/episode";
-import { episodeToComplete } from "../domain/home";
+import { episodeToComplete, greeting } from "../domain/home";
 import { AddDetailsCard } from "./add-details-card";
 import { EpisodeRow } from "./episode-row";
 import { OngoingCard } from "./ongoing-card";
@@ -71,7 +71,15 @@ export function HomeScreen() {
     promptDismissed || cards.length > 0 ? null : episodeToComplete(episodes, now);
 
   return (
-    <Page title="Thanal" actions={<ThemeSwitch />}>
+    <Page
+      title="Thanal"
+      subtitle={
+        ongoing.length > 0
+          ? "Go gently. Every tap is saved."
+          : greeting(localTimeOf(now, deviceTimeZone()))
+      }
+      actions={<ThemeSwitch />}
+    >
       <div className="space-y-4">
         {cards.map((episode) => (
           <OngoingCard
