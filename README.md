@@ -59,6 +59,8 @@ npx firebase-tools deploy --only firestore:rules --project <project-id>
 | `npm run test:e2e` | Builds the image and tests it with its own emulators. Run `npx playwright install chromium` once first |
 | `docker compose --profile app up --build` | Runs the built image instead of `npm run dev` |
 
+`npm ci` also turns on a pre-commit hook (`.githooks/pre-commit`) that runs the type check, lint and unit tests, as CI does. The integration and end-to-end tests run on the pull request.
+
 ## Rules that must not be broken
 
 1. One tap starts and saves an episode. Nothing may be added before it.
