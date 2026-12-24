@@ -10,12 +10,16 @@ Thanal stores health information. These requirements apply from the first milest
 | Episodes, medication, symptoms, notes | Firestore | The product itself |
 | Consent version and time, preferences | Firestore | Proof of consent, settings |
 | A copy of the user's records | The user's browser | Offline use |
+| Home's weather place: a rounded position (about 1 km) or a chosen town, and the last weather | The user's browser only; cleared at sign-out | The weather on Home, if the user allows their location or chooses a town (D-62) |
+| Language, time format, theme, text size and reduced movement | The user's browser; kept after sign-out, and says nothing about health | Showing the app as chosen |
 
-**Google's name and photo.** Google passes these to Firebase Authentication at sign-in. Thanal does not show them or copy them into its records.
+**Name and photo.** Google passes these to Firebase Authentication at sign-in; anyone can also set a name in Settings, which is kept by Firebase Authentication. Thanal shows them on Home and in Settings and never copies them into its records or exports (D-62).
 
-**Not collected:** date of birth, gender, phone number, address, location, contacts, advertising identifiers or behavioural analytics. Fonts are not loaded from third parties.
+**Weather.** Home asks the browser for the location once, the first time it opens on a device; nothing is sent until the user allows it or chooses a town. The browser sends a position rounded to two decimals, or a chosen town's, to Thanal's server, which asks Open-Meteo for the weather and OpenStreetMap's Nominatim for the town's name. Neither provider receives the user's IP address, account or any health data. Town searches go to Open-Meteo the same way. Nothing about the weather is logged or stored on the server.
 
-**Processors:** Google, for Firebase and hosting. Firebase also sends the account emails, which never contain health content. The privacy notice must name the actual providers and region (D-28, Q-10).
+**Not collected:** date of birth, gender, phone number, address, contacts, advertising identifiers or behavioural analytics. Location is not stored with the records or on the server; see Weather. Fonts are not loaded from third parties.
+
+**Processors:** Google, for Firebase; Vercel, for hosting; Open-Meteo and OpenStreetMap, for Home's weather, which receive only a rounded position or a town's name from the server. Health records do not pass through Vercel. Firebase also sends the account emails, which never contain health content. The privacy notice must name the actual providers and region (D-28, Q-10).
 
 ## Security requirements
 

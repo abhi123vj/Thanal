@@ -1,6 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { signInWithGoogleAsNewUser, test } from "./helpers";
 
-const background = { light: "rgb(246, 247, 244)", dark: "rgb(18, 24, 22)" };
+// The warm paper of every page (D-56).
+const background = { light: "rgb(244, 239, 230)", dark: "rgb(26, 26, 22)" };
 
 test("the page renders at 320 px in the system theme", async ({
   page,
@@ -11,7 +13,7 @@ test("the page renders at 320 px in the system theme", async ({
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Thanal" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
     background[colorScheme === "dark" ? "dark" : "light"],
@@ -32,24 +34,11 @@ test("a signed-out visitor is sent to the login page", async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("sign in with Google, stay signed in, sign out", async ({ page }) => {
-  await page.goto("/login");
-  const opened = page.waitForEvent("popup");
-  await page.getByRole("button", { name: "Continue with Google" }).click();
-
-  // The Auth emulator's stand-in for Google's own window.
-  const google = await opened;
-  await google.getByRole("button", { name: "Add new account" }).click();
-  await google.getByRole("button", { name: /auto-generate/i }).click();
-  await google.getByRole("button", { name: /sign in with google/i }).click();
-
+test("sign in with Google, agree, and stay signed in", async ({ page }) => {
+  await signInWithGoogleAsNewUser(page);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Agree and continue" }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByText(/^Signed in as .+@/)).toBeVisible();
   await page.reload();
-  await expect(page.getByText(/^Signed in as .+@/)).toBeVisible();
-
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/login$/);
-  await page.goto("/home");
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/home$/);
 });

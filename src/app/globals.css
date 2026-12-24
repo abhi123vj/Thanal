@@ -1,46 +1,92 @@
 @import "tailwindcss";
 
-/* Colour tokens from docs/UI_UX_GUIDELINES.md. Recheck contrast on change. */
-:root {
+/*
+ * Colour tokens from docs/UI_UX_GUIDELINES.md: warm paper, sage and clay
+ * (D-56). Recheck contrast on change: text 4.5:1 on every fill, control 3:1.
+ * [data-scheme] draws one part of a page in a given theme (Settings).
+ */
+:root,
+[data-scheme] {
   color-scheme: light dark;
-  --background: #f6f7f4;
-  --surface: #ffffff;
-  --text: #1f2a28;
-  --text-muted: #55635f;
-  --primary: #2f6b5e;
-  --on-primary: #ffffff;
-  --control: #7a8883;
-  --danger: #a13d3d;
-  --migraine: #6b4e8e;
-  --headache: #8f5d18;
+  --background: light-dark(#f4efe6, #1a1a16);
+  --surface: light-dark(#fbf8f2, #23231e);
+  /* A recessed band, a step darker than the page. */
+  --sunk: light-dark(#ece5d8, #2a2924);
+  --text: light-dark(#26261f, #e8e3d6);
+  --text-muted: light-dark(#5c584c, #b3ad9c);
+  /* Pale fills, always under dark text. Too light to be text, icons or lines. */
+  --primary: light-dark(#d9e2cf, #3a4a3c);
+  --on-primary: light-dark(#26261f, #e8e3d6);
+  --secondary: light-dark(#e7dfcf, #353127);
+  --info: light-dark(#e3e7da, #2c3229);
+  /* The same sage, dark enough for links, icons, focus and outlines. */
+  --primary-strong: light-dark(#3f5e45, #a8c3a0);
+  --control: light-dark(#857f70, #8a8577);
+  /* Card edges and dividers. Decoration only: too faint to carry meaning. */
+  --border: light-dark(#ded5c4, #36352d);
+  --danger: light-dark(#963f4a, #e3a3a9);
+  --on-danger: light-dark(#ffffff, #2a1c20);
+  /* Data. Clay and slate: apart in hue for colour-blind sight, and in shape. */
+  --migraine: light-dark(#a04e2e, #e0977a);
+  --headache: light-dark(#2f6070, #7fb3c2);
+  /* Tints behind icons and areas of the head map. Text on them stays 4.5:1. */
+  --primary-soft: light-dark(#e6eadd, #2b3329);
+  --migraine-soft: light-dark(#f1dfd3, #3d2b22);
+  /* The soft clay of a marked place on the profile drawing. Fill only. */
+  --clay-soft: light-dark(#e8c3ab, #6b4433);
+  /* The profile drawing's hair: quieter than the leaf in the dark theme. */
+  --hair: light-dark(#a9be9c, #4a5f4b);
+  /* The logo, and the main button of the public pages. */
+  --brand: light-dark(#2f4a37, #d9e4cf);
+  --on-brand: light-dark(#fbf8f2, #1f2a21);
+  --brand-leaf: light-dark(#a9be9c, #8fae8b);
+  /* Deep forest. Dark in both themes, so never a glare. */
+  --brand-deep: light-dark(#2b3d30, #22301f);
+  --card-shadow: light-dark(rgb(70 58 36 / 0.08), rgb(0 0 0 / 0.3));
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #121816;
-    --surface: #1b2321;
-    --text: #d6ddd9;
-    --text-muted: #9aa8a3;
-    --primary: #7fb8a8;
-    --on-primary: #0f1a17;
-    --control: #6b7b75;
-    --danger: #e09a94;
-    --migraine: #b9a0db;
-    --headache: #d0a566;
-  }
+/* The theme setting. Without it, the system decides. */
+:root[data-theme="light"],
+[data-scheme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"],
+[data-scheme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
+  /* Anek Malayalam for both scripts (src/app/fonts.ts), then the system's. */
+  --font-sans: var(--font-latin), var(--font-malayalam), ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-info: var(--info);
   --color-control: var(--control);
+  --color-on-danger: var(--on-danger);
   --color-danger: var(--danger);
   --color-migraine: var(--migraine);
   --color-headache: var(--headache);
+  --color-primary-soft: var(--primary-soft);
+  --color-migraine-soft: var(--migraine-soft);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-sunk: var(--sunk);
+  --color-clay-soft: var(--clay-soft);
+  --shadow-soft: 0 1px 2px var(--card-shadow), 0 8px 24px -10px var(--card-shadow);
+  --radius-card: 1.25rem;
+
+  --animate-fade: fade 150ms ease-out;
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
 
   /* The names shadcn/ui components use, mapped to the tokens above. */
   --color-foreground: var(--text);
@@ -49,20 +95,203 @@
   --color-popover: var(--surface);
   --color-popover-foreground: var(--text);
   --color-primary-foreground: var(--on-primary);
-  --color-secondary: var(--surface);
+  --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--text);
   --color-muted: var(--background);
   --color-muted-foreground: var(--text-muted);
-  --color-accent: var(--background);
+  --color-accent: var(--primary-soft);
   --color-accent-foreground: var(--text);
   --color-destructive: var(--danger);
-  --color-border: var(--control);
+  --color-border: var(--border);
   --color-input: var(--control);
-  --color-ring: var(--primary);
+  --color-ring: var(--primary-strong);
 }
 
 body {
   background: var(--background);
   color: var(--text);
   line-height: 1.5;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Headings are set a little tighter and never leave one word alone. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p,
+li {
+  text-wrap: pretty;
+}
+
+/*
+ * Malayalam letters reach further above and below the line, and joined
+ * letters break apart when spaced, so lines get more room and no tracking.
+ */
+:root:lang(ml) {
+  --text-xs--line-height: 1.6;
+  --text-sm--line-height: 1.6;
+  --text-base--line-height: 1.65;
+  --text-lg--line-height: 1.6;
+  --text-xl--line-height: 1.55;
+  --text-2xl--line-height: 1.5;
+  --text-3xl--line-height: 1.45;
+  --text-4xl--line-height: 1.4;
+  --text-5xl--line-height: 1.35;
+  & body {
+    line-height: 1.65;
+    word-spacing: 0.04em;
+  }
+  & [class*="tracking-"] {
+    letter-spacing: normal;
+  }
+  /* Tight leading set for English headings would make Malayalam lines touch. */
+  & :is(.leading-none, .leading-tight, .leading-snug, [class*="leading-["]) {
+    line-height: 1.4;
+  }
+  /* Heavy Malayalam fills in its loops and reads as a dark block. */
+  & :is(.font-extrabold, .font-bold) {
+    font-weight: 600;
+  }
+  & .font-semibold {
+    font-weight: 550;
+  }
+  & .font-medium {
+    font-weight: 450;
+  }
+}
+
+/*
+ * Display headings: light and soft, never bold. Fraunces' optical size follows
+ * the font size, and its "soft" axis rounds the serifs.
+ */
+.font-display {
+  font-family: var(--font-display-latin), var(--font-display-malayalam), Georgia, serif;
+  font-weight: 380;
+  font-variation-settings: "SOFT" 100;
+  letter-spacing: -0.015em;
+}
+:root:lang(ml) .font-display {
+  font-weight: 500;
+  letter-spacing: normal;
+}
+
+/* A slow breath for the hotspots. Off under reduced motion, below. */
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+.animate-breathe {
+  animation: breathe 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/*
+ * The card of an episode that has just ended takes the colours of the hour it
+ * ended (D-63). Text stays 4.5:1 on every sky, ground and strong fill.
+ */
+[data-sky="morning"] {
+  --sky: light-dark(#f6e6d3, #33291f);
+  --sky-hill: light-dark(#f0d9bd, #3f3224);
+  --sky-ground: light-dark(#ecd0b0, #4a3927);
+  --sky-orb: light-dark(#dc9a63, #c98a58);
+  --sky-strong: light-dark(#7d4a22, #6e4a2c);
+}
+[data-sky="afternoon"] {
+  --sky: light-dark(#e6eadd, #2b3329);
+  --sky-hill: light-dark(#d5dfca, #344035);
+  --sky-ground: light-dark(#c6d5b9, #3a4a3c);
+  --sky-orb: light-dark(#d9b24c, #b8984a);
+  --sky-strong: light-dark(#3f5e45, #4a6a50);
+}
+[data-sky="evening"] {
+  --sky: light-dark(#f1dfe0, #35272b);
+  --sky-hill: light-dark(#e6cbd0, #432f35);
+  --sky-ground: light-dark(#dcb9c1, #513840);
+  --sky-orb: light-dark(#c9707a, #b56a74);
+  --sky-strong: light-dark(#7c3f50, #7b4755);
+}
+[data-sky="night"] {
+  --sky: light-dark(#e0e6ec, #232b34);
+  --sky-hill: light-dark(#cbd6e0, #2c3743);
+  --sky-ground: light-dark(#b7c7d5, #364453);
+  --sky-orb: light-dark(#6f8aa3, #a9bccd);
+  --sky-strong: light-dark(#35536c, #456580);
+}
+
+/* The sun or moon over an episode that has just ended. Once, position only. */
+@keyframes rise {
+  from {
+    transform: translateY(56px);
+  }
+}
+.animate-rise {
+  animation: rise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/*
+ * Skeleton blocks stand in for content that is still loading. A soft band of
+ * light drifts across them, slowly so it never flashes. Under reduced motion
+ * the rule below stops it and the block stays still.
+ */
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+/* In a layer, so that a bg-* class can change the block's colour. */
+@layer components {
+  .skeleton {
+    background-color: var(--sunk);
+    background-image: linear-gradient(
+      100deg,
+      transparent 30%,
+      light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.06)) 50%,
+      transparent 70%
+    );
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: shimmer 1.8s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* The same, chosen in Settings for this device (D-67). */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Text size, chosen in Settings (D-67). Sizes are in rem, so all of the app
+   follows. On top of the browser's own size, and never on paper. */
+@media screen {
+  :root[data-text-size="large"] {
+    font-size: 112.5%;
+  }
+  :root[data-text-size="larger"] {
+    font-size: 125%;
+  }
 }

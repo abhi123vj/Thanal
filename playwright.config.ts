@@ -1,5 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const phone = (colorScheme: "light" | "dark") => ({
+  ...devices["Desktop Chrome"],
+  viewport: { width: 320, height: 640 },
+  colorScheme,
+});
+
 // scripts/e2e.sh starts the built image and sets E2E_BASE_URL.
 export default defineConfig({
   testDir: "tests/e2e",
@@ -10,12 +16,19 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     trace: "retain-on-failure",
   },
-  projects: (["light", "dark"] as const).map((colorScheme) => ({
-    name: `phone-${colorScheme}`,
-    use: {
-      ...devices["Desktop Chrome"],
-      viewport: { width: 320, height: 640 },
-      colorScheme,
+  projects: [
+    ...(["light", "dark"] as const).map((colorScheme) => ({
+      name: `phone-${colorScheme}`,
+      grepInvert: /@timing/,
+      use: phone(colorScheme),
+    })),
+    // Last, so that these measure the app and not the other tests.
+    {
+      name: "timing-light",
+      grep: /@timing/,
+      dependencies: ["phone-light", "phone-dark"],
+      use: phone("light"),
     },
-  })),
+    { name: "timing-dark", grep: /@timing/, dependencies: ["timing-light"], use: phone("dark") },
+  ],
 });

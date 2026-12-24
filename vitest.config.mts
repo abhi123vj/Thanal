@@ -25,8 +25,6 @@ export default defineConfig({
         test: {
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
-          // The files share one emulator.
-          fileParallelism: false,
         },
       },
     ],

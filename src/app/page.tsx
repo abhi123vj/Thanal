@@ -1,18 +1,18 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import type { Metadata } from "next";
 import { RedirectSignedIn } from "@/features/auth/components/session-gates";
+import { LandingPage } from "@/features/landing/components/landing-page";
+import { requestText } from "@/lib/i18n/server";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await requestText();
+  return { title: t("landing.title"), description: t("landing.metaDescription") };
+}
 
 export default function Introduction() {
   return (
-    <main className="mx-auto w-full max-w-[40rem] p-4">
+    <>
       <RedirectSignedIn />
-      <h1 className="text-2xl font-semibold">Thanal</h1>
-      <p className="mt-2 text-text-muted">
-        A personal migraine tracker that stays usable during a migraine.
-      </p>
-      <Button asChild className="mt-6 h-12 w-full text-base">
-        <Link href="/login">Sign in</Link>
-      </Button>
-    </main>
+      <LandingPage />
+    </>
   );
 }

@@ -68,12 +68,12 @@ const eslintConfig = defineConfig([
     [
       firebase,
       {
-        regex: "^@/(?!lib/dates(/|$))",
-        message: "domain/ may import only lib/dates.",
+        regex: "^@/(?!lib/(dates|i18n)(/|$))",
+        message: "domain/ may import only lib/dates and lib/i18n.",
       },
       {
-        regex: "^(\\.\\./)+(data|components|hooks|app|server|features|lib/(?!dates))",
-        message: "domain/ may import only lib/dates.",
+        regex: "^(\\.\\./)+(data|components|hooks|app|server|features|lib/(?!dates|i18n))",
+        message: "domain/ may import only lib/dates and lib/i18n.",
       },
       {
         regex: "^(react|react-dom|next)(/|$)",

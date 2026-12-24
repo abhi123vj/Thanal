@@ -98,9 +98,9 @@ Firestore keeps a local copy of the records and a queue of pending writes, and s
 
 - **The interface never waits for the network.** A Firestore write settles only once the server confirms it, so awaiting one would freeze the UI offline. The UI follows the local snapshot instead (D-13).
 - IDs are generated in the browser, so records can be created offline.
-- Saved state comes from snapshot metadata: "Saved on this device" while writes are pending, then "Saved".
+- The sync indicator counts each change until the server answers it, as well as reading snapshot metadata, which misses deletions (D-64).
 - Edits send only the changed fields. When two devices edit the same field, the last write to reach the server wins.
-- A write refused by the rules is undone locally, so validate with Zod first and show any refusal. Never drop one silently.
+- A write refused by the rules is undone locally, so validate with Zod first and show any refusal. Never drop one silently. Refusals are kept on the device until retried or discarded.
 - Several tabs share one local copy.
 
 **Limits.** Opening the app with no connection needs a service worker, planned for v1.1. Browsers may clear site data, so the app requests persistent storage and always shows unsynced state.
@@ -144,12 +144,12 @@ Validated at server start; the app refuses to start if one is missing or malform
 |---|---|---|
 | Local | `next dev` | Emulators, or the development project |
 | CI | Built image | Emulators |
-| Staging | Same image as production | Its own Firebase project, invented data only |
-| Production | Image promoted from staging | Its own Firebase project |
+| Staging | Vercel preview deployment | Its own Firebase project, invented data only |
+| Production | Vercel production deployment of the tested commit | Its own Firebase project |
 
-**Release:** build the image once, tag it with the commit, deploy rules and image to staging, run smoke tests, then do the same in production. **Rollback:** redeploy the previous image. Rules must accept the previous app version, because browsers may run it for days.
+**Release:** deploy the rules and a Vercel preview of the commit to staging, run smoke tests, then deploy the rules and the same commit to production. Vercel builds each from source. **Rollback:** return production to the previous Vercel deployment. Rules must accept the previous app version, because browsers may run it for days.
 
-The first host is Cloud Run in Mumbai, `asia-south1` (D-28).
+The first host is Vercel, with functions in Mumbai, `bom1` (D-28).
 
 ## Errors
 

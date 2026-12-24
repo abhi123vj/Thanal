@@ -39,6 +39,7 @@ Priority: **P0** the release cannot ship without it. **P1** expected, may slip i
 | QL-6 | Undo a start made by mistake | v1.0 | P0 |
 | QL-7 | Works without a connection while the app is open, and syncs later | v1.0 | P0 |
 | QL-8 | Close at any point without losing anything | v1.0 | P0 |
+| QL-10 | Optionally mark where it hurts on the head map, in a row that is closed until tapped (D-45) | v1.4 | P1 |
 | QL-9 | End an ongoing episode with one tap from home, using the current time by default | v1.0 | P0 |
 
 ## Episodes in detail
@@ -105,6 +106,7 @@ Priority: **P0** the release cannot ship without it. **P1** expected, may slip i
 | HIS-3 | List episodes, newest first, and open any of them | v1.0 | P0 |
 | HIS-4 | Filter by date range, severity and type | v1.0 | P0 |
 | HIS-5 | View medication history | v1.0 | P0 |
+| HIS-7 | Show the highest recorded severity of each day on the calendar, by shape and in words | v1.4 | P1 |
 | HIS-6 | Search notes, symptoms and medication names within the selected range | v1.0 | P1 |
 
 ## Statistics
@@ -119,6 +121,10 @@ Priority: **P0** the release cannot ship without it. **P1** expected, may slip i
 | STA-6 | Monthly trend chart, with a text alternative | v1.0 | P0 |
 | STA-7 | Show the basis of each average, for example "from 6 of 9 episodes" | v1.0 | P0 |
 | STA-8 | Months before the first record show "no data", and the current month is marked "so far" | v1.0 | P0 |
+| STA-10 | Choose own dates for Insights, as for reports | v1.4 | P1 |
+| STA-11 | Show where pain was recorded on the head map, with counts | v1.4 | P1 |
+| STA-12 | Relief methods used, with the answers to "Did it help?" | v1.4 | P1 |
+| STA-13 | Days reported without migraine, only from explicit answers | v1.4 | P1 |
 | STA-9 | Compare check-in factors with episodes as associations, with minimum data thresholds | v2.x | P2 |
 
 ### Calculation rules
@@ -131,7 +137,14 @@ Priority: **P0** the release cannot ship without it. **P1** expected, may slip i
 | Maximum severity | Highest non-null value, shown from 1 value upward |
 | Average duration | Mean of end minus start where neither is date-only. Approximate times are included. Hidden below 3 |
 | Symptom frequency | Episodes with the symptom, over episodes with any symptom recorded |
+| Pain location, relief | Episodes with the place or method, over episodes with any recorded. Relief is listed by name, never ranked |
+| Days reported without migraine | Check-ins that answer No to migraine, on days no migraine or "not sure" episode touches. An unanswered day never counts |
+| Severity of a day | Highest non-null value of the episodes counted for that day. An episode over several days has one value, shown on each |
 | Medication days | Distinct local dates with at least one dose |
+| Median and longest duration | Same episodes as average duration; median hidden below 3 |
+| Comparison | Same days of the months before, or the same number of days before own dates. No change when the earlier period has no records or began before the first record. Percentage only from 10 in the earlier period (D-69) |
+| Months with nothing recorded | Empty, not 0, unless a dose or check-in is recorded that month |
+| Patterns | Only from 5 or more episodes, with the thresholds in D-69 |
 
 ## Reports and export
 
@@ -142,6 +155,7 @@ Priority: **P0** the release cannot ship without it. **P1** expected, may slip i
 | REP-3 | Notes can be left out of the report | v1.0 | P0 |
 | REP-4 | Export episodes and doses as CSV files | v1.0 | P0 |
 | REP-5 | State that data is self-reported and that blanks mean "not recorded" | v1.0 | P0 |
+| REP-7 | Add the head map with counts, and a summary of relief methods | v1.4 | P1 |
 | REP-6 | Add triggers, locations, check-ins and period comparison | v1.3 | P2 |
 
 ## Later capabilities

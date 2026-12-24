@@ -4,7 +4,7 @@ A personal migraine tracker that stays usable during a migraine. Record an attac
 
 > Tracking should never become another burden for someone experiencing a migraine.
 
-**Status:** Google sign-in works; there are no tracking features yet. The next step is the rest of [milestone M1](docs/DEVELOPMENT_PLAN.md#m1-accounts-and-consent-f-01).
+**Status:** v1.0 features are built and pass every automated test on the emulators. Hardening (M8) is in progress; see the [development plan](docs/DEVELOPMENT_PLAN.md#status).
 
 Thanal is a journal. It does not diagnose, predict attacks or recommend treatment.
 
