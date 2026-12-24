@@ -1,0 +1,31 @@
+#!/bin/sh
+# Runs CI's quick checks before each commit, side by side. The integration and
+# end-to-end tests need Docker and minutes, so they run on the pull request.
+# Keep the list the same as the "check" job in .github/workflows/ci.yml.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+logs=$(mktemp -d) || exit 1
+trap 'rm -rf "$logs"' EXIT
+trap 'exit 130' INT TERM
+
+echo "Checking types, lint and unit tests..."
+npm run -s typecheck >"$logs/typecheck" 2>&1 & typecheck=$!
+npm run -s lint >"$logs/lint" 2>&1 & lint=$!
+npm run -s test:unit >"$logs/unit" 2>&1 & unit=$!
+
+status=0
+report() { # name, process, log
+  if wait "$2"; then
+    echo "ok: $1"
+  else
+    status=1
+    echo "FAILED: $1"
+    cat "$logs/$3"
+  fi
+}
+report typecheck "$typecheck" typecheck
+report lint "$lint" lint
+report test:unit "$unit" unit
+
+[ "$status" = 0 ] || echo "Nothing was committed. Fix the problems above and commit again."
+exit "$status"
