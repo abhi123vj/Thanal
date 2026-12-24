@@ -18,7 +18,10 @@ export const usesOf = (kind: OptionKind) => (e: Episode): readonly string[] =>
         ? e.reliefMethods.map((r) => r.id)
         : [];
 
-/** The order is fixed while this stays mounted, so targets never move. */
+/**
+ * The order is fixed while this stays mounted, so targets never move. An option
+ * that arrives later, such as one still loading, joins at the end.
+ */
 export function OptionPicker({
   kind,
   value,
@@ -32,16 +35,19 @@ export function OptionPicker({
 }) {
   const text = useText();
   const { episodes, customOptions, profile } = useRecords();
-  const [choices] = useState(() => {
-    const offered = optionChoices(
-      kind,
-      episodes.map(usesOf(kind)),
-      customOptions,
-      profile?.hiddenOptionIds ?? [],
-    );
-    // Hidden or archived options already on this record can still be removed.
-    return [...offered, ...value.filter((id) => !offered.includes(id))];
-  });
+  const offered = optionChoices(
+    kind,
+    episodes.map(usesOf(kind)),
+    customOptions,
+    profile?.hiddenOptionIds ?? [],
+  );
+  // Hidden or archived options already on this record can still be removed.
+  const [choices, setChoices] = useState(() => [
+    ...offered,
+    ...value.filter((id) => !offered.includes(id)),
+  ]);
+  const late = offered.filter((id) => !choices.includes(id));
+  if (late.length > 0) setChoices([...choices, ...late]);
   const [all, setAll] = useState(false);
   const shown = choices.filter((id, i) => all || i < initialCount || value.includes(id));
   return (
