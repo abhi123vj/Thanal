@@ -149,6 +149,8 @@ Validated at server start; the app refuses to start if one is missing or malform
 
 **Release:** deploy the rules and a Vercel preview of the commit to staging, run smoke tests, then deploy the rules and the same commit to production. Vercel builds each from source. **Rollback:** return production to the previous Vercel deployment. Rules must accept the previous app version, because browsers may run it for days.
 
+**Today:** there is no separate staging project yet. Previews share the production Firebase project, and merging into `main` deploys the app to production. See [Releasing](../README.md#releasing).
+
 The first host is Vercel, with functions in Mumbai, `bom1` (D-28).
 
 ## Errors
