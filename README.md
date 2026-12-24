@@ -59,6 +59,8 @@ npx firebase-tools deploy --only firestore:rules --project <project-id>
 | `npm run test:e2e` | Builds the image and tests it with its own emulators. Run `npx playwright install chromium` once first |
 | `docker compose --profile app up --build` | Runs the built image instead of `npm run dev` |
 
+`npm ci` also turns on a pre-commit hook (`.githooks/pre-commit`) that runs the type check, lint and unit tests, as CI does. The integration and end-to-end tests run on the pull request.
+
 ## Releasing
 
 `main` is production. Merging into it deploys to https://thanal-eight.vercel.app.
