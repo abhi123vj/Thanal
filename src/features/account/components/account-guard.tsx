@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/components/session-provider";
+import { SignInSkeleton } from "@/features/auth/components/sign-in-skeleton";
 import {
   checkAccount,
   getLeaving,
@@ -45,6 +46,8 @@ export function AccountGuard({ children }: { children: React.ReactNode }) {
 function LeavingScreen({ leaving }: { leaving: Exclude<Leaving, null> }) {
   const online = useOnline();
   const { t } = useText();
+  // Brief, and always followed by the sign-in page, so it already looks like it.
+  if (leaving === "signingOut") return <SignInSkeleton label={t("account.leaving.signingOut")} />;
   return (
     <main className="mx-auto w-full max-w-[40rem] p-4">
       <h1 className="text-2xl font-semibold">{t("app.name")}</h1>
