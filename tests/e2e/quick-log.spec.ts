@@ -98,8 +98,8 @@ test("details are offered for one recent episode, and can be declined for good",
   await expect(page.getByText("Add details when you feel up to it")).toHaveCount(0);
 });
 
-test("the workspace appears within 100 ms of the tap @timing", async ({ page }) => {
-  await startAsNewUser(page);
+/** From the tap to the first frame that shows the workspace, measured in the page. */
+async function tapToWorkspace(page: Page): Promise<number> {
   await page.evaluate(() => {
     document.addEventListener("click", () => {
       const began = performance.now();
@@ -112,8 +112,25 @@ test("the workspace appears within 100 ms of the tap @timing", async ({ page }) 
   });
   await start(page).click();
   await expect(page.locator("body[data-wait]")).toHaveCount(1);
-  const wait = Number(await page.locator("body").getAttribute("data-wait"));
-  test.info().annotations.push({ type: "tap to workspace, ms", description: wait.toFixed(0) });
-  console.log(`tap to workspace: ${wait.toFixed(0)} ms`);
-  expect(wait).toBeLessThan(100);
+  return Number(await page.locator("body").getAttribute("data-wait"));
+}
+
+test("the workspace appears within 100 ms of the tap @timing", async ({ page }) => {
+  await startAsNewUser(page);
+  const waits = [await tapToWorkspace(page)];
+  // The middle of five: one slow moment of a shared machine is not a slow app.
+  while (waits.length < 5) {
+    await page.waitForTimeout(450); // Past the double-tap guard.
+    await press(page, "Undo");
+    await expect(page).toHaveURL(/\/home$/);
+    // Loaded anew, so that every tap is the first one on its page.
+    await page.reload();
+    await expect(start(page)).toBeVisible();
+    waits.push(await tapToWorkspace(page));
+  }
+  const all = waits.map((wait) => wait.toFixed(0)).join(", ");
+  test.info().annotations.push({ type: "tap to workspace, ms", description: all });
+  console.log(`tap to workspace: ${all} ms`);
+  const middle = waits.toSorted((a, b) => a - b)[2]!;
+  expect(middle, `the middle of ${all} ms`).toBeLessThan(100);
 });

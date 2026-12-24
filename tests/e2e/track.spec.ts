@@ -275,6 +275,8 @@ test("a change the server refuses is kept in view, and can be discarded", async 
   await page.clock.install({ time: new Date(Date.now() + 3 * 86_400_000) });
   await startAsNewUser(page);
   await start(page).click();
+  // Past the double-tap guard: "Discard" appears where the start button was.
+  await page.waitForTimeout(450);
   const indicator = page.getByRole("button", { name: "Sync needs attention" });
   await expect(indicator).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/did not accept/)).toHaveCount(0);
