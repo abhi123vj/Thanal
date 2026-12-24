@@ -61,6 +61,33 @@ npx firebase-tools deploy --only firestore:rules --project <project-id>
 
 `npm ci` also turns on a pre-commit hook (`.githooks/pre-commit`) that runs the type check, lint and unit tests, as CI does. The integration and end-to-end tests run on the pull request.
 
+## Releasing
+
+`main` is production. Merging into it deploys to https://thanal-eight.vercel.app.
+
+1. Branch from an up-to-date `main`, commit, and push the branch.
+2. Open a pull request. CI runs the type check, lint, unit, integration and end-to-end tests, and Vercel builds a preview.
+3. Merge once every check passes. Vercel then builds `main` and puts it live.
+
+`main` is protected, for administrators too: changes need a pull request, passing CI and a branch that is up to date with `main`. Force pushes are blocked. No review is required.
+
+**Previews use the production Firebase project.** Anything saved in a preview goes into the real database. Use a test account and invented data.
+
+**Security Rules are deployed by hand.** Vercel deploys only the app. When `firestore.rules` changes, make sure the new rules still accept the version of the app already in use, then deploy them before merging the app change that needs them:
+
+```bash
+npx firebase-tools deploy --only firestore:rules --project thanal-f4336
+```
+
+**To roll back,** find the last good production deployment and return to it:
+
+```bash
+vercel ls --environment production
+vercel rollback <deployment-url>
+```
+
+Then revert the change on `main` through a pull request. After a rollback, Vercel stops putting new `main` builds live by itself; run `vercel promote <deployment-url>` on the fixed build to resume. A rollback does not change Security Rules or data.
+
 ## Rules that must not be broken
 
 1. One tap starts and saves an episode. Nothing may be added before it.
