@@ -7,9 +7,10 @@ import { DateField } from "@/components/ui/date-field";
 import { Field } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { useRecords } from "@/features/records/components/records-provider";
-import { createMedication, updateMedication } from "../data/medications";
+import { correctDoses, createMedication, updateMedication } from "../data/medications";
 import { localDateOf, deviceTimeZone } from "@/lib/dates";
 import type { Problem } from "@/lib/i18n";
+import { dosesToCorrect } from "../domain/doses";
 import { type Medication, periodProblem } from "../domain/medication";
 import { CategoryPicker, NameField } from "./medication-fields";
 import { useReturnFocus } from "./use-return-focus";
@@ -49,16 +50,21 @@ export function MedicationSheet({
 
 function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
   const { t } = useText();
-  const { userId, medications } = useRecords();
+  const { userId, medications, doses } = useRecords();
   const finished = useRef(false);
   const [name, setName] = useState(medication?.name ?? "");
   const [category, setCategory] = useState(medication?.category ?? "acute");
   const [usualDose, setUsualDose] = useState(medication?.usualDose ?? "");
   const [startedOn, setStartedOn] = useState(medication?.startedOn ?? "");
   const [stoppedOn, setStoppedOn] = useState(medication?.stoppedOn ?? "");
+  const [correcting, setCorrecting] = useState(false);
   const [unnamed, setUnnamed] = useState(false);
   const [dateProblem, setDateProblem] = useState<Problem | null>(null);
   const [today] = useState(() => localDateOf(new Date(), deviceTimeZone()));
+
+  /** Logged under another name or category than the form has now. */
+  const differing =
+    medication && name.trim() ? dosesToCorrect(doses, { id: medication.id, name, category }) : [];
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,6 +96,7 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
       Object.entries(fields).filter(([key, value]) => value !== medication[key as keyof Medication]),
     );
     if (Object.keys(changes).length > 0) updateMedication(userId, medication, changes);
+    if (correcting) correctDoses(userId, differing, fields);
     onDone(medication.id, fields.name, "updated");
   }
 
@@ -153,9 +160,22 @@ function MedicationForm({ id, medication, onDone }: Props & { id: string }) {
       </fieldset>
       {medication && (
         <>
-          <p className="text-sm text-text-muted">
-            {t("medication.pastDosesNote")}
-          </p>
+          {differing.length > 0 ? (
+            <div className="rounded-xl bg-info p-3">
+              <label className="flex min-h-11 items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-6 shrink-0 accent-primary-strong"
+                  checked={correcting}
+                  onChange={(e) => setCorrecting(e.target.checked)}
+                />
+                <span>{t("medication.correctPast", { count: differing.length })}</span>
+              </label>
+              <p className="mt-1 text-sm">{t("medication.correctPastNote")}</p>
+            </div>
+          ) : (
+            <p className="text-sm text-text-muted">{t("medication.pastDosesNote")}</p>
+          )}
           <div>
             <Button
               type="button"

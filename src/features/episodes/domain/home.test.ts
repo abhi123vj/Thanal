@@ -64,6 +64,9 @@ it("asks about an episode only after 72 hours", () => {
 it("still ends an episode whose start is ahead of this device's clock", () => {
   expect(endNow(episode(), now)).toEqual(endedAt(now, zone));
   expect(endNow(episode(startedAt(hoursAgo(-1), zone)), now)).toEqual(ENDED_UNKNOWN);
+  // Open for days: "now" would add days of migraine that never were.
+  expect(endNow(episode(startedAt(hoursAgo(73), zone)), now)).toEqual(ENDED_UNKNOWN);
+  expect(endNow(episode(startedAt(hoursAgo(71), zone)), now)).toEqual(endedAt(now, zone));
 });
 
 it("explains times that cannot be saved", () => {
@@ -75,17 +78,25 @@ it("explains times that cannot be saved", () => {
 
 describe("add details", () => {
   const ended = endedAt(now, zone);
-  const full = episode({ ...ended, id: "full", painPeak: 0, symptomIds: ["nausea"] });
+  const full = episode({ ...ended, id: "full", painPeak: 0, symptomIds: ["nausea"], impact: "normal" });
   it.each([
     ["severity", { painPeak: null }],
     ["symptoms", { symptomIds: [] }],
     ["an end", ENDED_UNKNOWN],
+    ["the effect on the day", { impact: null }],
   ])("asks when %s is missing", (_, change) => {
     expect(episodeToComplete([full, { ...full, ...change, id: "b" }], now)?.id).toBe("b");
   });
   it("leaves out complete, dismissed and older episodes", () => {
     const old = { ...full, ...startedAt(hoursAgo(24 * 8), zone), painPeak: null };
     expect(episodeToComplete([full, { ...full, painPeak: null, detailsDismissed: true }, old], now)).toBeNull();
+  });
+  it("asks whether medication for the attack helped, but not a preventive", () => {
+    const dose = { episodeId: "full", category: "acute", effect: null };
+    expect(episodeToComplete([full], now, [dose])?.id).toBe("full");
+    expect(episodeToComplete([full], now, [{ ...dose, effect: "none" }])).toBeNull();
+    expect(episodeToComplete([full], now, [{ ...dose, category: "preventive" }])).toBeNull();
+    expect(episodeToComplete([full], now, [{ ...dose, episodeId: null }])).toBeNull();
   });
   it("never asks during an attack", () => {
     expect(episodeToComplete([episode(), { ...full, painPeak: null }], now)).toBeNull();

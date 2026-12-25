@@ -9,6 +9,7 @@ import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { PageSkeleton } from "@/components/ui/skeleton";
+import { DoseList } from "@/features/medications/components/dose-list";
 import { symptomLabel } from "@/features/options/domain/options";
 import { useRecords } from "@/features/records/components/records-provider";
 import { useOnline } from "@/features/records/components/use-sync";
@@ -17,15 +18,17 @@ import { describeDuration, severityText } from "../domain/describe";
 import { locationLabel } from "../domain/details";
 import { type Episode, EPISODE_TYPES, startedAt, STILL_GOING } from "../domain/episode";
 import {
-  endNow, endText, episodeName, isLong, soFarText, startText, timeProblem,
+  askedAbout, endNow, endText, episodeName, isLong, soFarText, startText, timeProblem,
 } from "../domain/home";
 import { EarlierPicker } from "./earlier-picker";
 import { HeadPreview } from "./head-figure";
 import {
   forgetStandIn, forgetStart, isStartedHere, markUndone, standInFor,
 } from "./just-started";
+import { ImpactPicker } from "./impact-picker";
 import { EndOptions } from "./ongoing-card";
 import { QuickUpdate } from "./quick-update";
+import { WorstPainPicker } from "./severity-picker";
 import { ignoreSecondTap } from "./second-tap";
 import { Timeline } from "./timeline";
 import { useEpisodeEdits } from "./use-episode-edits";
@@ -168,7 +171,8 @@ function Workspace({
             <Review
               episode={episode}
               endedHere={endedHere}
-              long={isLong(episode, now)}
+              // Later, the end is known or was already called unknown.
+              long={endedHere !== null && isLong(episode, now)}
               save={save}
               onUndo={() => {
                 save(STILL_GOING);
@@ -242,7 +246,10 @@ function Workspace({
   );
 }
 
-/** After "It's over": correct the end, check the summary, and leave. */
+/**
+ * After "It's over": correct the end, answer what only makes sense once it has
+ * passed, and leave. Every question can be skipped (D-70).
+ */
 function Review({
   episode,
   endedHere,
@@ -260,6 +267,7 @@ function Review({
   const { t } = text;
   const { customOptions, doses } = useRecords();
   const own = doses.filter((d) => d.episodeId === episode.id);
+  const asked = askedAbout(doses, episode.id);
   const duration = describeDuration(text, episode);
   const rows: [string, React.ReactNode][] = [
     [t("track.worst"), episode.painPeak === null ? null : severityText(text, episode.painPeak)],
@@ -285,6 +293,24 @@ function Review({
         </p>
         <div className="mt-4">
           <EndOptions episode={episode} first={endedHere} long={long} save={save} />
+          <p className="mt-2 text-sm text-text-muted">{t("track.sleepHint")}</p>
+        </div>
+        <div className="mt-6 space-y-6 border-t border-border pt-4">
+          <p className="text-text-muted">{t("track.questionsNote")}</p>
+          <div>
+            <h3 className="mb-2 font-semibold">{t("track.worstQuestion")}</h3>
+            <WorstPainPicker episode={episode} save={save} />
+          </div>
+          {asked.length > 0 && (
+            <div>
+              <h3 className="mb-2 font-semibold">{t("track.helpedQuestion")}</h3>
+              <DoseList doses={asked} />
+            </div>
+          )}
+          <div>
+            <h3 className="mb-2 font-semibold">{t("track.impactQuestion")}</h3>
+            <ImpactPicker value={episode.impact} onChange={(impact) => save({ impact })} />
+          </div>
         </div>
         <dl className="mt-5 grid gap-3">
           {rows.map(([label, value]) => (

@@ -73,11 +73,11 @@ export function Overview({ insights: { stats, medication, comparison } }: { insi
             ...rest,
             {
               name: t("facts.medicationDays"),
-              value: medication.doses === 0 ? null : text.number(medication.days),
+              value: medication.doses === 0 ? null : text.number(medication.categories.acute.days),
               basis:
                 medication.doses === 0
                   ? t("insights.overview.noMedication")
-                  : t("units.doses", { count: medication.doses }),
+                  : t("units.doses", { count: medication.categories.acute.doses }),
             },
           ]}
         />
@@ -85,7 +85,7 @@ export function Overview({ insights: { stats, medication, comparison } }: { insi
       <p className="mt-4 text-sm text-text-muted">
         {comparison.status === "ready" &&
           `${t("insights.overview.compared", { range: formatRange(text, comparison.previous) })} `}
-        {startDayNote(text, stats.startDayOnly)}
+        {startDayNote(text, stats)}
       </p>
     </section>
   );

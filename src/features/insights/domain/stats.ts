@@ -32,6 +32,10 @@ export type EpisodeStats = {
   startedBefore: number;
   /** Ongoing or open-ended, so counted for the start day only. */
   startDayOnly: number;
+  /** The migraines among them: migraine days may be missing. */
+  migraineStartDayOnly: number;
+  /** Began before the range and still open, so none of its days here are counted. */
+  openFromBefore: number;
   /** Headache days that only a check-in counts (D-41). */
   checkInOnlyDays: number;
   severity: { count: number; average: number | null; max: number | null };
@@ -102,6 +106,8 @@ export function episodeStats(
     headacheDays: days.headache.size,
     startedBefore: touching.length - episodes.length,
     startDayOnly: episodes.filter((e) => !e.endDate).length,
+    migraineStartDayOnly: episodes.filter((e) => !e.endDate && e.type === "migraine").length,
+    openFromBefore: all.filter((e) => e.status === "ongoing" && e.startDate < range.from).length,
     checkInOnlyDays: days.fromCheckIns.size,
     severity: {
       count: severities.length,
@@ -141,6 +147,8 @@ export type MedicationSummary = {
   category: Category;
   days: number;
   doses: number;
+  /** Every category its doses were logged under. More than one is worth checking. */
+  categories: Category[];
   /** Different episodes its doses were logged for. */
   episodes: number;
   /** The doses as typed, each once. Not interpreted. */
@@ -187,6 +195,7 @@ export function medicationStats(all: readonly Dose[], range: DateRange): Medicat
       name,
       medicationIds,
       category,
+      categories: CATEGORIES.filter((c) => group.some((d) => d.category === c)),
       days: distinctDays(group),
       doses: group.length,
       episodes: distinctEpisodes(group),

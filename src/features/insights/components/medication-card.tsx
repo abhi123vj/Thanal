@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { describeTaken } from "@/features/medications/domain/doses";
 import {
-  CATEGORIES, describePeriod, type Dose, type Effect, type Medication,
+  describePeriod, type Dose, type Effect, type Medication,
 } from "@/features/medications/domain/medication";
 import type { Text } from "@/lib/i18n";
 import { medicationFacts } from "../domain/facts";
@@ -47,7 +47,6 @@ export function MedicationCard({
     return found ? describePeriod(text, found) : null;
   };
   const taken = doses.filter((d) => within(d.takenDate, range));
-  const categories = CATEGORIES.filter((c) => medication.categories[c].doses > 0);
   return (
     <Card aria-labelledby="medication">
       <SectionHeading id="medication" title={t("episode.medication")} icon={Pill} />
@@ -65,17 +64,7 @@ export function MedicationCard({
               },
             ]}
           />
-          <ul className="mt-3 text-sm">
-            {categories.map((category) => (
-              <li key={category}>
-                {t("insights.medicines.category", {
-                  category: t(`labels.category.${category}`),
-                  use: t("units.dosesOnDays", medication.categories[category]),
-                })}
-              </li>
-            ))}
-            <li className="text-text-muted">{t("insights.medicines.dayNote")}</li>
-          </ul>
+          <p className="mt-3 text-sm text-text-muted">{t("insights.medicines.dayNote")}</p>
           <ul className="mt-4 divide-y divide-border border-y border-border">
             {medication.medications.map((m) => (
               <li key={m.name} className="py-3">
@@ -108,7 +97,7 @@ export function MedicationCard({
               {medicationMonths.length > 1 && (
                 <div>
                   <FiguresTable
-                    caption={t("insights.views.months")}
+                    caption={t("facts.acuteByMonth")}
                     visibleCaption
                     head={[t("insights.month"), t("insights.medicines.days"), t("facts.doses")]}
                     rows={medicationMonths.map((m) => ({

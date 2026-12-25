@@ -33,14 +33,15 @@ test("the report matches Insights and has every part", async ({ page }) => {
   );
   // The same figures, and their basis, as on Insights (stats.test.ts and insights.test.ts).
   expect(rows).toEqual([
-    "Migraine days | 7", "Headache days (including migraine) | 11",
+    "Migraine days | 7 at least: 2 episodes have no end recorded, so only the first day is counted",
+    "Headache days (including migraine) | 11 at least: 2 episodes have no end recorded, so only the first day is counted",
     "Episodes | 8 plus 1 that started before this range and adds to its days",
     "Average severity | 4.8 out of 10, from 4 of 8 episodes",
     "Highest severity | 8 out of 10, from 4 of 8 episodes",
     "Average duration | 3 h 53 min from 4 of 8 episodes",
     "Median duration | 3 h half lasted this long or less",
     "Longest duration | 8 h started 31 October 2026",
-    "Days with medication | 3", "Doses | 5",
+    "Days with medication for attacks | 3", "Doses for attacks | 5",
   ]);
   await expect(
     report(page).getByRole("table", { name: /by month/ }).locator("tbody tr"),
@@ -59,6 +60,18 @@ test("the report matches Insights and has every part", async ({ page }) => {
   ]) {
     await expect(text).toContainText(part);
   }
+  // Its days are counted, so it is shown, apart from those the figures describe.
+  await expect(text).toContainText("Episodes that began earlier");
+  // What is worth a look first is on the page, never on paper.
+  const checks = page.getByRole("region", { name: "Check before sharing" });
+  await expect(checks).toContainText("1 episode is still open");
+  await expect(checks).toContainText("1 episode has no end");
+  await page.getByLabel("Name on the report (optional)").fill("Test Person");
+  await expect(text).toContainText("Name: Test Person");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/report.png`, fullPage: true });
+  await page.emulateMedia({ media: "print" });
+  await expect(checks).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
   await expectNoSidewaysScroll(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

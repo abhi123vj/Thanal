@@ -19,7 +19,7 @@ export function createMedication(userId: string, fields: MedicationFields): Medi
   return { id, ...data };
 }
 
-/** Past doses keep the name they were logged with. Archive, never delete. */
+/** Past doses change only through correctDoses(). Archive, never delete. */
 export function updateMedication(
   userId: string,
   current: Medication,
@@ -46,6 +46,23 @@ export function updateDose(userId: string, current: Dose, changes: Partial<DoseF
     Object.keys(changes).map((key) => [key, merged[key as keyof DoseFields]]),
   );
   commit([{ kind: "update", path: dose(userId, current.id), data }]);
+}
+
+/** Firestore takes at most 500 changes at once. */
+const AT_ONCE = 400;
+
+/** Puts right doses logged under a wrong name or category, when the person asks to (D-70). */
+export function correctDoses(
+  userId: string,
+  doses: readonly Dose[],
+  { name, category }: Pick<MedicationFields, "name" | "category">,
+): void {
+  const data = { medicationName: name, category };
+  const writes = doses.map((d) => {
+    doseFieldsSchema.parse({ ...d, ...data });
+    return { kind: "update" as const, path: dose(userId, d.id), data };
+  });
+  for (let i = 0; i < writes.length; i += AT_ONCE) commit(writes.slice(i, i + AT_ONCE));
 }
 
 export function deleteDose(userId: string, id: string): void {

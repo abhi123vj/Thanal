@@ -80,9 +80,12 @@ export const isLong = (e: EpisodeFields, now: Date) =>
 
 /**
  * Ends the episode now. If this device's clock is behind the recorded start,
- * the end is kept as "not known" rather than refused.
+ * the end is kept as "not known" rather than refused. So is the end of one
+ * open for over 72 hours: it was probably forgotten, and "now" would add days
+ * of migraine that never were (D-70). The person is asked when it ended.
  */
 export function endNow(e: EpisodeFields, now: Date) {
+  if (isLong(e, now)) return ENDED_UNKNOWN;
   const end = endedAt(now, e.timeZone);
   return episodeFieldsSchema.safeParse({ ...e, ...end }).success ? end : ENDED_UNKNOWN;
 }
@@ -99,18 +102,33 @@ export function timeProblem(changed: EpisodeFields, now: Date): Problem | null {
   return message === undefined ? null : isProblem(message) ? message : "invalid";
 }
 
+type Taken = { episodeId: string | null; category: string; effect: string | null };
+
+/** Doses to ask "Did it help?" about. A preventive is not taken for one attack. */
+export const askedAbout = <D extends Taken>(doses: readonly D[], episodeId: string): D[] =>
+  doses.filter((d) => d.episodeId === episodeId && d.category !== "preventive");
+
 /**
- * EP-9. The newest episode from the last 7 days that lacks severity, symptoms
- * or an end. None during an attack, which must not be interrupted.
+ * EP-9. The newest episode from the last 7 days that lacks severity, symptoms,
+ * an end, its effect on the day, or whether its medication helped. None during
+ * an attack, which must not be interrupted.
  */
-export function episodeToComplete(episodes: readonly Episode[], now: Date): Episode | null {
+export function episodeToComplete(
+  episodes: readonly Episode[],
+  now: Date,
+  doses: readonly Taken[] = [],
+): Episode | null {
   if (episodes.some((e) => e.status === "ongoing")) return null;
   return (
     episodes.find(
       (e) =>
         !e.detailsDismissed &&
         e.startDate >= addDays(localDateOf(now, e.timeZone), -7) &&
-        (e.painPeak === null || e.symptomIds.length === 0 || !e.endDate),
+        (e.painPeak === null ||
+          e.symptomIds.length === 0 ||
+          !e.endDate ||
+          e.impact === null ||
+          askedAbout(doses, e.id).some((d) => d.effect === null)),
     ) ?? null
   );
 }

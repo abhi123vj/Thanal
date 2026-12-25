@@ -261,7 +261,7 @@
     "title": "Before you start",
     "stores": "What Thanal stores",
     "storesRecords": "What you record: episodes, symptoms, medication, notes and settings.",
-    "storesAccount": "Your email address, sign-in times and IP address, for signing in. If you use Google, also your Google name and photo, which Thanal does not use.",
+    "storesAccount": "Your email address, sign-in times and IP address, for signing in. If you use Google, also your Google name and photo, shown only to you, on Home and in Settings.",
     "where": "Where",
     "whereRecords": "Your records are kept in Firestore, a Google database, in Mumbai, India.",
     "whereAccount": "Your sign-in details are processed by Google in the United States.",
@@ -625,7 +625,9 @@
     "painDown": "Down from {value}",
     "painSame": "Same as before",
     "details": "Details",
-    "detailsNote": "Open any part to add to it or correct it."
+    "detailsNote": "Open any part to add to it or correct it.",
+    "worstBelowNoted": "You noted {pain} at {time}, so the worst pain cannot be lower. If that was a slip, change or remove that update in the timeline.",
+    "afterEndNote": "Something here has a time after the end. Check the end, or the time of that entry."
   },
   "home": {
     "greeting": {
@@ -661,7 +663,10 @@
     "over": "It's over",
     "endedEarlierQuestion": "Ended earlier?",
     "endedEarlier": "Ended earlier",
-    "notSureWhen": "Not sure when"
+    "notSureWhen": "Not sure when",
+    "reviewQuestions": "Add how it went",
+    "whenEnded": "This has been open for more than 72 hours. When did it end?",
+    "endedJustNow": "It ended just now"
   },
   "quickLog": {
     "started": "Started {when}.",
@@ -715,15 +720,20 @@
     "end": "It's over",
     "endNote": "Nothing ends by itself. Tap this when it has passed.",
     "review": "Review",
-    "reviewNote": "Check what you recorded. You can correct anything now or later.",
+    "reviewNote": "Check the end time, then answer anything you want to.",
     "worst": "Worst pain",
     "medicationTaken": "Medication",
     "moreDetails": "Add more details",
-    "moreDetailsNote": "Triggers, what helped, impact on your day, aura and notes",
+    "moreDetailsNote": "Symptoms, triggers, what helped, aura and notes",
     "backHome": "Done",
     "retry": "Try saving again",
     "notMigraine": "Not a migraine?",
-    "changeType": "Change the type"
+    "changeType": "Change the type",
+    "sleepHint": "If you fell asleep with it and woke up without it, use the time you fell asleep if you know it.",
+    "questionsNote": "All optional. You can also do this later.",
+    "worstQuestion": "How bad was it at its worst?",
+    "helpedQuestion": "Did what you took help?",
+    "impactQuestion": "How did it affect your day?"
   },
   "head": {
     "front": "Front",
@@ -892,7 +902,7 @@
     "logDose": "Log a dose",
     "noneInUse": "No medications in use.",
     "noneYet": "No medications added yet.",
-    "listNote": "Changing or archiving a medication does not change doses you already logged. They keep the name they were logged with.",
+    "listNote": "Changing or archiving a medication does not change doses you already logged, unless you ask for that when you edit it.",
     "added": "{name} added.",
     "updated": "{name} updated.",
     "isArchived": "{name} archived.",
@@ -908,7 +918,9 @@
     "since": "Since {date}",
     "stopped": "Stopped {date}",
     "during": "During: {episode}",
-    "notesValue": "Notes: {text}"
+    "notesValue": "Notes: {text}",
+    "correctPast": "Also correct {count, plural, one {# dose} other {# doses}} already logged",
+    "correctPastNote": "Choose this if the name or category was wrong from the start. Leave it if the medication, or how you use it, has changed."
   },
   "checkIn": {
     "title": "Daily check-in",
@@ -1188,7 +1200,6 @@
       "dayNote": "Several doses on one day count as one day.",
       "linked": "Episodes with medication",
       "linkedNote": "Episodes these doses were logged for.",
-      "category": "{category}: {use}",
       "amounts": "Dose as logged: {amounts}",
       "episodes": "Logged for {count, plural, one {# episode} other {# episodes}}",
       "days": "Days",
@@ -1213,8 +1224,8 @@
     "highestSeverity": "Highest severity",
     "noSeverity": "No severity recorded",
     "averageDuration": "Average duration",
-    "medicationDays": "Days with medication",
-    "doses": "Doses",
+    "medicationDays": "Days with medication for attacks",
+    "doses": "Doses for attacks",
     "startDayRule": "An episode that is ongoing, or whose end date is not known, counts for its start day only.",
     "startDayApplies": "That applies to {count, plural, one {# episode} other {# episodes}} here, so the days may be undercounted.",
     "needsCheckIns": "Needs {min} check-ins with an answer. {count, plural, =0 {None} other {#}} so far.",
@@ -1235,13 +1246,19 @@
     "medianDuration": "Median duration",
     "medianBasis": "half lasted this long or less",
     "longestDuration": "Longest duration",
-    "longestBasis": "started {date}"
+    "longestBasis": "started {date}",
+    "atLeast": "at least: {count, plural, one {# episode has} other {# episodes have}} no end recorded, so only the first day is counted",
+    "openFromBefore": "{count, plural, one {# episode} other {# episodes}} from before this range {count, plural, one {is} other {are}} still open, and none of {count, plural, one {its} other {their}} days here are counted.",
+    "preventiveDoses": "Preventive doses logged",
+    "otherDoses": "Other doses logged",
+    "acuteByMonth": "For attacks, by month",
+    "noDoses": "No dose was logged in this range. That does not mean none was taken."
   },
   "reports": {
     "title": "Report",
     "link": "Reports",
     "preview": "Report preview",
-    "includeNotes": "Include notes",
+    "includeNotes": "Include notes and side effects",
     "empty": "Nothing recorded in this range, so there is nothing to export. Choose other dates.",
     "savePdf": "Save as PDF",
     "savePdfNote": "Opens your device’s print dialog, where you can save a PDF or print.",
@@ -1288,7 +1305,7 @@
     "notesOn": "Notes on {name}: {text}",
     "otherDoses": "Other doses",
     "otherDosesNote": "Not linked to an episode listed above",
-    "notesLeftOut": "Notes are left out of this report.",
+    "notesLeftOut": "Notes and side effects are left out of this report.",
     "doseHelped": "{dose}, helped: {answer}",
     "doseSideEffects": "{dose}, side effects: {text}",
     "helpedNotRecorded": "not recorded",
@@ -1305,7 +1322,28 @@
     "painAt": "{pain} at {time}",
     "noteAt": "Note at {time}: {text}",
     "episodesLeftOut": "Individual episodes and doses are left out of this report.",
-    "doseWhen": "{when}: {dose}"
+    "doseWhen": "{when}: {dose}",
+    "afterEnd": "{when} (after the recorded end)",
+    "name": "Name on the report (optional)",
+    "nameNote": "Only for this copy. Thanal does not save it.",
+    "nameLine": "Name: {name}",
+    "preventives": "Preventive medication",
+    "preventivesNote": "From the person’s own medication list. Doses may not be logged each day.",
+    "periodNotRecorded": "Dates not recorded",
+    "preventiveDosesLeftOut": "{count, plural, one {# preventive dose is} other {# preventive doses are}} counted under Medication and not listed here.",
+    "fromBefore": "Episodes that began earlier",
+    "fromBeforeNote": "They began before this range and reach into it. Their days here are counted if their end is known. The other figures leave them out.",
+    "checks": {
+      "title": "Check before sharing",
+      "note": "You can share the report as it is. These may be worth a look first.",
+      "afterEnd": "{count, plural, one {# episode has} other {# episodes have}} something noted after the end.",
+      "open": "{count, plural, one {# episode is} other {# episodes are}} still open. Only the first day is counted.",
+      "long": "{count, plural, one {# episode is} other {# episodes are}} longer than 72 hours. Are the times right?",
+      "noEnd": "{count, plural, one {# episode has} other {# episodes have}} no end. Only the first day is counted.",
+      "noWorst": "{count, plural, one {# episode has} other {# episodes have}} no worst pain.",
+      "unanswered": "{count, plural, one {# episode has} other {# episodes have}} a dose with no answer to “Did it help?”",
+      "categories": "{name} is logged under more than one category."
+    }
   },
   "csv": {
     "startPrecision": "Start precision",

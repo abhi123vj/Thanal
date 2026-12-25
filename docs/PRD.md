@@ -156,6 +156,8 @@ Priority: **P0** the release cannot ship without it. **P1** expected, may slip i
 | REP-4 | Export episodes and doses as CSV files | v1.0 | P0 |
 | REP-5 | State that data is self-reported and that blanks mean "not recorded" | v1.0 | P0 |
 | REP-7 | Add the head map with counts, and a summary of relief methods | v1.4 | P1 |
+| REP-8 | Show every recorded answer as it was recorded, and say where a figure may be incomplete (D-70) | v1.6 | P0 |
+| REP-9 | Before sharing, point to records that are missing an answer or contradict themselves (D-70) | v1.6 | P1 |
 | REP-6 | Add triggers, locations, check-ins and period comparison | v1.3 | P2 |
 
 ## Later capabilities

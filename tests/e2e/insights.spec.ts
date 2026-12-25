@@ -35,7 +35,7 @@ test("figures, their basis, and the ranges", async ({ page }) => {
   await expect(figure(page, "Episodes")).toContainText("8");
   await expect(figure(page, "Average severity")).toContainText("4.8out of 10, from 4 of 8 episodes");
   await expect(figure(page, "Average duration")).toContainText("3 h 53 min");
-  await expect(figure(page, "Days with medication")).toContainText("35 doses");
+  await expect(figure(page, "Days with medication for attacks")).toContainText("35 doses");
   await expect(page.getByText("That applies to 2 episodes here")).toBeVisible();
   await expect(page.getByText("4 doses on 3 days")).toBeVisible();
   const symptoms = page.getByRole("region", { name: "Symptoms" });

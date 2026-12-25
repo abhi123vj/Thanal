@@ -52,7 +52,7 @@ Navigation (at the bottom on a phone, at the side on a desktop) has four items: 
 
 1. While an episode is ongoing, `/home` leads with "Migraine since 14:32", **Update** (its workspace) and **It's over**. **Start another** is a smaller action below.
 2. In the workspace, the timeline lists the start, each update and each dose by time. **Edit** on an update changes its time, pain or note, or removes it; on a dose it opens the dose; on the start it offers **Started earlier?**
-3. **It's over**, on Home or in the workspace, ends the episode now. The workspace then shows a review: the end with **Ended earlier?** and **Not sure when**, the worst pain, places, symptoms and medication, **Undo**, **Done** and **Add more details**.
+3. **It's over**, on Home or in the workspace, ends the episode now, or leaves the end open to answer if it has been open for over 72 hours (D-70). The workspace then shows a review: the end with **Ended earlier?** and **Not sure when**, three optional questions (the worst pain, whether medication helped, the effect on the day), a summary, **Undo**, **Done** and **Add more details**.
 4. After 72 hours, the card asks "Is this still going on?" with **Still going** and **It's over**. Nothing closes automatically. **Still going** hides the question on that device for 24 hours.
 
 With several ongoing episodes, each has its own card and its own workspace, newest first.
@@ -64,7 +64,7 @@ With several ongoing episodes, each has its own card and its own workspace, newe
 3. Changes save as they are made. Notes save after a pause in typing and when the field loses focus.
 4. Start and end are saved together, and only when valid. Until then the error appears beside the field and the stored value is unchanged.
 
-**Add details** appears on Home for an episode from the last 7 days that lacks severity, symptoms or an end. "Don't ask for this one" dismisses it for good.
+**Add details** appears on Home for an episode from the last 7 days that lacks severity, symptoms, an end, its effect on the day, or whether medication for it helped. It opens the review. "Don't ask for this one" dismisses it for good.
 
 **Delete** asks: "Delete this episode? Medication you logged will be kept."
 
@@ -109,7 +109,7 @@ Empty days say "Nothing recorded".
 ## 9. Prepare for an appointment [REP-1 to REP-5]
 
 1. Choose a range (default: the one last used on Insights), whether to include each episode and whether to include notes.
-2. Preview the report.
+2. Preview the report. **Check before sharing** links to anything missing or contradictory (D-70). A name can be typed for this copy; it is not stored.
 3. **Save as PDF** opens the device's print dialog. **Export CSV** downloads episodes and doses as two files.
 
 An empty range explains itself and disables export.

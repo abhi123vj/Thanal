@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getWriteStatus, type Records } from "@/features/records/data/records";
-import { type Episode, type EpisodeFields, newEpisode } from "../domain/episode";
+import { endedAt, type Episode, type EpisodeFields, newEpisode } from "../domain/episode";
 import { rememberStart } from "./just-started";
 import { SEND_AFTER_MS } from "./use-episode-edits";
 import { TrackScreen } from "./track-screen";
@@ -107,6 +107,23 @@ it("ends with one tap, and the review can undo it", () => {
   expect(screen.getByRole("heading", { name: "Review" })).toBeTruthy();
   fireEvent.click(button("Undo"));
   expect(lastChange()).toMatchObject({ status: "ongoing", endAt: null });
+});
+
+it("asks how it went, and refuses a worst pain below one noted", () => {
+  const update = {
+    id: "old", at: new Date(Date.now() - 30 * 60_000), pain: 9,
+    symptomIds: [], painLocationIds: [], note: null,
+  };
+  records.episodes = [episode("a", { ...endedAt(new Date(), zone), updates: [update], painPeak: 9 })];
+  render(<TrackScreen id="a" />);
+  fireEvent.click(button("4, moderate"));
+  expect(screen.getByText(/^You noted 9 at/)).toBeTruthy();
+  expect(data.updateEpisode).not.toHaveBeenCalled();
+  fireEvent.click(button("10, severe"));
+  expect(screen.queryByText(/^You noted 9 at/)).toBeNull();
+  expect(lastChange()).toEqual({ painPeak: 10 });
+  fireEvent.click(button("Stayed in bed"));
+  expect(lastChange()).toEqual({ impact: "in_bed" });
 });
 
 it("says so when the episode was deleted elsewhere", () => {

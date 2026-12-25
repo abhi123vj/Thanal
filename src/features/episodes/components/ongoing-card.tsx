@@ -148,6 +148,9 @@ export function OngoingCard({
             long={isLong(episode, now)}
             save={save}
           />
+          <Button asChild variant="outline" size="lg" className="w-full">
+            <Link href={trackHref(episode.id)}>{t("home.reviewQuestions")}</Link>
+          </Button>
           <div className="flex flex-wrap gap-2">
             <Button
               variant="ghost"
@@ -223,6 +226,8 @@ export function EndOptions({
   // After days, "now" is probably not when it ended, so the choice is shown.
   const [earlier, setEarlier] = useState(long);
   const unknown = episode.endDate === null;
+  /** Open for days, so "now" was not assumed (D-70), but it may be true. */
+  const askNow = long && unknown && first !== null;
   const half = (chosen: boolean) =>
     cn("min-h-12 rounded-[1.25rem] px-1 text-[0.9375rem]", chosen && "bg-primary ring-1 ring-primary-strong ring-inset");
   return (
@@ -249,6 +254,22 @@ export function EndOptions({
           {t("home.notSureWhen")}
         </Button>
       </div>
+      {askNow && (
+        <>
+          <p>{t("home.whenEnded")}</p>
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              setEarlier(false);
+              save(endedAt(new Date(), episode.timeZone));
+            }}
+          >
+            {t("home.endedJustNow")}
+          </Button>
+        </>
+      )}
       {earlier && (
         <EarlierPicker
           label={t("home.endedEarlier")}

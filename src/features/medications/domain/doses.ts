@@ -70,6 +70,18 @@ export function findSameName(
   return medications.find((m) => m.id !== exceptId && plain(m.name) === plain(name));
 }
 
+/**
+ * Doses of this medication logged under another name or category, such as one
+ * added as "for attacks" that is a preventive.
+ */
+export const dosesToCorrect = <D extends Pick<Dose, "medicationId" | "medicationName" | "category">>(
+  doses: readonly D[],
+  { id, name, category }: Pick<Medication, "id" | "name" | "category">,
+): D[] =>
+  doses.filter(
+    (d) => d.medicationId === id && (d.medicationName !== name.trim() || d.category !== category),
+  );
+
 /** Episodes a dose on this day could belong to: that day's or the day before's. */
 export function episodeChoices(episodes: readonly Episode[], date: LocalDate): Episode[] {
   return episodes

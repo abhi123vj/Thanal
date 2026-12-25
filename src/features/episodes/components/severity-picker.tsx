@@ -4,7 +4,52 @@ import { useState } from "react";
 import { useText } from "@/components/text-provider";
 import { Chip } from "@/components/ui/chip";
 import { Slider } from "@/components/ui/slider";
+import { localDateOf, localTimeOf } from "@/lib/dates";
 import { severityText } from "../domain/describe";
+import type { Episode } from "../domain/episode";
+import { highestNoted } from "../domain/updates";
+
+/**
+ * The worst pain of an episode. It cannot go below a pain noted along the way
+ * (D-70): that would be two answers to one question. Clearing it goes back to
+ * the highest one noted.
+ */
+export function WorstPainPicker({
+  episode,
+  save,
+}: {
+  episode: Episode;
+  save: (changes: Pick<Episode, "painPeak">) => void;
+}) {
+  const text = useText();
+  const { t } = text;
+  const [refused, setRefused] = useState(false);
+  const least = highestNoted(episode.updates);
+  const update = episode.updates.find((u) => u.pain !== null && u.pain === least);
+  const day = update && localDateOf(update.at, episode.timeZone);
+  const time = update && text.time(localTimeOf(update.at, episode.timeZone));
+  return (
+    <>
+      <SeverityPicker
+        value={episode.painPeak}
+        onChange={(next) => {
+          const low = least !== null && next !== null && next < least;
+          setRefused(low);
+          if (!low) save({ painPeak: next ?? least });
+        }}
+      />
+      <p role="status" className="mt-3 rounded-xl bg-info p-3 empty:hidden">
+        {refused &&
+          update &&
+          day &&
+          t("episode.worstBelowNoted", {
+            pain: least ?? 0,
+            time: day === episode.startDate ? (time ?? "") : `${text.shortDate(day)}, ${time}`,
+          })}
+      </p>
+    </>
+  );
+}
 
 /**
  * A slider and buttons for the same number (D-50). The buttons are easier to

@@ -85,6 +85,22 @@ describe("tables", () => {
     );
     expect(row!.slice(-2)).toEqual(["10:30 4; 12:15 7", "12:15 worse"]);
   });
+  it("dates what was noted on a later day than the start", () => {
+    const [, row] = episodeTable(
+      en,
+      [
+        episode("1", ["2026-12-01", "22:00"], ["2026-12-02", "09:00"], {
+          updates: [
+            { id: "a", at: new Date("2026-12-01T22:30:00+05:30"), pain: 4, symptomIds: [], painLocationIds: [], note: null },
+            { id: "b", at: new Date("2026-12-02T06:15:00+05:30"), pain: 7, symptomIds: [], painLocationIds: [], note: null },
+          ],
+        }),
+      ],
+      [],
+      false,
+    );
+    expect(row!.at(-1)).toBe("22:30 4; 2026-12-02 06:15 7");
+  });
   it("writes a dose", () => {
     const list = [dose("1", ["2026-10-05", "10:30"], { episodeId: "B", effect: "some", notes: "n" })];
     expect(doseTable(en, list, EPISODES, true)[1]).toEqual([
@@ -95,7 +111,7 @@ describe("tables", () => {
   it("leaves notes out completely when asked", () => {
     const tables = [
       episodeTable(en, [episode("1", ["2026-11-10"], "unknown", { notes: "secret" })], [], false),
-      doseTable(en, [dose("1", ["2026-11-10"], { notes: "secret" })], [], false),
+      doseTable(en, [dose("1", ["2026-11-10"], { notes: "secret", sideEffects: "secret" })], [], false),
     ];
     for (const table of tables) {
       expect(toCsv(table)).not.toMatch(/secret|Notes/);

@@ -257,17 +257,19 @@ test("the summary counts days once, follows its dates, and hands them on", async
   ]);
   await seed(user, "medicationLogs", [dose(addDays(today, -3), "Test tablet"), dose(addDays(today, -3), "Other pill")]);
   const figure = (name: string) => summary.locator("dl > div").filter({ has: page.getByText(name, { exact: true }) });
-  await expect(figure("Migraine days")).toHaveText("Migraine days2");
+  await expect(figure("Migraine days")).toHaveText(
+    "Migraine days2at least: 1 episode has no end recorded, so only the first day is counted",
+  );
   await expect(figure("Episodes")).toHaveText("Episodes3");
   await expect(figure("Recorded time")).toBeHidden();
   await summary.getByRole("button", { name: "More figures" }).click();
   await expect(figure("Average severity")).toContainText("5.0");
   // The ongoing one has no length yet.
   await expect(figure("Recorded time")).toHaveText("Recorded time4 hfrom 2 of 3 episodes");
-  await expect(figure("Days with medication")).toHaveText("Days with medication1");
+  await expect(figure("Days with medication for attacks")).toHaveText("Days with medication for attacks1");
 
   await summary.getByLabel("Dates of the summary").and(page.locator("select")).selectOption("Last 90 days");
-  await expect(figure("Migraine days")).toHaveText("Migraine days3");
+  await expect(figure("Migraine days")).toContainText("Migraine days3");
   await expect(summary).toContainText("Your first record is from");
   await summary.getByLabel("Dates of the summary").and(page.locator("select")).selectOption("Choose dates");
   await summary.getByLabel("First day").fill(addDays(today, -4));
