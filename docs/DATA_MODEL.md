@@ -50,7 +50,7 @@ Ending an episode with no known time or date sets `status` to `ended` and leaves
 |---|---|---|---|
 | `consent_version` | text | Yes | |
 | `consented_at` | timestamptz | Yes | Set by the server |
-| `theme` | text | Yes | `system`, `light`, `dark` |
+| `theme` | text | Yes | `system`, `light`, `dark`. A new profile takes the theme on screen, `light` unless changed (D-72) |
 | `hidden_option_ids` | text[] | Yes | Built-in options the user hid; at most 100 |
 | `check_in_enabled`, `check_in_factor_ids` | boolean, text[] | v1.2 | |
 
@@ -60,7 +60,7 @@ Ending an episode with no known time or date sets `status` to `ended` and leaves
 {
   "consentVersion": "2026-12",
   "consentedAt": "2026-12-21T09:00:00Z",
-  "theme": "system",
+  "theme": "light",
   "hiddenOptionIds": ["smell_sensitivity"]
 }
 ```

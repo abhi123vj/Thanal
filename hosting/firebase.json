@@ -1,0 +1,18 @@
+{
+  "hosting": {
+    "site": "thanal",
+    "public": "public",
+    "redirects": [
+      {
+        "source": "/",
+        "destination": "https://thanal.4bh1.com/",
+        "type": 302
+      },
+      {
+        "source": "/:path*",
+        "destination": "https://thanal.4bh1.com/:path",
+        "type": 302
+      }
+    ]
+  }
+}

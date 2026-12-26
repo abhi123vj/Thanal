@@ -4,7 +4,7 @@ import { signInWithGoogleAsNewUser, test } from "./helpers";
 // The warm paper of every page (D-56).
 const background = { light: "rgb(244, 239, 230)", dark: "rgb(26, 26, 22)" };
 
-test("the page renders at 320 px in the system theme", async ({
+test("the page renders at 320 px in the theme in use", async ({
   page,
   colorScheme,
 }) => {
@@ -21,6 +21,17 @@ test("the page renders at 320 px in the system theme", async ({
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(320);
   expect(errors).toEqual([]);
+});
+
+test("a new visitor gets the light theme, even on a dark device", async ({ browser }) => {
+  const context = await browser.newContext({ colorScheme: "dark", storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  // Without the app's scripts, only the inline one can have set it.
+  await page.route("**/_next/static/**/*.js*", (route) => route.abort());
+  await page.goto("/");
+  expect(await page.evaluate(() => localStorage.getItem("thanal-theme"))).toBeNull();
+  await expect(page.locator("body")).toHaveCSS("background-color", background.light);
+  await context.close();
 });
 
 test("the health endpoint answers", async ({ request }) => {

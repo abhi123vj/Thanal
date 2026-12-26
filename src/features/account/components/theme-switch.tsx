@@ -6,14 +6,14 @@ import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { useRecords } from "@/features/records/components/records-provider";
 import { updateProfile } from "../data/profile";
-import { type Theme, THEMES } from "../domain/profile";
+import { DEFAULT_THEME, type Theme, THEMES } from "../domain/profile";
 import { applyTheme } from "./theme";
 
 function useTheme() {
   const { userId, profile } = useRecords();
   // Shown at once; the profile catches up a moment later.
   const [chosen, setChosen] = useState<Theme | null>(null);
-  const stored = profile?.theme ?? "system";
+  const stored = profile?.theme ?? DEFAULT_THEME;
   const [seen, setSeen] = useState(stored);
   if (seen !== stored) {
     setSeen(stored);

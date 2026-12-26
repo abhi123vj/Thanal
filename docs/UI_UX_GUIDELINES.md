@@ -43,7 +43,7 @@ Calculated contrast on the page and on cards: text and data colours are at least
 
 Severity is not coloured red to green. That reads as judgement and fails for colour-blind users. Use the number and a word.
 
-The theme follows the system by default, and the switch is reachable from Home, because light sensitivity can start at any time.
+The theme is light until the person chooses dark or "Same as this device" (D-72). The switch is reachable from Home, because light sensitivity can start at any time.
 
 ## Type and spacing
 

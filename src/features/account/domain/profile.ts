@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
+/** Light until the person chooses otherwise (D-72). */
+export const DEFAULT_THEME: Theme = "light";
 
 /** Change this when the processing of data changes, and people are asked again. */
 export const CONSENT_VERSION = "2026-12";
