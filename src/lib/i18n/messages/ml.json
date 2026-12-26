@@ -261,7 +261,7 @@
     "title": "തുടങ്ങുന്നതിന് മുമ്പ്",
     "stores": "തണൽ സൂക്ഷിക്കുന്നത്",
     "storesRecords": "നിങ്ങൾ രേഖപ്പെടുത്തുന്നവ: episodes, ലക്ഷണങ്ങൾ, മരുന്നുകൾ, കുറിപ്പുകൾ, Settings.",
-    "storesAccount": "Sign in ചെയ്യുന്നതിനായി നിങ്ങളുടെ email വിലാസം, sign in സമയങ്ങൾ, IP വിലാസം. Google ഉപയോഗിക്കുന്നെങ്കിൽ Google-ലെ പേരും photo-യും കൂടി; ഇവ തണൽ ഉപയോഗിക്കുന്നില്ല.",
+    "storesAccount": "Sign in ചെയ്യുന്നതിനായി നിങ്ങളുടെ email വിലാസം, sign in സമയങ്ങൾ, IP വിലാസം. Google ഉപയോഗിക്കുന്നെങ്കിൽ Google-ലെ പേരും photo-യും കൂടി; Home-ലും Settings-ലും നിങ്ങൾ മാത്രമേ ഇവ കാണൂ.",
     "where": "എവിടെ",
     "whereRecords": "നിങ്ങളുടെ രേഖകൾ ഇന്ത്യയിലെ മുംബൈയിൽ, Google-ന്റെ database ആയ Firestore-ൽ സൂക്ഷിക്കുന്നു.",
     "whereAccount": "നിങ്ങളുടെ sign in വിവരങ്ങൾ അമേരിക്കയിൽ Google കൈകാര്യം ചെയ്യുന്നു.",
@@ -625,7 +625,9 @@
     "painDown": "{value}-ൽ നിന്ന് കുറഞ്ഞു",
     "painSame": "മുമ്പത്തെപ്പോലെ തന്നെ",
     "details": "വിശദാംശങ്ങൾ",
-    "detailsNote": "ചേർക്കാനോ തിരുത്താനോ ഏത് ഭാഗവും തുറക്കാം."
+    "detailsNote": "ചേർക്കാനോ തിരുത്താനോ ഏത് ഭാഗവും തുറക്കാം.",
+    "worstBelowNoted": "{time}-ന് നിങ്ങൾ {pain} എന്ന് രേഖപ്പെടുത്തിയിരുന്നു, അതിനാൽ ഏറ്റവും കൂടിയ വേദന അതിലും കുറവാകില്ല. അത് തെറ്റിയതാണെങ്കിൽ timeline-ൽ ആ വിവരം മാറ്റുകയോ നീക്കുകയോ ചെയ്യുക.",
+    "afterEndNote": "ഇവിടെ അവസാനിച്ചതിന് ശേഷമുള്ള സമയത്ത് എന്തോ രേഖപ്പെടുത്തിയിട്ടുണ്ട്. അവസാനിച്ച സമയമോ ആ വിവരത്തിന്റെ സമയമോ പരിശോധിക്കുക."
   },
   "home": {
     "greeting": {
@@ -661,7 +663,10 @@
     "over": "മാറി",
     "endedEarlierQuestion": "നേരത്തെ മാറിയോ?",
     "endedEarlier": "നേരത്തെ മാറി",
-    "notSureWhen": "എപ്പോഴെന്ന് ഉറപ്പില്ല"
+    "notSureWhen": "എപ്പോഴെന്ന് ഉറപ്പില്ല",
+    "reviewQuestions": "എങ്ങനെയുണ്ടായിരുന്നു എന്ന് ചേർക്കുക",
+    "whenEnded": "ഇത് 72 മണിക്കൂറിൽ കൂടുതലായി തുടരുന്നതായി കാണിക്കുന്നു. എപ്പോഴാണ് മാറിയത്?",
+    "endedJustNow": "ഇപ്പോൾ മാറിയതേയുള്ളൂ"
   },
   "quickLog": {
     "started": "തുടങ്ങിയത്: {when}.",
@@ -715,15 +720,20 @@
     "end": "മാറി",
     "endNote": "തനിയെ ഒന്നും അവസാനിക്കില്ല. മാറിക്കഴിയുമ്പോൾ ഇത് tap ചെയ്യുക.",
     "review": "ഒന്ന് നോക്കാം",
-    "reviewNote": "രേഖപ്പെടുത്തിയവ പരിശോധിക്കുക. എന്തും ഇപ്പോഴോ പിന്നീടോ തിരുത്താം.",
+    "reviewNote": "അവസാനിച്ച സമയം നോക്കുക, പിന്നെ വേണമെങ്കിൽ ബാക്കിയുള്ളവയ്ക്ക് ഉത്തരം നൽകാം.",
     "worst": "ഏറ്റവും കൂടിയ വേദന",
     "medicationTaken": "മരുന്ന്",
     "moreDetails": "കൂടുതൽ വിശദാംശങ്ങൾ ചേർക്കുക",
-    "moreDetailsNote": "Triggers, ആശ്വാസം നൽകിയവ, ദിവസത്തെ ബാധിച്ചത്, aura, കുറിപ്പുകൾ",
+    "moreDetailsNote": "ലക്ഷണങ്ങൾ, triggers, ആശ്വാസം നൽകിയവ, aura, കുറിപ്പുകൾ",
     "backHome": "കഴിഞ്ഞു",
     "retry": "വീണ്ടും save ചെയ്യുക",
     "notMigraine": "Migraine അല്ലേ?",
-    "changeType": "തരം മാറ്റുക"
+    "changeType": "തരം മാറ്റുക",
+    "sleepHint": "വേദനയോടെ ഉറങ്ങി, ഉണർന്നപ്പോൾ മാറിയിരുന്നെങ്കിൽ, അറിയാമെങ്കിൽ ഉറങ്ങിയ സമയം നൽകുക.",
+    "questionsNote": "ഒന്നും നിർബന്ധമല്ല. പിന്നീടും ചെയ്യാം.",
+    "worstQuestion": "ഏറ്റവും കൂടിയപ്പോൾ വേദന എത്രയായിരുന്നു?",
+    "helpedQuestion": "കഴിച്ച മരുന്ന് ആശ്വാസം നൽകിയോ?",
+    "impactQuestion": "ഇത് നിങ്ങളുടെ ദിവസത്തെ എങ്ങനെ ബാധിച്ചു?"
   },
   "head": {
     "front": "മുൻവശം",
@@ -892,7 +902,7 @@
     "logDose": "Dose രേഖപ്പെടുത്തുക",
     "noneInUse": "ഇപ്പോൾ ഉപയോഗിക്കുന്ന മരുന്നുകളില്ല.",
     "noneYet": "മരുന്നുകൾ ഇതുവരെ ചേർത്തിട്ടില്ല.",
-    "listNote": "മരുന്ന് മാറ്റിയാലും archive ചെയ്താലും നേരത്തെ രേഖപ്പെടുത്തിയ doses മാറില്ല. രേഖപ്പെടുത്തിയ പേരിൽ തന്നെ അവ തുടരും.",
+    "listNote": "മരുന്ന് മാറ്റിയാലും archive ചെയ്താലും നേരത്തെ രേഖപ്പെടുത്തിയ doses മാറില്ല; തിരുത്തുമ്പോൾ നിങ്ങൾ ആവശ്യപ്പെട്ടാൽ മാത്രം മാറും.",
     "added": "{name} ചേർത്തു.",
     "updated": "{name} പുതുക്കി.",
     "isArchived": "{name} archive ചെയ്തു.",
@@ -908,7 +918,9 @@
     "since": "{date} മുതൽ",
     "stopped": "നിർത്തിയത്: {date}",
     "during": "ഈ സമയത്ത്: {episode}",
-    "notesValue": "കുറിപ്പുകൾ: {text}"
+    "notesValue": "കുറിപ്പുകൾ: {text}",
+    "correctPast": "നേരത്തെ രേഖപ്പെടുത്തിയ {count, plural, one {# dose-ഉം} other {# doses-ഉം}} തിരുത്തുക",
+    "correctPastNote": "പേരോ വിഭാഗമോ തുടക്കം മുതൽ തെറ്റായിരുന്നെങ്കിൽ ഇത് തിരഞ്ഞെടുക്കുക. മരുന്നോ അത് ഉപയോഗിക്കുന്ന രീതിയോ മാറിയതാണെങ്കിൽ വേണ്ട."
   },
   "checkIn": {
     "title": "ദിവസേനയുള്ള check-in",
@@ -1188,7 +1200,6 @@
       "dayNote": "ഒരു ദിവസത്തെ പല doses-ഉം ഒരു ദിവസമായേ എണ്ണൂ.",
       "linked": "മരുന്ന് കഴിച്ച episodes",
       "linkedNote": "ഈ doses രേഖപ്പെടുത്തിയ episodes.",
-      "category": "{category}: {use}",
       "amounts": "രേഖപ്പെടുത്തിയ അളവ്: {amounts}",
       "episodes": "{count, plural, one {# episode-ന്} other {# episodes-ന്}} വേണ്ടി രേഖപ്പെടുത്തി",
       "days": "ദിവസങ്ങൾ",
@@ -1213,8 +1224,8 @@
     "highestSeverity": "ഏറ്റവും കൂടിയ തീവ്രത",
     "noSeverity": "തീവ്രത രേഖപ്പെടുത്തിയിട്ടില്ല",
     "averageDuration": "ശരാശരി ദൈർഘ്യം",
-    "medicationDays": "മരുന്ന് കഴിച്ച ദിവസങ്ങൾ",
-    "doses": "Doses",
+    "medicationDays": "Attack-ന് മരുന്ന് കഴിച്ച ദിവസങ്ങൾ",
+    "doses": "Attack-നുള്ള doses",
     "startDayRule": "തുടരുന്നതോ അവസാനിച്ച തീയതി അറിയാത്തതോ ആയ episode-ന്റെ തുടങ്ങിയ ദിവസം മാത്രമേ എണ്ണൂ.",
     "startDayApplies": "ഇവിടെ {count, plural, one {# episode-ന്} other {# episodes-ന്}} ഇത് ബാധകമാണ്, അതിനാൽ ദിവസങ്ങളുടെ എണ്ണം യഥാർത്ഥത്തിലും കുറവാകാം.",
     "needsCheckIns": "ഉത്തരം നൽകിയ {min} check-ins വേണം. ഇതുവരെ {count, plural, =0 {ഒന്നുമില്ല} other {#}}.",
@@ -1235,13 +1246,19 @@
     "medianDuration": "മധ്യ ദൈർഘ്യം (median)",
     "medianBasis": "പകുതി episodes-ഉം ഇത്രയോ ഇതിൽ കുറവോ",
     "longestDuration": "ഏറ്റവും കൂടിയ ദൈർഘ്യം",
-    "longestBasis": "തുടങ്ങിയത്: {date}"
+    "longestBasis": "തുടങ്ങിയത്: {date}",
+    "atLeast": "കുറഞ്ഞത്: {count, plural, one {# episode-ന്} other {# episodes-ന്}} അവസാനം രേഖപ്പെടുത്തിയിട്ടില്ല, അതിനാൽ ആദ്യ ദിവസം മാത്രമേ എണ്ണിയിട്ടുള്ളൂ",
+    "openFromBefore": "ഈ കാലയളവിന് മുമ്പ് തുടങ്ങിയ {count, plural, one {# episode} other {# episodes}} ഇപ്പോഴും തുടരുന്നതായി കാണിക്കുന്നു; ഈ കാലയളവിലെ അവയുടെ ദിവസങ്ങൾ എണ്ണിയിട്ടില്ല.",
+    "preventiveDoses": "രേഖപ്പെടുത്തിയ പ്രതിരോധ doses",
+    "otherDoses": "രേഖപ്പെടുത്തിയ മറ്റ് doses",
+    "acuteByMonth": "Attack-നുള്ളവ, മാസം തിരിച്ച്",
+    "noDoses": "ഈ കാലയളവിൽ dose ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല. മരുന്ന് കഴിച്ചിട്ടില്ല എന്ന് അതിനർത്ഥമില്ല."
   },
   "reports": {
     "title": "Report",
     "link": "Reports",
     "preview": "Report-ന്റെ preview",
-    "includeNotes": "കുറിപ്പുകൾ ഉൾപ്പെടുത്തുക",
+    "includeNotes": "കുറിപ്പുകളും പാർശ്വഫലങ്ങളും ഉൾപ്പെടുത്തുക",
     "empty": "ഈ കാലയളവിൽ ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല, അതിനാൽ export ചെയ്യാനില്ല. മറ്റ് തീയതികൾ തിരഞ്ഞെടുക്കുക.",
     "savePdf": "PDF ആയി save ചെയ്യുക",
     "savePdfNote": "നിങ്ങളുടെ ഉപകരണത്തിന്റെ print window തുറക്കും; അവിടെ PDF ആയി save ചെയ്യുകയോ print ചെയ്യുകയോ ആകാം.",
@@ -1288,7 +1305,7 @@
     "notesOn": "കുറിപ്പുകൾ ({name}): {text}",
     "otherDoses": "മറ്റ് doses",
     "otherDosesNote": "മുകളിലുള്ള episodes-ഉമായി ബന്ധിപ്പിച്ചിട്ടില്ലാത്തവ",
-    "notesLeftOut": "കുറിപ്പുകൾ ഈ report-ൽ ഉൾപ്പെടുത്തിയിട്ടില്ല.",
+    "notesLeftOut": "കുറിപ്പുകളും പാർശ്വഫലങ്ങളും ഈ report-ൽ ഉൾപ്പെടുത്തിയിട്ടില്ല.",
     "doseHelped": "{dose}, ആശ്വാസം കിട്ടിയോ: {answer}",
     "doseSideEffects": "{dose}, പാർശ്വഫലങ്ങൾ: {text}",
     "helpedNotRecorded": "രേഖപ്പെടുത്തിയിട്ടില്ല",
@@ -1305,7 +1322,28 @@
     "painAt": "{time}-ന് {pain}",
     "noteAt": "കുറിപ്പ് ({time}): {text}",
     "episodesLeftOut": "ഓരോ episode-ന്റെയും dose-ന്റെയും വിവരങ്ങൾ ഈ report-ൽ ഉൾപ്പെടുത്തിയിട്ടില്ല.",
-    "doseWhen": "{when}: {dose}"
+    "doseWhen": "{when}: {dose}",
+    "afterEnd": "{when} (രേഖപ്പെടുത്തിയ അവസാനത്തിന് ശേഷം)",
+    "name": "Report-ലെ പേര് (നിർബന്ധമല്ല)",
+    "nameNote": "ഈ പകർപ്പിന് മാത്രം. തണൽ ഇത് save ചെയ്യില്ല.",
+    "nameLine": "പേര്: {name}",
+    "preventives": "പ്രതിരോധ മരുന്നുകൾ",
+    "preventivesNote": "വ്യക്തിയുടെ സ്വന്തം മരുന്ന് പട്ടികയിൽ നിന്ന്. ഓരോ ദിവസത്തെയും doses രേഖപ്പെടുത്തിയിട്ടുണ്ടാകണമെന്നില്ല.",
+    "periodNotRecorded": "തീയതികൾ രേഖപ്പെടുത്തിയിട്ടില്ല",
+    "preventiveDosesLeftOut": "{count, plural, one {# പ്രതിരോധ dose} other {# പ്രതിരോധ doses}} മരുന്ന് എന്ന ഭാഗത്ത് എണ്ണിയിട്ടുണ്ട്; ഇവിടെ കാണിച്ചിട്ടില്ല.",
+    "fromBefore": "നേരത്തെ തുടങ്ങിയ episodes",
+    "fromBeforeNote": "ഈ കാലയളവിന് മുമ്പ് തുടങ്ങി ഇതിലേക്ക് നീണ്ടവ. അവസാനം അറിയാമെങ്കിൽ ഇതിലെ ദിവസങ്ങൾ എണ്ണിയിട്ടുണ്ട്. മറ്റ് കണക്കുകളിൽ ഇവയില്ല.",
+    "checks": {
+      "title": "പങ്കുവയ്ക്കും മുമ്പ് നോക്കാം",
+      "note": "Report ഇങ്ങനെ തന്നെ പങ്കുവയ്ക്കാം. വേണമെങ്കിൽ ഇവ ആദ്യം ഒന്ന് നോക്കാം.",
+      "afterEnd": "{count, plural, one {# episode-ൽ} other {# episodes-ൽ}} അവസാനിച്ചതിന് ശേഷമുള്ള സമയത്ത് എന്തോ രേഖപ്പെടുത്തിയിട്ടുണ്ട്.",
+      "open": "{count, plural, one {# episode} other {# episodes}} ഇപ്പോഴും തുടരുന്നതായി കാണിക്കുന്നു. ആദ്യ ദിവസം മാത്രമേ എണ്ണൂ.",
+      "long": "{count, plural, one {# episode} other {# episodes}} 72 മണിക്കൂറിൽ കൂടുതലുണ്ട്. സമയങ്ങൾ ശരിയാണോ?",
+      "noEnd": "{count, plural, one {# episode-ന്} other {# episodes-ന്}} അവസാനം രേഖപ്പെടുത്തിയിട്ടില്ല. ആദ്യ ദിവസം മാത്രമേ എണ്ണൂ.",
+      "noWorst": "{count, plural, one {# episode-ൽ} other {# episodes-ൽ}} ഏറ്റവും കൂടിയ വേദന രേഖപ്പെടുത്തിയിട്ടില്ല.",
+      "unanswered": "{count, plural, one {# episode-ലെ} other {# episodes-ലെ}} dose-ന് “ആശ്വാസം കിട്ടിയോ?” എന്നതിന് ഉത്തരമില്ല.",
+      "categories": "{name} ഒന്നിലധികം വിഭാഗങ്ങളിൽ രേഖപ്പെടുത്തിയിട്ടുണ്ട്."
+    }
   },
   "csv": {
     "startPrecision": "തുടങ്ങിയ സമയത്തിന്റെ കൃത്യത",

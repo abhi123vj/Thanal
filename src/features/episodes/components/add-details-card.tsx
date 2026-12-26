@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { describeStart } from "../domain/describe";
 import type { Episode } from "../domain/episode";
 import { episodeName } from "../domain/home";
+import { trackHref } from "./track-href";
 
 /** EP-9. An offer, not a reminder of something missing. */
 export function AddDetailsCard({
@@ -28,7 +29,7 @@ export function AddDetailsCard({
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button asChild variant="outline">
-          <Link href={`/episodes/${episode.id}`}>{t("home.addDetails")}</Link>
+          <Link href={trackHref(episode.id)}>{t("home.addDetails")}</Link>
         </Button>
         <Button variant="ghost" onClick={onDismiss}>
           {t("home.dontAsk")}

@@ -1,4 +1,4 @@
-import { type LocalDate, localTimeOf } from "@/lib/dates";
+import { type LocalDate, localDateOf, localTimeOf } from "@/lib/dates";
 import type { Text } from "@/lib/i18n";
 import { durationOf, type Episode, type Precision } from "../../episodes/domain/episode";
 import type { Dose } from "../../medications/domain/medication";
@@ -14,6 +14,18 @@ const oldestFirst = <T>(list: readonly T[], time: (item: T) => Date) =>
 /** Episodes that start in the range, as counted on Insights. Oldest first. */
 export const episodesIn = (all: readonly Episode[], { from, to }: DateRange) =>
   oldestFirst(all.filter((e) => from <= e.startDate && e.startDate <= to), (e) => e.startAt);
+
+/**
+ * Episodes from before the range that reach into it, so their days are counted
+ * here. One with no known end is left out: nothing says it reached this far.
+ */
+export const episodesFromBefore = (all: readonly Episode[], { from }: DateRange) =>
+  oldestFirst(
+    all.filter(
+      (e) => e.startDate < from && (e.status === "ongoing" || (e.endDate !== null && e.endDate >= from)),
+    ),
+    (e) => e.startAt,
+  );
 
 export const dosesIn = (all: readonly Dose[], { from, to }: DateRange) =>
   oldestFirst(all.filter((d) => from <= d.takenDate && d.takenDate <= to), (d) => d.takenAt);
@@ -41,6 +53,11 @@ export function episodeTable(
     ...(includeNotes ? [t("csv.updateNotes")] : []),
   ];
   const rows = episodes.map((e): Cell[] => {
+    // With the date once it is not the day the episode started (D-70).
+    const at = (time: Date) => {
+      const date = localDateOf(time, e.timeZone);
+      return `${date === e.startDate ? "" : `${date} `}${localTimeOf(time, e.timeZone)}`;
+    };
     const duration = durationOf(e);
     const updates = e.updates.toSorted((a, b) => a.at.getTime() - b.at.getTime());
     return [
@@ -66,10 +83,10 @@ export function episodeTable(
       ...(includeNotes ? [e.notes] : []),
       // Timed readings from the workspace (D-60), as "14:32 6", oldest first.
       updates
-        .flatMap((u) => (u.pain === null ? [] : `${localTimeOf(u.at, e.timeZone)} ${u.pain}`))
+        .flatMap((u) => (u.pain === null ? [] : `${at(u.at)} ${u.pain}`))
         .join("; "),
       ...(includeNotes
-        ? [updates.flatMap((u) => (u.note ? `${localTimeOf(u.at, e.timeZone)} ${u.note}` : [])).join("; ")]
+        ? [updates.flatMap((u) => (u.note ? `${at(u.at)} ${u.note}` : [])).join("; ")]
         : []),
     ];
   });
@@ -87,7 +104,8 @@ export function doseTable(
   const header = [
     t("common.date"), t("common.time"), t("csv.precision"), t("csv.timeZone"),
     t("medication.name"), t("medication.category"), t("medication.dose"), t("common.didItHelp"),
-    t("medication.sideEffects"), t("csv.forEpisode"), ...(includeNotes ? [t("common.notes")] : []),
+    ...(includeNotes ? [t("medication.sideEffects")] : []), t("csv.forEpisode"),
+    ...(includeNotes ? [t("common.notes")] : []),
   ];
   const rows = doses.map((d): Cell[] => [
     d.takenDate,
@@ -98,7 +116,8 @@ export function doseTable(
     t(`labels.category.${d.category}`),
     d.dose,
     d.effect && t(`labels.effect.${d.effect}`),
-    d.sideEffects,
+    // The person's own words too, so they go with the notes.
+    ...(includeNotes ? [d.sideEffects] : []),
     (d.episodeId && starts.get(d.episodeId)) || null,
     ...(includeNotes ? [d.notes] : []),
   ]);

@@ -23,6 +23,7 @@ import {
   type Medication,
   medicationFieldsSchema,
 } from "@/features/medications/domain/medication";
+import { withTrueWorst } from "@/features/episodes/domain/updates";
 import { type CustomOption, customOptionFieldsSchema } from "@/features/options/domain/options";
 import { type CheckIn, checkInFieldsSchema } from "@/features/check-ins/domain/check-in";
 
@@ -109,7 +110,7 @@ export function buildRecords(
   const profileKnown = state.profile && (state.profile.record || !state.profile.fromCache);
 
   const records = {
-    episodes: read("episodes", episodeFieldsSchema).sort(newestFirst),
+    episodes: read("episodes", episodeFieldsSchema).map(withTrueWorst).sort(newestFirst),
     medications: read("medications", medicationFieldsSchema).sort((a, b) =>
       a.name.localeCompare(b.name),
     ),

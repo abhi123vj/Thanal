@@ -63,7 +63,8 @@ export function compare(
         : "ready";
   const figures = (period: DateRange): Record<Measure, number | null> => {
     const stats = episodeStats(source.episodes, period, source.checkIns);
-    const medication = medicationStats(source.doses, period);
+    // For attacks only: a daily preventive would hide any change (D-70).
+    const { acute } = medicationStats(source.doses, period).categories;
     const { average } = stats.severity;
     const { averageMs } = stats.duration;
     return {
@@ -74,7 +75,7 @@ export function compare(
       averageSeverity: average === null ? null : Math.round(average * 10) / 10,
       averageDuration: averageMs === null ? null : Math.round(averageMs / MINUTE) * MINUTE,
       // No dose logged does not mean that none was taken.
-      medicationDays: medication.doses === 0 ? null : medication.days,
+      medicationDays: acute.doses === 0 ? null : acute.days,
     };
   };
   const now = figures(range);

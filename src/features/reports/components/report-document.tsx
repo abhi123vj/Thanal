@@ -23,11 +23,11 @@ import { auraTypeLabel, locationLabel, qualityLabel } from "@/features/episodes/
 import { describePeriod, type Dose, type Effect } from "@/features/medications/domain/medication";
 import { optionLabel, symptomLabel } from "@/features/options/domain/options";
 import type { Records } from "@/features/records/data/records";
-import { type LocalDate, localTimeOf, monthOf, startOfMonth } from "@/lib/dates";
+import { type LocalDate, localDateOf, localTimeOf, monthOf, startOfMonth } from "@/lib/dates";
 import { describeTaken } from "@/features/medications/domain/doses";
-import { byTime } from "@/features/episodes/domain/updates";
+import { byTime, isAfterEnd } from "@/features/episodes/domain/updates";
 import type { Text } from "@/lib/i18n";
-import { dosesIn, episodesIn, reliefText } from "../domain/tables";
+import { dosesIn, episodesFromBefore, episodesIn, reliefText } from "../domain/tables";
 
 const EFFECT_ORDER: Effect[] = ["good", "some", "none"];
 
@@ -36,6 +36,7 @@ export function ReportDocument({
   records,
   range,
   months,
+  name = "",
   today,
   includeNotes,
   includeEpisodes,
@@ -45,6 +46,8 @@ export function ReportDocument({
   range: DateRange;
   /** null for own dates. */
   months: number | null;
+  /** Typed on the page for this copy, and never saved. */
+  name?: string;
   today: LocalDate;
   includeNotes: boolean;
   includeEpisodes: boolean;
@@ -60,8 +63,23 @@ export function ReportDocument({
   const byMonth = insights.months.filter((m) => m.coverage !== "none");
   const leftOut = leftOutText(text, duration);
   const listed = episodesIn(episodes, range);
-  const listedIds = new Set(listed.map((e) => e.id));
-  const takenDoses = dosesIn(doses, range);
+  // Their days are counted in this range, so they are shown too (D-70).
+  const fromBefore = episodesFromBefore(episodes, range);
+  const listedIds = new Set([...fromBefore, ...listed].map((e) => e.id));
+  const unlinked = dosesIn(doses, range).filter(
+    (d) => !d.episodeId || !listedIds.has(d.episodeId),
+  );
+  /** A daily preventive is counted under Medication, and would bury the rest here. */
+  const otherDoses = unlinked.filter(
+    (d) => d.category !== "preventive" || (includeNotes && (d.notes || d.sideEffects)),
+  );
+  /** From the person's list, as preventives are seldom logged each day. */
+  const preventives = medications.filter(
+    (m) =>
+      m.category === "preventive" &&
+      (!m.startedOn || m.startedOn <= range.to) &&
+      (m.stoppedOn ? m.stoppedOn >= range.from : !m.archived),
+  );
   const symptomNames = (e: Episode) =>
     e.symptomIds.map((id) => symptomLabel(text, id, customOptions)).join(", ") || notRecorded;
   const names = (ids: readonly string[], label: (text: Text, id: string) => string) =>
@@ -88,7 +106,22 @@ export function ReportDocument({
       e.reliefMethods.length > 0 &&
         t("reports.reliefLine", { value: reliefText(text, e, customOptions) }),
     ].filter((line): line is string => Boolean(line));
-  const timeOf = (at: Date, zone: string) => text.time(localTimeOf(at, zone));
+  /** "14:30", with the date once it is not the day the episode started. */
+  const timeIn = (e: Episode, at: Date) => {
+    const day = localDateOf(at, e.timeZone);
+    const time = text.time(localTimeOf(at, e.timeZone));
+    const when = day === e.startDate ? time : `${text.shortDate(day)}, ${time}`;
+    return isAfterEnd(at, e) ? t("reports.afterEnd", { when }) : when;
+  };
+  const doseWhen = (d: Dose, e?: Episode) => {
+    const when = describeTaken(text, d);
+    const late =
+      e && d.category !== "preventive" && isAfterEnd(d.takenAt, e, d.takenPrecision === "dateOnly");
+    return t("reports.doseWhen", {
+      when: late ? t("reports.afterEnd", { when }) : when,
+      dose: doseText(text, d, includeNotes),
+    });
+  };
   /** Timed readings from the workspace (D-60), oldest first. */
   const painNoted = (e: Episode) => {
     const readings = e.updates.filter((u) => u.pain !== null).toSorted(byTime);
@@ -96,7 +129,7 @@ export function ReportDocument({
       ? null
       : t("reports.painNoted", {
           value: readings
-            .map((u) => t("reports.painAt", { pain: u.pain ?? 0, time: timeOf(u.at, e.timeZone) }))
+            .map((u) => t("reports.painAt", { pain: u.pain ?? 0, time: timeIn(e, u.at) }))
             .join(", "),
         });
   };
@@ -105,10 +138,63 @@ export function ReportDocument({
     return found ? describePeriod(text, found) : null;
   };
 
+  const episodeItem = (e: Episode) => {
+    const taken = doses.filter((d) => d.episodeId === e.id).toReversed();
+    return (
+      <li key={e.id} className="border-t border-border py-2">
+        <h3 className="font-medium">
+          {describeStart(text, e)}: {t(`labels.type.${e.type}`)}
+        </h3>
+        <p>
+          {t("reports.episodeLine", {
+            severity: severityText(text, e.painPeak),
+            end: endText(text, e),
+            impact: e.impact ? t(`labels.impact.${e.impact}`) : notRecorded,
+          })}
+        </p>
+        <p className="break-words">
+          {t("reports.symptomsLine", { value: symptomNames(e) })}
+        </p>
+        {painNoted(e) && <p className="break-words">{painNoted(e)}</p>}
+        {details(e).map((line) => (
+          <p key={line} className="break-words">
+            {line}
+          </p>
+        ))}
+        {taken.length > 0 && (
+          <p className="break-words">
+            {t("reports.medicationLine", {
+              value: taken
+                .map((d) =>
+                  doseWhen(d, e),
+                )
+                .join("; "),
+            })}
+          </p>
+        )}
+        {includeNotes && e.notes && <Notes text={e.notes} />}
+        {includeNotes &&
+          e.updates.toSorted(byTime).map(
+            (u) =>
+              u.note && (
+                <p key={u.id} className="break-words whitespace-pre-wrap">
+                  {t("reports.noteAt", { time: timeIn(e, u.at), text: u.note })}
+                </p>
+              ),
+          )}
+        {includeNotes &&
+          taken.map(
+            (d) => d.notes && <Notes key={d.id} about={d.medicationName} text={d.notes} />,
+          )}
+      </li>
+    );
+  };
+
   return (
     <article aria-label={t("reports.preview")} className="report grid grid-cols-1 gap-6 rounded-card border border-border bg-surface p-4 print:border-0 sm:p-6 [&_h2]:text-lg [&_h2]:font-semibold">
       <header>
         <h2>{t("reports.heading")}</h2>
+        {name && <p className="font-medium break-words">{t("reports.nameLine", { name })}</p>}
         <p className="font-medium">{rangeWithDays(text, range)}</p>
         <p className="text-sm text-text-muted">
           {t("reports.created", { date: text.date(today) })}
@@ -133,7 +219,7 @@ export function ReportDocument({
             ...medicationFacts(text, medication),
           ]}
         />
-        <p className="mt-2 text-sm text-text-muted">{startDayNote(text, stats.startDayOnly)}</p>
+        <p className="mt-2 text-sm text-text-muted">{startDayNote(text, stats)}</p>
       </section>
 
       <section className="keep-together">
@@ -257,7 +343,7 @@ export function ReportDocument({
       <section>
         <h2>{t("episode.medication")}</h2>
         {medication.doses === 0 ? (
-          <p>{t("reports.nothingInRange")}</p>
+          <p>{t("facts.noDoses")}</p>
         ) : (
           <>
             <p className="text-sm text-text-muted">
@@ -268,7 +354,7 @@ export function ReportDocument({
                 <li key={m.name}>
                   <span className="block break-words">
                     <span className="font-medium">{m.name}</span> (
-                    {t(`labels.category.${m.category}`)}):{" "}
+                    {m.categories.map((c) => t(`labels.category.${c}`)).join(", ")}):{" "}
                     {t("units.dosesOnDays", { doses: m.doses, days: m.days })}
                     {periodOf(m.medicationIds) && `. ${periodOf(m.medicationIds)}`}
                     {m.amounts.length > 0 &&
@@ -290,6 +376,7 @@ export function ReportDocument({
             </ul>
             {insights.medicationMonths.length > 1 && (
               <p className="mt-2">
+                {t("facts.acuteByMonth")}:{" "}
                 {insights.medicationMonths
                   .map((m) =>
                     t("common.labelled", {
@@ -303,6 +390,24 @@ export function ReportDocument({
           </>
         )}
       </section>
+
+      {preventives.length > 0 && (
+        <section className="keep-together">
+          <h2>{t("reports.preventives")}</h2>
+          <p className="text-sm text-text-muted">{t("reports.preventivesNote")}</p>
+          <ul className="mt-1 grid gap-1">
+            {preventives.map((m) => (
+              <li key={m.id} className="break-words">
+                <span className="font-medium">{m.name}</span>
+                {[m.usualDose, describePeriod(text, m) ?? t("reports.periodNotRecorded")]
+                  .filter(Boolean)
+                  .map((part) => `. ${part}`)
+                  .join("")}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {stats.relief.answered > 0 && (
         <section className="keep-together">
@@ -333,78 +438,39 @@ export function ReportDocument({
 
       {includeEpisodes ? (
       <>
+      {fromBefore.length > 0 && (
+        <section>
+          <h2>{t("reports.fromBefore")}</h2>
+          <p className="text-sm text-text-muted">{t("reports.fromBeforeNote")}</p>
+          <ol>{fromBefore.map(episodeItem)}</ol>
+        </section>
+      )}
+
       <section>
         <h2>{t("reports.episodes")}</h2>
         {listed.length === 0 && <p>{t("reports.noneStarted")}</p>}
         <ol>
-          {listed.map((e) => {
-            const taken = doses.filter((d) => d.episodeId === e.id).toReversed();
-            return (
-              <li key={e.id} className="border-t border-border py-2">
-                <h3 className="font-medium">
-                  {describeStart(text, e)}: {t(`labels.type.${e.type}`)}
-                </h3>
-                <p>
-                  {t("reports.episodeLine", {
-                    severity: severityText(text, e.painPeak),
-                    end: endText(text, e),
-                    impact: e.impact ? t(`labels.impact.${e.impact}`) : notRecorded,
-                  })}
-                </p>
-                <p className="break-words">
-                  {t("reports.symptomsLine", { value: symptomNames(e) })}
-                </p>
-                {painNoted(e) && <p className="break-words">{painNoted(e)}</p>}
-                {details(e).map((line) => (
-                  <p key={line} className="break-words">
-                    {line}
-                  </p>
-                ))}
-                {taken.length > 0 && (
-                  <p className="break-words">
-                    {t("reports.medicationLine", {
-                      value: taken
-                        .map((d) =>
-                          t("reports.doseWhen", { when: describeTaken(text, d), dose: doseText(text, d) }),
-                        )
-                        .join("; "),
-                    })}
-                  </p>
-                )}
-                {includeNotes && e.notes && <Notes text={e.notes} />}
-                {includeNotes &&
-                  e.updates.toSorted(byTime).map(
-                    (u) =>
-                      u.note && (
-                        <p key={u.id} className="break-words whitespace-pre-wrap">
-                          {t("reports.noteAt", { time: timeOf(u.at, e.timeZone), text: u.note })}
-                        </p>
-                      ),
-                  )}
-                {includeNotes &&
-                  taken.map(
-                    (d) => d.notes && <Notes key={d.id} about={d.medicationName} text={d.notes} />,
-                  )}
-              </li>
-            );
-          })}
+          {listed.map(episodeItem)}
         </ol>
       </section>
 
-      {takenDoses.some((d) => !d.episodeId || !listedIds.has(d.episodeId)) && (
+      {unlinked.length > 0 && (
         <section>
           <h2>{t("reports.otherDoses")}</h2>
           <p className="text-sm text-text-muted">{t("reports.otherDosesNote")}</p>
           <ol>
-            {takenDoses
-              .filter((d) => !d.episodeId || !listedIds.has(d.episodeId))
-              .map((d) => (
-                <li key={d.id} className="border-t border-border py-1 break-words">
-                  {t("reports.doseWhen", { when: describeTaken(text, d), dose: doseText(text, d) })}
-                  {includeNotes && d.notes && <Notes text={d.notes} />}
-                </li>
-              ))}
+            {otherDoses.map((d) => (
+              <li key={d.id} className="border-t border-border py-1 break-words">
+                {doseWhen(d)}
+                {includeNotes && d.notes && <Notes text={d.notes} />}
+              </li>
+            ))}
           </ol>
+          {unlinked.length > otherDoses.length && (
+            <p className="mt-1 text-sm text-text-muted">
+              {t("reports.preventiveDosesLeftOut", { count: unlinked.length - otherDoses.length })}
+            </p>
+          )}
         </section>
       )}
       </>
@@ -430,12 +496,12 @@ function endText(text: Text, e: Episode) {
   return duration ? text.t("reports.endAfter", { end, duration }) : end;
 }
 
-function doseText({ t }: Text, d: Dose) {
+function doseText({ t }: Text, d: Dose, includeNotes: boolean) {
   const helped = t("reports.doseHelped", {
     dose: `${d.medicationName}${d.dose ? ` ${d.dose}` : ""}`,
     answer: d.effect ? t(`labels.effect.${d.effect}`) : t("reports.helpedNotRecorded"),
   });
-  return d.sideEffects ? t("reports.doseSideEffects", { dose: helped, text: d.sideEffects }) : helped;
+  return includeNotes && d.sideEffects ? t("reports.doseSideEffects", { dose: helped, text: d.sideEffects }) : helped;
 }
 
 function Notes({ about, text }: { about?: string; text: string }) {

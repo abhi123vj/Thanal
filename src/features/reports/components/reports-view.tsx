@@ -6,6 +6,7 @@ import { Page } from "@/components/page";
 import { useText } from "@/components/text-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
 import { RangePicker, useRange } from "@/features/insights/components/range-picker";
 import { useToday } from "@/features/insights/components/use-today";
 import { describeRange, rangeWithDays } from "@/features/insights/domain/words";
@@ -13,8 +14,10 @@ import { episodeStats, medicationStats } from "@/features/insights/domain/stats"
 import { useRecords } from "@/features/records/components/records-provider";
 import { useOnline } from "@/features/records/components/use-sync";
 import {
-  checkInsIn, checkInTable, dosesIn, doseTable, episodesIn, episodeTable,
+  checkInsIn, checkInTable, dosesIn, doseTable, episodesFromBefore, episodesIn, episodeTable,
 } from "../domain/tables";
+import { reportChecks } from "../domain/checks";
+import { CheckBeforeSharing } from "./check-before-sharing";
 import { downloadCsv, fileName, printReport } from "./download";
 import { ReportDocument } from "./report-document";
 import "./report.css";
@@ -30,6 +33,8 @@ export function ReportsView() {
   const state = useRange(today);
   const { range, error, months } = state;
   const [includeNotes, setIncludeNotes] = useState(true);
+  /** Kept nowhere: it is only for the page being printed (D-70). */
+  const [name, setName] = useState("");
   const [includeEpisodes, setIncludeEpisodes] = useState(true);
 
   const rangeCheckIns = error ? [] : checkInsIn(checkIns, range);
@@ -82,6 +87,18 @@ export function ReportsView() {
             {t("reports.empty")}
           </p>
         )}
+        <Field label={t("reports.name")} hint={t("reports.nameNote")}>
+          {(props) => (
+            <input
+              {...props}
+              autoComplete="off"
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          )}
+        </Field>
+        {!blocked && <CheckBeforeSharing checks={reportChecks(records, range)} />}
         <div>
           <Button
             size="lg"
@@ -106,7 +123,12 @@ export function ReportsView() {
               onClick={() =>
                 downloadCsv(
                   fileName("episodes", range),
-                  episodeTable(text, episodesIn(episodes, range), customOptions, includeNotes),
+                  episodeTable(
+                    text,
+                    [...episodesFromBefore(episodes, range), ...episodesIn(episodes, range)],
+                    customOptions,
+                    includeNotes,
+                  ),
                 )
               }
             >
@@ -152,6 +174,7 @@ export function ReportsView() {
           records={records}
           range={range}
           months={months}
+          name={name.trim()}
           today={today}
           includeNotes={includeNotes}
           includeEpisodes={includeEpisodes}

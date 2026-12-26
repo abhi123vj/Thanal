@@ -12,7 +12,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { saveCheckIn } from "@/features/check-ins/data/check-ins";
 import { createEpisode, deleteEpisode, updateEpisode } from "@/features/episodes/data/episodes";
 import { endedAt, newEpisode } from "@/features/episodes/domain/episode";
-import { createDose, createMedication } from "@/features/medications/data/medications";
+import { correctDoses, createDose, createMedication } from "@/features/medications/data/medications";
 import { newDose } from "@/features/medications/domain/medication";
 import {
   discardFailures,
@@ -243,3 +243,25 @@ describe("check-ins on two devices", () => {
     );
   });
 });
+
+it("corrects hundreds of logged doses at once, and nothing else about them", async () => {
+  connect(phone);
+  const fields = {
+    name: "Example", category: "acute" as const, usualDose: null, archived: false,
+    startedOn: null, stoppedOn: null,
+  };
+  const medication = createMedication("ana", fields);
+  const doses = Array.from({ length: 450 }, () => {
+    const logged = newDose(medication, new Date("2026-12-01T05:00:00Z"), "Asia/Kolkata", null);
+    return { ...logged, id: createDose("ana", logged) };
+  });
+  await waitForPendingWrites(phone);
+  correctDoses("ana", doses, { name: "Example", category: "preventive" });
+  await waitForPendingWrites(phone);
+  expect(getWriteStatus()).toMatchObject({ outstanding: false });
+  for (const { id } of [doses[0]!, doses[449]!]) {
+    expect((await getDoc(doc(laptop, `users/ana/medicationLogs/${id}`))).data()).toMatchObject({
+      category: "preventive", medicationName: "Example", takenDate: "2026-12-01", effect: null,
+    });
+  }
+}, 60_000);

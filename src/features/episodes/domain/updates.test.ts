@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  endedAt, type Episode, episodeFieldsSchema, type EpisodeUpdate, MAX_UPDATES, newEpisode,
+  endedAt, endedOn, type Episode, episodeFieldsSchema, type EpisodeUpdate, MAX_UPDATES, newEpisode,
 } from "./episode";
 import {
-  emptyUpdate, lastPain, painBefore, previousChoices, putUpdate, removeUpdate, timelineOf, untimedOf,
+  emptyUpdate, hasEntriesAfterEnd, isAfterEnd, lastPain, painBefore, previousChoices, putUpdate,
+  removeUpdate, timelineOf, untimedOf, withTrueWorst,
 } from "./updates";
 
 const zone = "Asia/Kolkata";
@@ -93,6 +94,47 @@ describe("removeUpdate", () => {
     e = { ...e, ...putUpdate(e, pain("a", 8)) };
     e = { ...e, ...putUpdate(e, pain("b", 8, minutes(20))) };
     expect(removeUpdate(e, "b").painPeak).toBe(8);
+  });
+});
+
+describe("removing what an update added", () => {
+  it("takes its own symptoms and places with it, and nothing else", () => {
+    let e = episode({ symptomIds: ["nausea"] });
+    e = { ...e, ...putUpdate(e, { ...emptyUpdate("a", minutes(5)), symptomIds: ["vomiting", "dizziness"], painLocationIds: ["eye_left"] }) };
+    e = { ...e, ...putUpdate(e, { ...emptyUpdate("b", minutes(9)), symptomIds: ["dizziness"] }) };
+    expect(removeUpdate(e, "a")).toMatchObject({ symptomIds: ["nausea", "dizziness"], painLocationIds: [] });
+  });
+});
+
+describe("the worst pain", () => {
+  it("is never below a pain that was noted", () => {
+    const updates = [pain("a", 9), pain("b", 3, minutes(20))];
+    expect(withTrueWorst(episode({ painPeak: 4, updates })).painPeak).toBe(9);
+    expect(withTrueWorst(episode({ painPeak: null, updates })).painPeak).toBe(9);
+    expect(withTrueWorst(episode({ painPeak: 10, updates })).painPeak).toBe(10);
+    // Nothing noted: not recorded stays not recorded.
+    expect(withTrueWorst(episode()).painPeak).toBeNull();
+  });
+});
+
+describe("after the end", () => {
+  const ended = episode({ ...endedAt(minutes(60), zone) });
+  it("allows the minute that a typed end leaves out", () => {
+    expect(isAfterEnd(new Date(minutes(60).getTime() + 59_000), ended)).toBe(false);
+    expect(isAfterEnd(minutes(61), ended)).toBe(true);
+    expect(isAfterEnd(minutes(61), episode())).toBe(false);
+  });
+  it("compares days when only the day is known", () => {
+    const day = episode({ ...endedOn("2026-12-20", null, zone) });
+    expect(isAfterEnd(minutes(300), day)).toBe(false);
+    expect(isAfterEnd(minutes(24 * 60), day)).toBe(true);
+    expect(isAfterEnd(minutes(90), ended, true)).toBe(false);
+  });
+  it("does not count a preventive, which is not taken for the attack", () => {
+    const dose = { takenAt: minutes(120), takenPrecision: "exact", category: "acute" };
+    expect(hasEntriesAfterEnd(ended, [dose])).toBe(true);
+    expect(hasEntriesAfterEnd(ended, [{ ...dose, category: "preventive" }])).toBe(false);
+    expect(hasEntriesAfterEnd({ ...ended, updates: [pain("a", 2, minutes(90))] }, [])).toBe(true);
   });
 });
 

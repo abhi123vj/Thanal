@@ -343,6 +343,22 @@ The reading order is the same as on a phone.
 - **Charts:** the chart library loads only when an "Over time" view is opened; everything else is HTML bars with a table beside them.
 - **Report:** follows the Insights range, can leave out each episode, adds a completeness section, the comparison, severity and duration tables, dose times and pain noted along the way, and says it is not a diagnosis.
 
+## Decisions from the record and report check, 26 December 2026
+
+### D-70 The report says what was recorded, and shows where it cannot be sure (Accepted)
+Every recorded field was followed from the tap to the report. These cases said something else, and changed. No stored field or Security Rule changed.
+- **Worst pain** is never below a pain noted in an update. It is raised when records are read, and a lower answer is refused with the reason. Clearing it returns to the highest one noted.
+- **Left open for over 72 hours:** **It's over** no longer saves "now" as the end, which added days of migraine that never were. The end stays "not known" until the person picks one, or taps **It ended just now**. (Changes D-60.)
+- **Missing ends:** a day count says "at least" and why, beside the figure. Episodes from before the range that are still open are mentioned too.
+- **Removing an update** also removes the symptoms and places only it added. (Changes D-60, where they stayed.)
+- **Medication for attacks** is counted apart from preventive and other medication everywhere: Insights, History, the comparison and the report. A daily preventive used to give "30 days with medication". No limit or threshold is mentioned (MED-10).
+- **Wrong name or category:** editing a medication can also correct the doses already logged, only when asked. Off by default, because a real change must not rewrite history.
+- **Report:** lists episodes from before the range that reach into it; dates each reading taken on a later day; marks what was noted after the recorded end; lists preventives from the person's list even with no dose logged; leaves their single doses out of "Other doses", with a count; and can carry a name, typed for that copy and never stored. Leaving out notes now leaves out side effects too, as they are the person's own words.
+- **After "It's over"** the review asks the worst pain overall, whether each medication helped and the effect on the day. All optional. Home's **Add details** opens the same review, and also looks for these two answers.
+- **Check before sharing**, on the report page and never on paper, links to what contradicts itself or is missing. The report can be shared as it is.
+- **Kept true by tests:** `report-document.test.tsx` lists every field of an episode and a dose with where the report shows it, so a new field does not compile until it is placed. It also compares the report with a separate count of made-up histories.
+- **Consent text** said Thanal does not use the Google name and photo, but Home and Settings show them. The text is corrected. `CONSENT_VERSION` is unchanged: what is stored and why did not change.
+
 ## Open questions
 
 | ID | Question | Working default | Needed by |

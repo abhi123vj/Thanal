@@ -216,6 +216,12 @@ test("ending, correcting an estimated end, and reviewing", async ({ page }) => {
   await expect(page.getByText(/^Ended (\d+ \w+, )?about \d\d:\d\d\./)).toBeVisible();
   await press(page, "Not sure when");
   await expect(page.getByText("Ended. The time is not recorded.")).toBeVisible();
+  // What only makes sense once it has passed, and all of it optional (D-70).
+  await press(page, "Stayed in bed");
+  await press(page, "8, severe");
+  await expect(page.getByRole("definition").filter({ hasText: "8, severe" })).toBeVisible();
+  await shot(page, "08-questions");
+  await expectNoSidewaysScroll(page);
   await page.getByRole("link", { name: "Done" }).click();
   await expect(page).toHaveURL(/\/home$/);
   await expect(cards(page)).toHaveCount(0);

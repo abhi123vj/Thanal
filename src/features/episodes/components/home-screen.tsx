@@ -35,7 +35,7 @@ const NOTHING_MARKED: ReadonlySet<string> = new Set();
 
 export function HomeScreen() {
   const { t } = useText();
-  const { userId, episodes, isComplete } = useRecords();
+  const { userId, episodes, doses, isComplete } = useRecords();
   const [now, setNow] = useNow();
   const router = useRouter();
   const [loggingDose, setLoggingDose] = useState(false);
@@ -69,7 +69,7 @@ export function HomeScreen() {
   const ongoing = episodes.filter((e) => e.status === "ongoing");
   const cards = episodes.filter((e) => e.status === "ongoing" || endedHere.includes(e.id));
   const toComplete =
-    promptDismissed || cards.length > 0 ? null : episodeToComplete(episodes, now);
+    promptDismissed || cards.length > 0 ? null : episodeToComplete(episodes, now, doses);
 
   const today = localDateOf(now, deviceTimeZone());
   // After a first episode the panels appear, but only after the next frame.

@@ -1,3 +1,4 @@
+import { localDateOf } from "@/lib/dates";
 import type { Episode, EpisodeFields, EpisodeUpdate } from "./episode";
 import { MAX_UPDATES } from "./episode";
 
@@ -23,10 +24,45 @@ export const isEmptyUpdate = (u: EpisodeUpdate) =>
 
 export const byTime = (a: { at: Date }, b: { at: Date }) => a.at.getTime() - b.at.getTime();
 
-const highest = (updates: readonly EpisodeUpdate[]) =>
+/** The highest pain noted in any update. null when none has a pain. */
+export const highestNoted = (updates: readonly EpisodeUpdate[]) =>
   updates.reduce<number | null>(
     (max, u) => (u.pain === null ? max : max === null ? u.pain : Math.max(max, u.pain)),
     null,
+  );
+
+/**
+ * The worst pain can never be below a pain that was noted (D-70). Records from
+ * before this rule may break it, so it is applied whenever records are read.
+ */
+export function withTrueWorst<E extends Pick<EpisodeFields, "updates" | "painPeak">>(episode: E): E {
+  const noted = highestNoted(episode.updates);
+  return noted === null || (episode.painPeak !== null && episode.painPeak >= noted)
+    ? episode
+    : { ...episode, painPeak: noted };
+}
+
+type End = Pick<EpisodeFields, "endAt" | "endDate" | "endPrecision" | "timeZone">;
+
+/** Whether something was noted, or taken, after the time the episode ended. */
+export function isAfterEnd(at: Date, end: End, dateOnly = false): boolean {
+  if (!end.endDate) return false;
+  return dateOnly || !end.endAt || end.endPrecision === "dateOnly"
+    ? localDateOf(at, end.timeZone) > end.endDate
+    : // An end that was typed is only to the minute.
+      at.getTime() - end.endAt.getTime() >= 60_000;
+}
+
+/** The end and what was recorded cannot both be right. */
+export const hasEntriesAfterEnd = (
+  episode: Pick<EpisodeFields, "updates"> & End,
+  doses: readonly { takenAt: Date; takenPrecision: string; category: string }[],
+): boolean =>
+  episode.updates.some((u) => isAfterEnd(u.at, episode)) ||
+  doses.some(
+    (d) =>
+      d.category !== "preventive" &&
+      isAfterEnd(d.takenAt, episode, d.takenPrecision === "dateOnly"),
   );
 
 const union = (a: readonly string[], b: readonly string[]) => [...new Set([...a, ...b])];
@@ -44,7 +80,7 @@ function nextPeak(
   const cameFromIt =
     was !== null && peak === was && !others.some((u) => u.pain !== null && u.pain >= was);
   if (cameFromIt) {
-    return highest(after ? [...others, after] : others);
+    return highestNoted(after ? [...others, after] : others);
   }
   if (now === null) return peak;
   return peak === null ? now : Math.max(peak, now);
@@ -74,15 +110,22 @@ export function putUpdate(episode: Summary, update: EpisodeUpdate): Changes {
   };
 }
 
-/** Removes one update. What it added to the episode's lists stays there. */
+/**
+ * Removes one update, with the symptoms and places that only it added. An
+ * update lists only what was new when it was made, so nothing else is lost.
+ */
 export function removeUpdate(episode: Summary, id: string): Changes {
   const before = episode.updates.find((u) => u.id === id);
   const others = episode.updates.filter((u) => u.id !== id);
+  const without = (field: "symptomIds" | "painLocationIds") =>
+    episode[field].filter(
+      (item) => !before?.[field].includes(item) || others.some((u) => u[field].includes(item)),
+    );
   return {
     updates: others,
     painPeak: before ? nextPeak(episode.painPeak, before, undefined, others) : episode.painPeak,
-    symptomIds: episode.symptomIds,
-    painLocationIds: episode.painLocationIds,
+    symptomIds: without("symptomIds"),
+    painLocationIds: without("painLocationIds"),
   };
 }
 

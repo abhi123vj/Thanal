@@ -38,7 +38,8 @@ export function insightsFor(
     stats: episodeStats(episodes, range, checkIns),
     sides: sidesOf(episodes, range),
     medication: medicationStats(doses, range),
-    medicationMonths: medicationMonths(doses, range),
+    /** Medication for attacks only (D-70). */
+    medicationMonths: medicationMonths(doses.filter((d) => d.category === "acute"), range),
     checkIn: checkInStats(checkIns, episodes, range),
     /** Episodes that start in the range and have a dose logged for them. */
     recordedMedication: episodes.filter((e) => within(e.startDate, range) && withDose.has(e.id))

@@ -115,12 +115,21 @@ it("asks about a long episode, and stays quiet for a day after Still going", () 
   expect(screen.getByText("Is this still going on?")).toBeTruthy();
 });
 
+it("does not guess the end of an episode left open for days", () => {
+  records.episodes = [episode("a", startedAt(new Date(Date.now() - 80 * 3_600_000), zone))];
+  render(<HomeScreen />);
+  fireEvent.click(button("It's over"));
+  expect(lastChange()).toMatchObject({ status: "ended", endAt: null });
+  fireEvent.click(button("It ended just now"));
+  expect(lastChange()).toMatchObject({ status: "ended", endPrecision: "exact" });
+});
+
 it("offers details for one episode at most, once a visit", () => {
   const ended = { status: "ended" as const };
   records.episodes = [episode("a", ended), episode("b", ended)];
   render(<HomeScreen />);
   const prompt = screen.getByRole("region", { name: /Add details/ });
-  expect(within(prompt).getByRole("link").getAttribute("href")).toBe("/episodes/a");
+  expect(within(prompt).getByRole("link").getAttribute("href")).toBe("/track?id=a");
   fireEvent.click(button("Don't ask for this one"));
   expect(lastChange()).toEqual({ detailsDismissed: true });
   expect(screen.queryByRole("region", { name: /Add details/ })).toBeNull();

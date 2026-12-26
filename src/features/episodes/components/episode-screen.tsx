@@ -46,7 +46,7 @@ import { LocationPicker } from "./head-map";
 import { ImpactPicker } from "./impact-picker";
 import { NotesField } from "./notes-field";
 import { Section, SectionGroup } from "./section";
-import { SeverityPicker } from "./severity-picker";
+import { WorstPainPicker } from "./severity-picker";
 import { TimeEditor, zoneName } from "./time-editor";
 import { Timeline } from "./timeline";
 import { trackHref } from "./track-href";
@@ -148,7 +148,7 @@ function EpisodeDetails({
             value={episode.painPeak === null ? null : severityText(text, episode.painPeak)}
           >
             <p className="mb-3">{t("episode.severityNote")}</p>
-            <SeverityPicker value={episode.painPeak} onChange={(painPeak) => save({ painPeak })} />
+            <WorstPainPicker episode={episode} save={save} />
           </Section>
           <Section
             title={t("episode.impact")}

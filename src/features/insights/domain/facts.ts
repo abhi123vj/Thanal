@@ -16,13 +16,25 @@ export function episodeFacts(text: Text, stats: EpisodeStats): Fact[] {
   const { t } = text;
   const { episodes, severity, duration, startedBefore, checkInOnlyDays } = stats;
   const min = MIN_FOR_AVERAGE;
+  /** Without an end only the first day is counted, so the figure may be too low. */
+  const atLeast = (count: number) => (count > 0 ? t("facts.atLeast", { count }) : null);
   const outOfTen = (count: number) => t("facts.outOfTen", { count, total: episodes });
   return [
-    { name: t("insights.migraineDays"), value: String(stats.migraineDays), basis: null },
+    {
+      name: t("insights.migraineDays"),
+      value: String(stats.migraineDays),
+      basis: atLeast(stats.migraineStartDayOnly),
+    },
     {
       name: t("insights.headacheDays"),
       value: String(stats.headacheDays),
-      basis: checkInOnlyDays > 0 ? t("facts.fromCheckIns", { count: checkInOnlyDays }) : null,
+      basis:
+        [
+          atLeast(stats.startDayOnly),
+          checkInOnlyDays > 0 && t("facts.fromCheckIns", { count: checkInOnlyDays }),
+        ]
+          .filter(Boolean)
+          .join("; ") || null,
     },
     {
       name: t("insights.episodes"),
@@ -74,15 +86,38 @@ export function timeFact(text: Text, time: RecordedTime, episodes: number): Fact
       };
 }
 
-export const medicationFacts = ({ t }: Text, stats: MedicationStats): Fact[] => [
-  { name: t("facts.medicationDays"), value: String(stats.days), basis: null },
-  { name: t("facts.doses"), value: String(stats.doses), basis: null },
-];
+/**
+ * Medication for attacks leads and is never added to the rest: a preventive
+ * taken every day would hide how often attacks were treated (D-70).
+ */
+export function medicationFacts({ t }: Text, { doses, categories }: MedicationStats): Fact[] {
+  const { acute } = categories;
+  const none = doses === 0 ? t("facts.noDoses") : null;
+  return [
+    { name: t("facts.medicationDays"), value: String(acute.days), basis: none },
+    { name: t("facts.doses"), value: String(acute.doses), basis: null },
+    ...(["preventive", "other"] as const)
+      .filter((category) => categories[category].doses > 0)
+      .map((category) => ({
+        name: t(`facts.${category}Doses`),
+        value: t("units.dosesOnDays", categories[category]),
+        basis: null,
+      })),
+  ];
+}
 
 /** How open episodes are counted (D-06), and how many that affects. */
-export function startDayNote({ t }: Text, affected: number): string {
-  const rule = t("facts.startDayRule");
-  return affected === 0 ? rule : `${rule} ${t("facts.startDayApplies", { count: affected })}`;
+export function startDayNote(
+  { t }: Text,
+  { startDayOnly, openFromBefore }: Pick<EpisodeStats, "startDayOnly" | "openFromBefore">,
+): string {
+  return [
+    t("facts.startDayRule"),
+    startDayOnly > 0 && t("facts.startDayApplies", { count: startDayOnly }),
+    openFromBefore > 0 && t("facts.openFromBefore", { count: openFromBefore }),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** "3.4 out of 5, from 6 check-ins", or what is still missing. */

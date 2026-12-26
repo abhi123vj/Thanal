@@ -122,7 +122,7 @@ This episode ran from 22:00 to about 02:30 local time, so it counts for both 20 
 - `start_date` is not after today in `time_zone`.
 - For exact and approximate times, the local date matches the instant in `time_zone`.
 - Every symptom ID is built in or belongs to this user. At most 50.
-- An update never changes an earlier one. `painPeak` rises with a higher update and never falls by itself (D-60). The rules check only that `updates` is a list of at most 100; the app checks each entry.
+- An update never changes an earlier one. `painPeak` rises with a higher update and never falls by itself (D-60). It is raised to the highest update when records are read, as older records may hold a lower one (D-70). The rules check only that `updates` is a list of at most 100; the app checks each entry.
 - The UI asks for confirmation above 72 hours. There is no maximum length, because some headaches last for months.
 
 ## medications
@@ -164,7 +164,7 @@ This episode ran from 22:00 to about 02:30 local time, so it counts for both 20 
 | `notes` | text | Nullable | At most 500 characters |
 | `side_effects` | text | v1.1 | At most 500 characters |
 
-**Relationships:** one medication, and optionally one episode. The name and category are copied so that renaming a medication does not rewrite history.
+**Relationships:** one medication, and optionally one episode. The name and category are copied so that renaming a medication does not rewrite history. They change only when the person asks to correct past doses (D-70).
 
 ```json
 {

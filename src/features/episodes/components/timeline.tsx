@@ -23,7 +23,7 @@ import {
   type Episode, type EpisodeFields, type EpisodeUpdate, MAX_UPDATE_NOTE,
 } from "../domain/episode";
 import {
-  painBefore, putUpdate, removeUpdate, type TimelineEntry, timelineOf, untimedOf,
+  hasEntriesAfterEnd, painBefore, putUpdate, removeUpdate, type TimelineEntry, timelineOf, untimedOf,
 } from "../domain/updates";
 
 type Save = (changes: Partial<EpisodeFields>) => void;
@@ -138,6 +138,9 @@ export function Timeline({
           </li>
         ))}
       </ol>
+      {hasEntriesAfterEnd(episode, own) && (
+        <p className="mt-4 rounded-xl bg-info p-3">{t("episode.afterEndNote")}</p>
+      )}
       {review && episode.status === "ongoing" && (
         <p className="mt-4 pl-12 font-medium">{t("episode.stillOngoing")}</p>
       )}
@@ -340,7 +343,7 @@ function UpdateText({
   );
 }
 
-/** Time, pain and note. What an update added to the episode stays there. */
+/** Time, pain and note. Its symptoms and places go only when the update is removed. */
 function UpdateEditor({
   update,
   timeZone,
