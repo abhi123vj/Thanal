@@ -63,7 +63,13 @@ npx firebase-tools deploy --only firestore:rules --project <project-id>
 
 ## Releasing
 
-`main` is production. Merging into it deploys to https://thanal-eight.vercel.app.
+`main` is production. Merging into it deploys to https://thanal.4bh1.com.
+
+The older addresses redirect there: `thanal-eight.vercel.app` through a domain setting in Vercel, and `thanal.web.app` through Firebase Hosting. The Hosting redirect is in `hosting/firebase.json` and needs deploying only when that file changes:
+
+```bash
+npx firebase-tools deploy --only hosting --config hosting/firebase.json --project thanal-f4336
+```
 
 1. Branch from an up-to-date `main`, commit, and push the branch.
 2. Open a pull request. CI runs the type check, lint, unit, integration and end-to-end tests, and Vercel builds a preview.
