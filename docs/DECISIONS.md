@@ -370,6 +370,14 @@ Every recorded field was followed from the tap to the report. These cases said s
 - **Not yet:** noting a sign as it happens, with no attack; and own signs. A new kind of own option would show as unreadable in app versions still open.
 - **Order of release:** deploy the rules before the app. Until then an answer here is refused. Starting an episode is not affected, as the field is written only once answered.
 
+## Decision on the default theme, 27 December 2026
+
+### D-72 Thanal starts in the light theme (Accepted)
+- **Decision:** the owner chose light as the default, whatever the device is set to. It followed the device before.
+- **Changing it:** one tap on the sun or moon on each page, or Settings, where "Same as this device" stays available. A choice made before signing up carries into the new account.
+- **Existing accounts keep what they have.** Their profile says `system` whether or not they chose it, so changing it could turn a screen bright for someone who relies on dark.
+- **Trade-off:** someone with a dark device sees a light page first, which can hurt during an attack. The switch is therefore on the public front page too.
+
 ## Open questions
 
 | ID | Question | Working default | Needed by |

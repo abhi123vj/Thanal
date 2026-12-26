@@ -7,6 +7,8 @@ const PASSWORD = "correct-horse";
 const DARK = "rgb(26, 26, 22)";
 const LIGHT = "rgb(244, 239, 230)";
 
+// A new account keeps what its device shows (playwright.config.ts).
+const newTheme = (colorScheme: string | null | undefined) => (colorScheme === "dark" ? "system" : "light");
 const newEmail = () => `e2e-${crypto.randomUUID()}@example.com`;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 // The front page, by its main call to action.
@@ -189,7 +191,16 @@ test("the theme is kept, before the first paint and on another device", async ({
   await expect(page.locator("html")).not.toHaveAttribute("data-theme");
 });
 
-test("the downloaded file has every record, even unreadable ones", async ({ page }) => {
+test("a page dimmed before signing up stays dark in the new account", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("thanal-theme", "dark"));
+  const user = await signUp(page);
+  await agree(page);
+  await expect.poll(() => profileFieldOnServer(user, "theme")).toBe("dark");
+  await expect(page.locator("body")).toHaveCSS("background-color", DARK);
+});
+
+test("the downloaded file has every record, even unreadable ones", async ({ page, colorScheme }) => {
   const user = await startAsNewUser(page);
   await seed(user, "episodes", [episode("Bright <light>")]);
   await seed(user, "medications", [{ id: "m1", fromTheFuture: "kept" }]);
@@ -203,7 +214,7 @@ test("the downloaded file has every record, even unreadable ones", async ({ page
   expect(file).toMatchObject({
     complete: true,
     email: user.email,
-    profile: { theme: "system" },
+    profile: { theme: newTheme(colorScheme) },
     records: {
       episodes: [
         {
@@ -251,11 +262,11 @@ test("signing out offline warns about unsent changes, then clears the device", a
   expect(await localCopies(page)).toBe(0);
 });
 
-test("signing out with nothing unsent works offline", async ({ page, context }) => {
+test("signing out with nothing unsent works offline", async ({ page, context, colorScheme }) => {
   const user = await startAsNewUser(page);
   // Until the consent is stored, the app rightly warns about it. The browser
   // hears that it was stored a moment after the server has it.
-  await expect.poll(() => profileFieldOnServer(user, "theme")).toBe("system");
+  await expect.poll(() => profileFieldOnServer(user, "theme")).toBe(newTheme(colorScheme));
   await page.waitForTimeout(500);
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByRole("link", { name: "Account and security" }).click();

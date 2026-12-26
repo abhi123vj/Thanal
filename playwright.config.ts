@@ -1,9 +1,21 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+
+// Thanal starts light on every device (D-72). The dark projects follow the
+// device instead, or nothing would test the dark theme.
+const followDevice = {
+  cookies: [],
+  origins: [
+    { origin: new URL(baseURL).origin, localStorage: [{ name: "thanal-theme", value: "system" }] },
+  ],
+};
+
 const phone = (colorScheme: "light" | "dark") => ({
   ...devices["Desktop Chrome"],
   viewport: { width: 320, height: 640 },
   colorScheme,
+  ...(colorScheme === "dark" && { storageState: followDevice }),
 });
 
 // scripts/e2e.sh starts the built image and sets E2E_BASE_URL.
@@ -13,7 +25,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+    baseURL,
     trace: "retain-on-failure",
   },
   projects: [

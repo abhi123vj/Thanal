@@ -10,6 +10,7 @@ import { giveConsent } from "../data/profile";
 import { CONSENT_VERSION } from "../domain/profile";
 import { DeleteAccount } from "./delete-account";
 import { SignOut } from "./sign-out";
+import { deviceTheme } from "./theme";
 
 export function WelcomeForm() {
   const { userId, status, profile } = useRecords();
@@ -26,7 +27,7 @@ export function WelcomeForm() {
     setBusy(true);
     // The account may have been deleted on another device. A session outlives
     // it for a while, and would create records that nobody could reach.
-    if ((await checkAccount()) !== "gone") giveConsent(userId, profile);
+    if ((await checkAccount()) !== "gone") giveConsent(userId, profile, deviceTheme());
     setBusy(false);
   }
 

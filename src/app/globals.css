@@ -45,7 +45,7 @@
   --card-shadow: light-dark(rgb(70 58 36 / 0.08), rgb(0 0 0 / 0.3));
 }
 
-/* The theme setting. Without it, the system decides. */
+/* The theme setting: light until chosen. "Same as this device" sets neither. */
 :root[data-theme="light"],
 [data-scheme="light"] {
   color-scheme: light;
