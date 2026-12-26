@@ -21,7 +21,7 @@ async function startAndOpen(page: Page) {
 test("record location on the map by keyboard, and the other v1.1 details", async ({ page }) => {
   await startAsNewUser(page);
   await startAndOpen(page);
-  for (const title of ["Pain location", "What the pain was like", "Aura", "Possible triggers", "Other relief"]) {
+  for (const title of ["Pain location", "What the pain was like", "Signs before it began", "Aura", "Possible triggers", "Other relief"]) {
     await expect(section(page, title)).toContainText("Not recorded");
   }
 
@@ -43,6 +43,15 @@ test("record location on the map by keyboard, and the other v1.1 details", async
 
   await open(page, "What the pain was like");
   await page.getByRole("button", { name: "Throbbing or pulsing", exact: true }).click();
+
+  await open(page, "Signs before it began");
+  const signs = section(page, "Signs before it began");
+  await signs.getByRole("button", { name: "Yes", exact: true }).click();
+  await signs.getByRole("button", { name: "Yawning a lot" }).click();
+  await signs.getByRole("button", { name: "1 to 6 hours before" }).click();
+  await expectNoSidewaysScroll(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await signs.getByRole("button", { expanded: true }).first().click();
 
   await open(page, "Aura");
   await page.getByRole("button", { name: "Yes", exact: true }).click();
@@ -68,11 +77,13 @@ test("record location on the map by keyboard, and the other v1.1 details", async
   await page.reload();
   await expect(section(page, "Pain location")).toContainText("Forehead, Left temple");
   await expect(section(page, "What the pain was like")).toContainText("Throbbing");
+  await expect(signs).toContainText("Yes: Yawning a lot. First sign: 1 to 6 hours before");
   await expect(section(page, "Possible triggers")).toContainText("Stress");
   await expect(section(page, "Other relief")).toContainText("Dark room, helped: a little");
 
   // Insights call them possible triggers, recorded alongside.
   await page.goto("/insights");
+  await expect(section(page, "Signs before it began")).toContainText("Yawning a lot");
   const triggers = page.getByRole("region", { name: "Possible triggers" });
   await expect(triggers).toContainText("not what caused an attack");
   await expect(triggers).toContainText(/Stress\s*1 of 1/);

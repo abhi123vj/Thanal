@@ -20,6 +20,7 @@ import { type Episode, EPISODE_TYPES, startedAt, STILL_GOING } from "../domain/e
 import {
   askedAbout, endNow, endText, episodeName, isLong, soFarText, startText, timeProblem,
 } from "../domain/home";
+import { WarningPicker } from "./detail-pickers";
 import { EarlierPicker } from "./earlier-picker";
 import { HeadPreview } from "./head-figure";
 import {
@@ -310,6 +311,10 @@ function Review({
           <div>
             <h3 className="mb-2 font-semibold">{t("track.impactQuestion")}</h3>
             <ImpactPicker value={episode.impact} onChange={(impact) => save({ impact })} />
+          </div>
+          <div>
+            <h3 className="mb-2 font-semibold">{t("episode.warningQuestion")}</h3>
+            <WarningPicker value={episode.warning} onChange={(warning) => save({ warning })} />
           </div>
         </div>
         <dl className="mt-5 grid gap-3">

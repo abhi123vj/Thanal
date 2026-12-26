@@ -52,7 +52,7 @@ Navigation (at the bottom on a phone, at the side on a desktop) has four items: 
 
 1. While an episode is ongoing, `/home` leads with "Migraine since 14:32", **Update** (its workspace) and **It's over**. **Start another** is a smaller action below.
 2. In the workspace, the timeline lists the start, each update and each dose by time. **Edit** on an update changes its time, pain or note, or removes it; on a dose it opens the dose; on the start it offers **Started earlier?**
-3. **It's over**, on Home or in the workspace, ends the episode now, or leaves the end open to answer if it has been open for over 72 hours (D-70). The workspace then shows a review: the end with **Ended earlier?** and **Not sure when**, three optional questions (the worst pain, whether medication helped, the effect on the day), a summary, **Undo**, **Done** and **Add more details**.
+3. **It's over**, on Home or in the workspace, ends the episode now, or leaves the end open to answer if it has been open for over 72 hours (D-70). The workspace then shows a review: the end with **Ended earlier?** and **Not sure when**, four optional questions (the worst pain, whether medication helped, the effect on the day, signs noticed before it began), a summary, **Undo**, **Done** and **Add more details**.
 4. After 72 hours, the card asks "Is this still going on?" with **Still going** and **It's over**. Nothing closes automatically. **Still going** hides the question on that device for 24 hours.
 
 With several ongoing episodes, each has its own card and its own workspace, newest first.
@@ -60,7 +60,7 @@ With several ongoing episodes, each has its own card and its own workspace, newe
 ## 4. Add detail or fix a record [EP-1, 6, 7, 8, 9]
 
 1. Open an episode from Home, the calendar or the list.
-2. Sections in four groups: the attack (time, type, severity, updates, impact), what it felt like (pain location, kind of pain, symptoms, aura, possible triggers), what helped (medication, other relief) and notes. Each is closed until needed and shows its current value or "Not recorded".
+2. Sections in four groups: the attack (time, type, severity, updates, impact), what it felt like (pain location, kind of pain, symptoms, signs before it began, aura, possible triggers), what helped (medication, other relief) and notes. Each is closed until needed and shows its current value or "Not recorded".
 3. Changes save as they are made. Notes save after a pause in typing and when the field loses focus.
 4. Start and end are saved together, and only when valid. Until then the error appears beside the field and the stored value is unchanged.
 

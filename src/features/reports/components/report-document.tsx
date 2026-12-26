@@ -2,7 +2,7 @@
 
 import { useText } from "@/components/text-provider";
 import {
-  describeDuration, describeEnd, describeStart,
+  describeDuration, describeEnd, describeStart, describeWarning,
 } from "@/features/episodes/domain/describe";
 import { type Episode, IMPACTS, severityBand } from "@/features/episodes/domain/episode";
 import { PainMap } from "@/features/insights/components/pain-map";
@@ -12,6 +12,7 @@ import { ComparisonTable } from "@/features/insights/components/comparison-table
 import { DurationTable } from "@/features/insights/components/duration-card";
 import { RecordedList } from "@/features/insights/components/recorded-list";
 import { SeverityMonths, SeverityTable } from "@/features/insights/components/severity-card";
+import { hasWarningAnswers, WarningList } from "@/features/insights/components/warning-list";
 import { SideList } from "@/features/insights/components/where-card";
 import {
   checkInFacts, episodeFacts, type Fact, medicationFacts, scaleFact, startDayNote,
@@ -91,6 +92,7 @@ export function ReportDocument({
         t("reports.locationLine", { value: names(e.painLocationIds, locationLabel) }),
       e.painQualityIds.length > 0 &&
         t("reports.painWas", { value: names(e.painQualityIds, qualityLabel) }),
+      e.warning && t("reports.warningLine", { value: describeWarning(text, e) ?? "" }),
       e.aura &&
         t("reports.auraLine", {
           value: `${t(`labels.auraAnswer.${e.aura.present}`)}${
@@ -306,6 +308,13 @@ export function ReportDocument({
             }))}
           />
           <SideList sides={insights.sides} total={stats.locations.answered} />
+        </section>
+      )}
+
+      {hasWarningAnswers(stats.warnings) && (
+        <section className="keep-together">
+          <h2>{t("episode.warning")}</h2>
+          <WarningList warnings={stats.warnings} bars={false} />
         </section>
       )}
 

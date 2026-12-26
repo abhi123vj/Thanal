@@ -60,6 +60,7 @@ Priority: **P0** the release cannot ship without it. **P1** expected, may slip i
 | EP-12 | Record pain characteristics, such as throbbing or pressing | v1.1 | P1 |
 | EP-13 | Record aura presence and type | v1.1 | P1 |
 | EP-14 | Record relief methods and whether each helped | v1.1 | P1 |
+| EP-15 | Record whether any signs were noticed before an episode, which, and how long before the first came. Counted, never called a prediction (D-71) | v1.7 | P1 |
 
 ## Medications
 

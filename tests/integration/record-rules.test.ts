@@ -44,7 +44,7 @@ type Case = {
   optional?: string[];
 };
 
-/** What v1.1 to v1.5 added. Records from v1.0 lack them, and stay valid. */
+/** What v1.1 to v1.7 added. Records from v1.0 lack them, and stay valid. */
 const episodeDetails = {
   updates: [
     {
@@ -57,6 +57,7 @@ const episodeDetails = {
   triggerIds: ["stress", "3f0c1c0e-6f0f-4c39-9a55-0d8e4b8f7a21"],
   aura: { present: "yes", typeIds: ["visual"] },
   reliefMethods: [{ id: "dark_room", helped: "some" }],
+  warning: { present: "yes", signIds: ["yawning"], lead: "1h_to_6h" },
 };
 
 const cases: Record<(typeof COLLECTIONS)[number], Case> = {
@@ -79,7 +80,7 @@ const cases: Record<(typeof COLLECTIONS)[number], Case> = {
       ...episodeDetails,
     },
     optional: Object.keys(episodeDetails),
-    change: { painPeak: 0, aura: null },
+    change: { painPeak: 0, aura: null, warning: null },
     refused: [
       ["an unknown type", { type: "cluster" }],
       ["severity above 10", { painPeak: 11 }],
@@ -106,6 +107,12 @@ const cases: Record<(typeof COLLECTIONS)[number], Case> = {
       ["an aura without its types", { aura: { present: "yes" } }],
       ["an aura with an unknown field", { aura: { present: "no", typeIds: [], when: 1 } }],
       ["an aura that is not a map", { aura: "yes" }],
+      ["an unknown answer about signs", { warning: { present: "maybe", signIds: [], lead: null } }],
+      ["signs without how long before", { warning: { present: "yes", signIds: [] } }],
+      ["an unknown time before", { warning: { present: "yes", signIds: [], lead: "soon" } }],
+      ["signs with an unknown field", { warning: { present: "no", signIds: [], lead: null, x: 1 } }],
+      ["too many signs", { warning: { present: "yes", signIds: Array(31).fill("x"), lead: null } }],
+      ["signs that are not a map", { warning: "yes" }],
       ["too many relief methods", { reliefMethods: Array(31).fill({ id: "rest", helped: null }) }],
       ["too many updates", { updates: Array(101).fill({ id: "u", pain: 1 }) }],
       ["updates that are not a list", { updates: { pain: 4 } }],

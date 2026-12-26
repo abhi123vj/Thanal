@@ -3,7 +3,7 @@ import type { Text } from "@/lib/i18n";
 import { durationOf, type Episode, type Precision } from "../../episodes/domain/episode";
 import type { Dose } from "../../medications/domain/medication";
 import { type CustomOption, optionLabel, symptomLabel } from "../../options/domain/options";
-import { auraTypeLabel, locationLabel, qualityLabel } from "../../episodes/domain/details";
+import { auraTypeLabel, locationLabel, qualityLabel, warningSignLabel } from "../../episodes/domain/details";
 import type { CheckIn } from "../../check-ins/domain/check-in";
 import type { DateRange } from "../../insights/domain/ranges";
 import type { Cell } from "./csv";
@@ -48,7 +48,8 @@ export function episodeTable(
     t("episode.endDate"), t("episode.endTime"), t("csv.endPrecision"), t("csv.timeZone"),
     t("csv.status"), t("common.type"), t("csv.durationMinutes"), t("csv.severity"),
     t("episode.symptoms"), t("reports.dailyActivity"), t("episode.location"),
-    t("episode.quality"), t("episode.aura"), t("episode.auraKind"), t("episode.triggers"),
+    t("episode.quality"), t("episode.aura"), t("episode.auraKind"),
+    t("episode.warning"), t("episode.warningKind"), t("csv.warningFirst"), t("episode.triggers"),
     t("episode.relief"), ...(includeNotes ? [t("common.notes")] : []), t("csv.painUpdates"),
     ...(includeNotes ? [t("csv.updateNotes")] : []),
   ];
@@ -78,6 +79,9 @@ export function episodeTable(
       e.painQualityIds.map((id) => qualityLabel(text, id)).join("; "),
       e.aura && t(`labels.auraAnswer.${e.aura.present}`),
       e.aura?.typeIds.map((id) => auraTypeLabel(text, id)).join("; ") ?? "",
+      e.warning && t(`labels.warningAnswer.${e.warning.present}`),
+      e.warning?.signIds.map((id) => warningSignLabel(text, id)).join("; ") ?? "",
+      e.warning?.lead ? t(`labels.warningLead.${e.warning.lead}`) : null,
       e.triggerIds.map((id) => optionLabel(text, "trigger", id, customOptions)).join("; "),
       reliefText(text, e, customOptions),
       ...(includeNotes ? [e.notes] : []),

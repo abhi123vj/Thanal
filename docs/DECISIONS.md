@@ -359,6 +359,17 @@ Every recorded field was followed from the tap to the report. These cases said s
 - **Kept true by tests:** `report-document.test.tsx` lists every field of an episode and a dose with where the report shows it, so a new field does not compile until it is placed. It also compares the report with a separate count of made-up histories.
 - **Consent text** said Thanal does not use the Google name and photo, but Home and Settings show them. The text is corrected. `CONSENT_VERSION` is unchanged: what is stored and why did not change.
 
+## Decision on signs before an attack, 26 December 2026
+
+### D-71 Signs before an attack are asked about afterwards, and never called a prediction (Accepted)
+- **Why:** some people notice changes, such as yawning, a stiff neck or flashes, in the hours or days before. Seeing their own usual signs together can help them recognise one.
+- **What is stored:** `warning` on the episode: yes, no or not sure; which signs, from a fixed list; and roughly how long before the start the first came. Everything is optional, and "no" is kept apart from "not recorded".
+- **When it is asked:** in the review after **It's over**, and on the episode page. Never during an attack. Home does not ask for it again.
+- **Aura stays its own answer.** Flashes and tingling are in the list because people look for them there, but neither answer fills in the other. "Check before sharing" points out an episode with "no aura" and flashes.
+- **What it cannot say:** only signs before a recorded episode are known. Days with a sign and no attack are not recorded, so Insights and the report give counts, and say that this does not show a sign leads to an attack. No advice follows from a sign, on medication or anything else (MED-10).
+- **Not yet:** noting a sign as it happens, with no attack; and own signs. A new kind of own option would show as unreadable in app versions still open.
+- **Order of release:** deploy the rules before the app. Until then an answer here is refused. Starting an episode is not affected, as the field is written only once answered.
+
 ## Open questions
 
 | ID | Question | Working default | Needed by |

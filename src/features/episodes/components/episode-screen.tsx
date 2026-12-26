@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Activity, Armchair, Clock, Eye, Gauge, Leaf, ListChecks, MapPin, NotebookPen, Pill,
+  Activity, Armchair, BellRing, Clock, Eye, Gauge, Leaf, ListChecks, MapPin, NotebookPen, Pill,
   Search, Shapes,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,7 +25,9 @@ import { useOnline } from "@/features/records/components/use-sync";
 import { deviceTimeZone } from "@/lib/dates";
 import type { Text } from "@/lib/i18n";
 import { deleteEpisode, updateEpisode } from "../data/episodes";
-import { describeDuration, describeEnd, describeStart, severityText } from "../domain/describe";
+import {
+  describeDuration, describeEnd, describeStart, describeWarning, severityText,
+} from "../domain/describe";
 import {
   type Episode,
   type EpisodeFields,
@@ -40,7 +42,7 @@ import {
 } from "../domain/details";
 import { hasSameClock } from "../domain/time-form";
 import { useBackLink } from "./back-link";
-import { AuraPicker, ListPicker, ReliefPicker } from "./detail-pickers";
+import { AuraPicker, ListPicker, ReliefPicker, WarningPicker } from "./detail-pickers";
 import { HeadPreview } from "./head-figure";
 import { LocationPicker } from "./head-map";
 import { ImpactPicker } from "./impact-picker";
@@ -211,6 +213,14 @@ function EpisodeDetails({
             >
               {t("common.changeList")}
             </Link>
+          </Section>
+          <Section
+            title={t("episode.warning")}
+            icon={BellRing}
+            value={describeWarning(text, episode)}
+          >
+            <p className="mb-3">{t("episode.warningNote")}</p>
+            <WarningPicker value={episode.warning} onChange={(warning) => save({ warning })} />
           </Section>
           <Section title={t("episode.aura")} icon={Eye} value={describeAura(text, episode)}>
             <p className="mb-3">{t("episode.auraNote")}</p>

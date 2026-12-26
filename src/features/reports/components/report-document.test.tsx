@@ -54,6 +54,7 @@ describe("every recorded field reaches the report and the spreadsheet", () => {
     painPeak: 8, symptomIds: ["nausea"], impact: "in_bed", notes: "Long day",
     painLocationIds: ["forehead"], painQualityIds: ["throbbing"],
     aura: { present: "yes", typeIds: ["visual"] }, triggerIds: ["stress"],
+    warning: { present: "yes", signIds: ["yawning", "flashes"], lead: "1h_to_6h" },
     reliefMethods: [{ id: "dark_room", helped: "some" }],
     updates: [update("u", "2026-12-06T01:15", 7, "Woke up")],
   });
@@ -64,6 +65,9 @@ describe("every recorded field reaches the report and the spreadsheet", () => {
     endDate: ["Ended: 6 Dec"], timeZone: [], painPeak: ["8 of 10"], symptomIds: ["Nausea"],
     impact: ["Stayed in bed"], notes: ["Long day"], painLocationIds: ["Forehead"],
     painQualityIds: ["Throbbing"], aura: ["Yes (Visual"], triggerIds: ["Stress"],
+    warning: [
+      "Signs before it began: Yes: Yawning a lot, Flashes or zigzags. First sign: 1 to 6 hours before",
+    ],
     reliefMethods: ["Dark room (helped: A little)"],
     updates: ["7 at 6 Dec, 1:15 AM", "Woke up"], detailsDismissed: [],
   };
@@ -88,7 +92,8 @@ describe("every recorded field reaches the report and the spreadsheet", () => {
     ]);
     for (const part of [
       "Migraine", "2026-12-05", "22:00", "2026-12-06", "06:00", "8", "Nausea", "Stayed in bed",
-      "Long day", "Forehead", "Throbbing", "Visual", "Stress", "Dark room (helped: A little)",
+      "Long day", "Forehead", "Throbbing", "Visual", "Yawning a lot; Flashes or zigzags",
+      "1 to 6 hours before", "Stress", "Dark room (helped: A little)",
       "2026-12-06 01:15 7", "Woke up", "Sumatriptan", "For attacks", "50 mg", "23:10", "With food",
       "Sleepy",
     ]) {
@@ -155,6 +160,29 @@ describe("cases where the report used to say something else", () => {
   });
 });
 
+describe("signs before an episode", () => {
+  const signs = (id: string, warning: Episode["warning"]) =>
+    episode(id, ["2026-12-05", "08:00"], ["2026-12-05", "10:00"], { painPeak: 5, warning });
+  it("keeps no, not sure and not recorded apart", () => {
+    const text = report({
+      episodes: [
+        signs("a", { present: "yes", signIds: ["yawning"], lead: "under_1h" }),
+        signs("b", { present: "yes", signIds: [], lead: null }),
+        signs("c", { present: "no", signIds: [], lead: null }),
+        signs("d", { present: "unsure", signIds: [], lead: null }),
+        signs("e", null),
+      ],
+    });
+    expect(text).toContain("Answered for 4 episodes. Signs noticed: 2. No signs: 1. Not sure: 1.");
+    expect(text).toContain("From the 1 episode with signs named");
+    expect(text).toContain("First sign: Less than 1 hour before (1 episode)");
+    expect(text).toContain("this does not show that they lead to an attack");
+  });
+  it("says nothing when nobody answered", () => {
+    expect(report({ episodes: [signs("a", null)] })).not.toContain("Signs before it began");
+  });
+});
+
 describe("check before sharing", () => {
   const checks = (episodes: Episode[], doses: Dose[] = []) => {
     const found = reportChecks({ episodes, doses }, range);
@@ -164,6 +192,17 @@ describe("check before sharing", () => {
     episode(id, ["2026-12-05", "08:00"], ["2026-12-05", "10:00"], { painPeak: 5 });
   it("is quiet when nothing is missing", () => {
     expect(checks([fine("a")], [dose("d", ["2026-12-05", "09:00"], { episodeId: "a", effect: "none" })])).toEqual([]);
+  });
+  it("points to no aura beside flashes, and to nothing else about signs", () => {
+    const no = { present: "no" as const, typeIds: [] };
+    const saw = (signIds: string[]) => ({ present: "yes" as const, signIds, lead: null });
+    expect(
+      checks([
+        { ...fine("both"), aura: no, warning: saw(["flashes"]) },
+        { ...fine("other"), aura: no, warning: saw(["yawning"]) },
+        { ...fine("unanswered"), warning: saw(["flashes"]) },
+      ]),
+    ).toEqual(["aura:both"]);
   });
   it("names each kind once, with its episodes", () => {
     expect(

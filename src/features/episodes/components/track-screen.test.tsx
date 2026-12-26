@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getWriteStatus, type Records } from "@/features/records/data/records";
 import { endedAt, type Episode, type EpisodeFields, newEpisode } from "../domain/episode";
@@ -165,4 +165,26 @@ it("never sends waiting changes to an episode that Undo deleted", () => {
   act(() => vi.advanceTimersByTime(SEND_AFTER_MS));
   expect(data.deleteEpisode).toHaveBeenCalled();
   expect(data.updateEpisode).not.toHaveBeenCalled();
+});
+
+it("asks about signs before it began only once it is over, and keeps no apart from unanswered", () => {
+  records.episodes = [episode("a")];
+  const view = render(<TrackScreen id="a" />);
+  expect(screen.queryByText(/^Did you notice any signs/)).toBeNull();
+  records = { ...records, episodes: [episode("a", endedAt(new Date(), zone))] };
+  view.rerender(<TrackScreen id="a" />);
+  const answers = within(
+    screen.getByRole("group", { name: "Did you notice any signs before it began?" }),
+  );
+  expect(screen.queryByRole("group", { name: "Signs noticed" })).toBeNull();
+  fireEvent.click(answers.getByRole("button", { name: "Yes" }));
+  fireEvent.click(button("Yawning a lot"));
+  fireEvent.click(button("1 to 6 hours before"));
+  expect(lastChange()).toEqual({
+    warning: { present: "yes", signIds: ["yawning"], lead: "1h_to_6h" },
+  });
+  fireEvent.click(answers.getByRole("button", { name: "No" }));
+  expect(lastChange()).toEqual({ warning: { present: "no", signIds: [], lead: null } });
+  fireEvent.click(answers.getByRole("button", { name: "No" }));
+  expect(lastChange()).toEqual({ warning: null });
 });

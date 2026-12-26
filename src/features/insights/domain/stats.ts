@@ -7,7 +7,7 @@ import {
   reportsClearDay,
   type ScaleField,
 } from "../../check-ins/domain/check-in";
-import type { Helped } from "../../episodes/domain/details";
+import type { AuraAnswer, Helped, WarningLead } from "../../episodes/domain/details";
 import { durationOf, type Episode, type Impact } from "../../episodes/domain/episode";
 import { CATEGORIES, type Category, type Dose, type Effect } from "../../medications/domain/medication";
 import type { DateRange } from "./ranges";
@@ -45,6 +45,7 @@ export type EpisodeStats = {
   triggers: Tally;
   locations: Tally;
   relief: ReliefStats;
+  warnings: WarningStats;
   impact: Record<Impact | "notRecorded", number>;
 };
 
@@ -56,6 +57,23 @@ export type ReliefStats = {
   answered: number;
   items: { id: string; count: number; helped: Record<Helped | "notRecorded", number> }[];
 };
+
+/** EP-15. Signs are out of the episodes with any named, answers out of those answered. */
+export type WarningStats = {
+  answers: Record<AuraAnswer, number>;
+  signs: Tally;
+  leads: Record<WarningLead, number>;
+};
+
+function warningStats(episodes: readonly Episode[]): WarningStats {
+  const answers = { yes: 0, no: 0, unsure: 0 };
+  const leads = { under_1h: 0, "1h_to_6h": 0, "6h_to_24h": 0, over_24h: 0 };
+  for (const { warning } of episodes) {
+    if (warning) answers[warning.present] += 1;
+    if (warning?.lead) leads[warning.lead] += 1;
+  }
+  return { answers, leads, signs: tally(episodes, (e) => e.warning?.signIds ?? []) };
+}
 
 function reliefStats(episodes: readonly Episode[]): ReliefStats {
   const { answered, items } = tally(episodes, (e) => e.reliefMethods.map((r) => r.id));
@@ -119,6 +137,7 @@ export function episodeStats(
     triggers: tally(episodes, (e) => e.triggerIds),
     locations: tally(episodes, (e) => e.painLocationIds),
     relief: reliefStats(episodes),
+    warnings: warningStats(episodes),
     impact,
   };
 }
