@@ -5,8 +5,11 @@ import { Chip } from "@/components/ui/chip";
 import { OptionPicker } from "@/features/options/components/option-picker";
 import { optionLabel } from "@/features/options/domain/options";
 import { useRecords } from "@/features/records/components/records-provider";
-import { AURA_ANSWERS, AURA_TYPES, auraTypeLabel, type Helped, HELPED } from "../domain/details";
-import type { Aura, Relief } from "../domain/episode";
+import {
+  AURA_ANSWERS, AURA_TYPES, auraTypeLabel, type Helped, HELPED, WARNING_LEADS, WARNING_SIGNS,
+  warningSignLabel,
+} from "../domain/details";
+import type { Aura, Relief, Warning } from "../domain/episode";
 
 /** Any number from a fixed list. */
 export function ListPicker({
@@ -83,6 +86,68 @@ export function AuraPicker({
             onChange={(typeIds) => onChange({ ...value, typeIds })}
           />
         </div>
+      )}
+    </div>
+  );
+}
+
+/** EP-15. Tapping the selected answer clears it, back to "not recorded". */
+export function WarningPicker({
+  value,
+  onChange,
+}: {
+  value: Warning;
+  onChange: (value: Warning) => void;
+}) {
+  const text = useText();
+  const { t } = text;
+  return (
+    <div className="space-y-4">
+      <div role="group" aria-label={t("episode.warningQuestion")} className="flex flex-wrap gap-2">
+        {AURA_ANSWERS.map((answer) => (
+          <Chip
+            key={answer}
+            pressed={value?.present === answer}
+            onClick={() =>
+              onChange(
+                value?.present === answer ? null : { present: answer, signIds: [], lead: null },
+              )
+            }
+          >
+            {t(`labels.warningAnswer.${answer}`)}
+          </Chip>
+        ))}
+      </div>
+      {value?.present === "yes" && (
+        <>
+          <div>
+            <p className="mb-2 font-medium">{t("episode.warningKindQuestion")}</p>
+            <ListPicker
+              label={t("episode.warningKind")}
+              options={WARNING_SIGNS.map((id) => ({ id, label: warningSignLabel(text, id) }))}
+              value={value.signIds}
+              onChange={(signIds) => onChange({ ...value, signIds })}
+            />
+          </div>
+          <div>
+            <p className="mb-2 font-medium">{t("episode.warningLeadQuestion")}</p>
+            <div
+              role="group"
+              aria-label={t("episode.warningLeadQuestion")}
+              className="flex flex-wrap gap-2"
+            >
+              {WARNING_LEADS.map((lead) => (
+                <Chip
+                  key={lead}
+                  pressed={value.lead === lead}
+                  onClick={() => onChange({ ...value, lead: value.lead === lead ? null : lead })}
+                >
+                  {t(`labels.warningLead.${lead}`)}
+                </Chip>
+              ))}
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

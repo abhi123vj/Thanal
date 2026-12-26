@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  FileText, Leaf, NotebookPen, Rows3, Scale, Search, Sprout,
+  BellRing, FileText, Leaf, NotebookPen, Rows3, Scale, Search, Sprout,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -30,6 +30,7 @@ import { SeverityCard } from "./severity-card";
 import { SymptomsCard } from "./symptoms-card";
 import { TallyBars } from "./tally-bars";
 import { useToday } from "./use-today";
+import { hasWarningAnswers, WarningList } from "./warning-list";
 import { WhereCard } from "./where-card";
 
 export function InsightsView() {
@@ -148,6 +149,12 @@ function Figures({
       <div className={pair}>
         <div className="grid grid-cols-1 gap-6">
           <SymptomsCard insights={insights} customOptions={customOptions} />
+          {hasWarningAnswers(stats.warnings) && (
+            <Card aria-labelledby="warnings">
+              <SectionHeading id="warnings" title={t("episode.warning")} icon={BellRing} />
+              <WarningList warnings={stats.warnings} />
+            </Card>
+          )}
           {stats.triggers.answered > 0 && (
             <Card aria-labelledby="triggers">
               <SectionHeading id="triggers" title={t("episode.triggers")} icon={Search} />

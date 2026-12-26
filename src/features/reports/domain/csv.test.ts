@@ -48,6 +48,7 @@ describe("tables", () => {
           painPeak: 0, symptomIds: ["nausea", "c1"], impact: "in_bed", notes: "=1",
           painLocationIds: ["forehead", "temple_left"], painQualityIds: ["throbbing"],
           aura: { present: "yes", typeIds: ["visual"] }, triggerIds: ["stress", "t1"],
+          warning: { present: "yes", signIds: ["yawning", "thirst"], lead: "over_24h" },
           reliefMethods: [{ id: "dark_room", helped: "some" }, { id: "rest", helped: null }],
         }),
         episode("2", ["2026-11-10"], "unknown"),
@@ -55,17 +56,18 @@ describe("tables", () => {
       custom,
       true,
     );
-    expect(header).toHaveLength(22);
+    expect(header).toHaveLength(25);
     expect(full).toEqual([
       "2026-10-31", "22:00", "Approximate", "2026-11-01", "06:00", "Exact", "Asia/Kolkata",
       "Ended", "Migraine", 480, 0, "Nausea; Yawning", "Stayed in bed",
       "Forehead; Left temple", "Throbbing or pulsing", "Yes", "Visual, such as flashing lights or zigzags",
+      "Yes", "Yawning a lot; Thirst", "More than a day before",
       "Stress; Late night", "Dark room (helped: A little); Rest", "=1", "", "",
     ]);
     // The placeholder noon of a date-only start is not exported.
     expect(open).toEqual([
       "2026-11-10", null, "Date only", null, null, null, "Asia/Kolkata", "Ended", "Migraine",
-      null, null, "", null, "", "", null, "", "", "", null, "", "",
+      null, null, "", null, "", "", null, "", null, "", null, "", "", null, "", "",
     ]);
   });
   it("writes timed pain and notes from updates, oldest first", () => {

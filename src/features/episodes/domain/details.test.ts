@@ -9,7 +9,7 @@ const base = newEpisode(new Date("2026-12-20T16:30:00Z"), "Asia/Kolkata");
 
 it("reads a v1.0 record, which lacks the details, as not recorded", () => {
   const older: Record<string, unknown> = { ...base };
-  for (const field of ["painLocationIds", "painQualityIds", "triggerIds", "aura", "reliefMethods"]) {
+  for (const field of ["painLocationIds", "painQualityIds", "triggerIds", "aura", "reliefMethods", "warning"]) {
     delete older[field];
   }
   expect(episodeFieldsSchema.parse(older)).toMatchObject({
@@ -17,6 +17,7 @@ it("reads a v1.0 record, which lacks the details, as not recorded", () => {
     painQualityIds: [],
     triggerIds: [],
     aura: null,
+    warning: null,
     reliefMethods: [],
   });
 });
@@ -48,4 +49,15 @@ it("has unique location keys, and shows a newer one without failing", () => {
   expect(new Set(ids).size).toBe(ids.length);
   expect(locationLabel(en, "forehead")).toBe("Forehead");
   expect(locationLabel(en, "from_a_later_version")).toBe("Another place");
+});
+
+it("keeps signs and their time only when there were any", () => {
+  const warning = (present: "yes" | "no" | "unsure", signIds: string[], lead: string | null) =>
+    episodeFieldsSchema.safeParse({ ...base, warning: { present, signIds, lead } }).success;
+  expect(warning("yes", ["yawning"], "under_1h")).toBe(true);
+  expect(warning("yes", [], null)).toBe(true);
+  expect(warning("no", [], null)).toBe(true);
+  expect(warning("no", ["yawning"], null)).toBe(false);
+  expect(warning("unsure", [], "under_1h")).toBe(false);
+  expect(warning("yes", [], "soon")).toBe(false);
 });

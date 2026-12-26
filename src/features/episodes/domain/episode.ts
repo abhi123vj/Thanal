@@ -16,6 +16,8 @@ import {
   MAX_QUALITIES,
   MAX_RELIEF,
   MAX_TRIGGERS,
+  MAX_WARNING_SIGNS,
+  WARNING_LEADS,
 } from "./details";
 
 export const EPISODE_TYPES = ["migraine", "headache", "unsure"] as const;
@@ -40,6 +42,19 @@ export const auraSchema = z
   .object({ present: z.enum(AURA_ANSWERS), typeIds: ids(MAX_AURA_TYPES) })
   .nullable();
 export type Aura = z.infer<typeof auraSchema>;
+
+/**
+ * EP-15. null is "not recorded", which is not the same as "no". Signs and how
+ * long before are only kept when there were any.
+ */
+export const warningSchema = z
+  .object({
+    present: z.enum(AURA_ANSWERS),
+    signIds: ids(MAX_WARNING_SIGNS),
+    lead: z.enum(WARNING_LEADS).nullable(),
+  })
+  .nullable();
+export type Warning = z.infer<typeof warningSchema>;
 
 /** EP-14. Each method once, with the answer to "Did it help?" */
 export const reliefSchema = z
@@ -90,6 +105,8 @@ const fields = z.object({
   reliefMethods: reliefSchema.default([]),
   // v1.5. Missing in older records, which means none were noted.
   updates: z.array(updateSchema).max(MAX_UPDATES).default([]),
+  // v1.7. What was noticed before the start (D-71).
+  warning: warningSchema.default(null),
 });
 
 /**
@@ -103,6 +120,9 @@ export const episodeFieldsSchema = fields.superRefine((e, context) => {
 
   if (e.aura && e.aura.present !== "yes" && e.aura.typeIds.length > 0) {
     context.addIssue({ code: "custom", path: ["aura"], message: "No aura, so no aura type." });
+  }
+  if (e.warning && e.warning.present !== "yes" && (e.warning.signIds.length > 0 || e.warning.lead)) {
+    context.addIssue({ code: "custom", path: ["warning"], message: "No signs, so nothing about them." });
   }
   if (!matches(e.startAt, e.startDate)) fail("startAt", "The start date and time do not match.");
   if (e.status === "ongoing") {
@@ -156,6 +176,7 @@ export const NO_DETAILS = {
   aura: null,
   reliefMethods: [],
   updates: [],
+  warning: null,
 } satisfies Partial<EpisodeFields>;
 
 export function startedAt(

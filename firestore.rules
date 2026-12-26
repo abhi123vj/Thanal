@@ -97,13 +97,21 @@ service cloud.firestore {
               && d.aura.present in ['yes', 'no', 'unsure']
               && d.aura.typeIds is list && d.aura.typeIds.size() <= 10);
         }
+        // v1.7 (EP-15). Not recorded is null.
+        function validWarning(d) {
+          return !('warning' in d) || d.warning == null
+            || (d.warning is map && hasExactly(d.warning, ['present', 'signIds', 'lead'])
+              && d.warning.present in ['yes', 'no', 'unsure']
+              && d.warning.signIds is list && d.warning.signIds.size() <= 30
+              && d.warning.lead in [null, 'under_1h', '1h_to_6h', '6h_to_24h', 'over_24h']);
+        }
         function validEpisode() {
           let d = request.resource.data;
           return hasFields(d, ['type', 'status', 'startAt', 'startPrecision', 'startDate',
               'endAt', 'endPrecision', 'endDate', 'timeZone', 'painPeak', 'symptomIds',
               'impact', 'notes', 'detailsDismissed', 'createdAt', 'updatedAt'],
               ['painLocationIds', 'painQualityIds', 'triggerIds', 'aura', 'reliefMethods',
-                'updates'])
+                'updates', 'warning'])
             && d.type in ['migraine', 'headache', 'unsure']
             && d.status in ['ongoing', 'ended']
             && notInFuture(d.startAt)
@@ -121,6 +129,7 @@ service cloud.firestore {
             && isListOrAbsent(d, 'painQualityIds', 10)
             && isListOrAbsent(d, 'triggerIds', 50)
             && validAura(d)
+            && validWarning(d)
             && isListOrAbsent(d, 'reliefMethods', 30)
             // v1.5 (D-60). Timed updates to an ongoing episode; the app checks each.
             && isListOrAbsent(d, 'updates', 100);

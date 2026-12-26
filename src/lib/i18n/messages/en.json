@@ -432,6 +432,32 @@
       "burning": "Burning",
       "unknown": "Another kind of pain"
     },
+    "warningAnswer": {
+      "yes": "Yes",
+      "no": "No",
+      "unsure": "Not sure"
+    },
+    "warningSign": {
+      "flashes": "Flashes or zigzags",
+      "tingling": "Tingling or numbness",
+      "tiredness": "Unusual tiredness",
+      "yawning": "Yawning a lot",
+      "neck_stiffness": "Stiff neck",
+      "mood_change": "Change in mood",
+      "poor_concentration": "Hard to concentrate",
+      "food_cravings": "Food cravings",
+      "thirst": "Thirst",
+      "light_sound": "Light or sound felt too strong",
+      "nausea": "Nausea",
+      "frequent_urination": "Passing urine more often",
+      "unknown": "Another sign"
+    },
+    "warningLead": {
+      "under_1h": "Less than 1 hour before",
+      "1h_to_6h": "1 to 6 hours before",
+      "6h_to_24h": "6 to 24 hours before",
+      "over_24h": "More than a day before"
+    },
     "auraAnswer": {
       "yes": "Yes",
       "no": "No",
@@ -591,6 +617,13 @@
     "quality": "What the pain was like",
     "symptoms": "Symptoms",
     "maxSymptoms": "An episode can have at most {max} symptoms.",
+    "warning": "Signs before it began",
+    "warningQuestion": "Did you notice any signs before it began?",
+    "warningNote": "Some people notice changes in the hours or days before. Tap the selected answer to clear it.",
+    "warningKindQuestion": "What did you notice? Choose any.",
+    "warningKind": "Signs noticed",
+    "warningLeadQuestion": "When did the first sign come?",
+    "warningFirst": "First sign: {when}",
     "aura": "Aura",
     "auraNote": "Changes in sight, feeling or speech before or during the headache. Tap the selected answer to clear it.",
     "auraKindQuestion": "What kind? Choose any.",
@@ -724,7 +757,7 @@
     "worst": "Worst pain",
     "medicationTaken": "Medication",
     "moreDetails": "Add more details",
-    "moreDetailsNote": "Symptoms, triggers, what helped, aura and notes",
+    "moreDetailsNote": "Symptoms, signs before it began, triggers, what helped, aura and notes",
     "backHome": "Done",
     "retry": "Try saving again",
     "notMigraine": "Not a migraine?",
@@ -1054,6 +1087,13 @@
     "noSymptoms": "No symptoms recorded in this range.",
     "symptomsNote": "From the {count, plural, one {# episode} other {# episodes}} with symptoms recorded, out of {total}",
     "triggersNote": "How often each was recorded alongside an episode. This shows what you noticed beforehand, not what caused an attack.",
+    "warnings": {
+      "answers": "Answered for {count, plural, one {# episode} other {# episodes}}. Signs noticed: {yes}. No signs: {no}. Not sure: {unsure}.",
+      "named": "From the {count, plural, one {# episode} other {# episodes}} with signs named",
+      "first": "First sign",
+      "lead": "{when} ({count, plural, one {# episode} other {# episodes}})",
+      "note": "Only signs before a recorded episode are counted. The same signs may also come on days without one, so this does not show that they lead to an attack."
+    },
     "withAny": "From the {count, plural, one {# episode} other {# episodes}} with any recorded",
     "noMedication": "No medication is recorded in these dates. When you log some, its days, doses and your own “Did it help?” answers appear here.",
     "helpedCounts": "Did it help? {counts}",
@@ -1296,6 +1336,7 @@
     "endAfter": "{end}, after {duration}",
     "locationLine": "Location: {value}",
     "painWas": "Pain was: {value}",
+    "warningLine": "Signs before it began: {value}",
     "auraLine": "Aura: {value}",
     "triggersLine": "Possible triggers: {value}",
     "reliefLine": "Other relief: {value}",
@@ -1341,6 +1382,7 @@
       "long": "{count, plural, one {# episode is} other {# episodes are}} longer than 72 hours. Are the times right?",
       "noEnd": "{count, plural, one {# episode has} other {# episodes have}} no end. Only the first day is counted.",
       "noWorst": "{count, plural, one {# episode has} other {# episodes have}} no worst pain.",
+      "aura": "{count, plural, one {# episode says} other {# episodes say}} no aura, but flashes or zigzags were noticed before it began.",
       "unanswered": "{count, plural, one {# episode has} other {# episodes have}} a dose with no answer to “Did it help?”",
       "categories": "{name} is logged under more than one category."
     }
@@ -1357,6 +1399,7 @@
     "forEpisode": "For episode started",
     "outOfFive": "{name} (1-5)",
     "wellbeing": "Wellbeing",
+    "warningFirst": "First sign",
     "painUpdates": "Pain noted (time and 0-10)",
     "updateNotes": "Notes in updates"
   },

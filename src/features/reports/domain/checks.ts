@@ -7,7 +7,7 @@ import type { Dose } from "../../medications/domain/medication";
 import { episodesFromBefore, episodesIn } from "./tables";
 
 export const EPISODE_CHECKS = [
-  "afterEnd", "open", "long", "noEnd", "noWorst", "unanswered",
+  "afterEnd", "open", "long", "noEnd", "noWorst", "unanswered", "aura",
 ] as const;
 export type EpisodeCheck = (typeof EPISODE_CHECKS)[number];
 export type Checks = {
@@ -34,6 +34,8 @@ export function reportChecks(
     noEnd: (e) => e.status === "ended" && !e.endDate,
     noWorst: (e) => e.painPeak === null,
     unanswered: (e) => askedAbout(doses, e.id).some((d) => d.effect === null),
+    // Seeing flashes and "no aura" are both answers, but seldom both meant.
+    aura: (e) => e.aura?.present === "no" && (e.warning?.signIds.includes("flashes") ?? false),
   };
   return {
     episodes: EPISODE_CHECKS.map((check) => ({

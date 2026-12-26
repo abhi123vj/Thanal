@@ -91,6 +91,7 @@ Ending an episode with no known time or date sets `status` to `ended` and leaves
 | `aura` | jsonb | v1.1 | `{ present: "yes" / "no" / "unsure", typeIds: string[] }` |
 | `relief_methods` | jsonb | v1.1 | Array of `{ id, helped: "no" / "some" / "yes" / null }` |
 | `updates` | jsonb | v1.5 | At most 100 timed observations, `{ id, at, pain, symptomIds, painLocationIds, note }` (D-60). `pain` 0–10 or null; `note` at most 500 characters |
+| `warning` | jsonb | v1.7 | What was noticed before the start (D-71): `{ present: "yes" / "no" / "unsure", signIds: string[], lead: "under_1h" / "1h_to_6h" / "6h_to_24h" / "over_24h" / null }`. Signs, at most 30, and `lead` only with "yes" |
 
 **Relationships:** doses refer to an episode. Option IDs refer to code constants or `custom_options`.
 
@@ -212,7 +213,7 @@ Fields added after v1.0 may be missing from older records, and then read as "not
 | Triggers (v1.1) | `stress`, `lack_of_sleep`, `excess_sleep`, `dehydration`, `skipped_meal`, `certain_foods`, `caffeine_change`, `weather_change`, `screen_exposure`, `physical_exertion`, `hormonal_change` |
 | Relief (v1.1) | `rest`, `dark_room`, `sleep`, `cold_compress`, `warm_compress`, `hydration`, `fresh_air`, `relaxation` (v1.4) |
 
-Pain location, pain characteristic and aura type keys are in `features/episodes/domain/details.ts` (D-44). Keys are permanent: labels may change, but a key is never reused or removed.
+Pain location, pain characteristic, aura type and warning sign keys are in `features/episodes/domain/details.ts` (D-44). Keys are permanent: labels may change, but a key is never reused or removed.
 
 ## check_ins (v1.2)
 

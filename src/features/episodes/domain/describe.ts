@@ -1,5 +1,6 @@
 import { localTimeOf } from "@/lib/dates";
 import type { Text } from "@/lib/i18n";
+import { warningSignLabel } from "./details";
 import { durationOf, type EpisodeFields, severityBand } from "./episode";
 
 /** "20 December 2026, about 22:00", or only the date when that is all we know. */
@@ -42,6 +43,21 @@ export function describeDuration(text: Text, e: EpisodeFields): string | null {
   if (ms === null) return null;
   const about = e.startPrecision === "approximate" || e.endPrecision === "approximate";
   return text.about(text.duration(ms), about);
+}
+
+/** "Yes: Yawning, Stiff neck. First sign: 1 to 6 hours before", or null when not recorded. */
+export function describeWarning(text: Text, { warning }: EpisodeFields): string | null {
+  if (!warning) return null;
+  const { t } = text;
+  const answer = t(`labels.warningAnswer.${warning.present}`);
+  const signs = warning.signIds.map((id) => warningSignLabel(text, id)).join(", ");
+  return [
+    signs ? t("common.labelled", { label: answer, value: signs }) : answer,
+    warning.lead &&
+      t("episode.warningFirst", { when: t(`labels.warningLead.${warning.lead}`) }),
+  ]
+    .filter(Boolean)
+    .join(". ");
 }
 
 /** "No pain", "7, severe" */

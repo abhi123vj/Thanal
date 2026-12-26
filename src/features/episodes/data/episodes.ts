@@ -6,11 +6,15 @@ const path = (userId: string, id: string) => `users/${userId}/episodes/${id}`;
 /** Throws a ZodError if invalid. Otherwise already saved on this device. */
 export function createEpisode(userId: string, fields: EpisodeFields): string {
   const id = crypto.randomUUID();
-  const { updates, ...data } = episodeFieldsSchema.parse(fields);
-  // Written only once there is one (D-60): rules from before v1.5 refuse the
-  // field, and a start must never depend on which rules are deployed.
+  const { updates, warning, ...data } = episodeFieldsSchema.parse(fields);
+  // Written only once there is one (D-60, D-71): older rules refuse these
+  // fields, and a start must never depend on which rules are deployed.
   commit([
-    { kind: "create", path: path(userId, id), data: updates.length ? { ...data, updates } : data },
+    {
+      kind: "create",
+      path: path(userId, id),
+      data: { ...data, ...(updates.length > 0 && { updates }), ...(warning && { warning }) },
+    },
   ]);
   return id;
 }
