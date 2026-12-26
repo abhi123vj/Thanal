@@ -6,12 +6,12 @@
       {
         "source": "/",
         "destination": "https://thanal.4bh1.com/",
-        "type": 302
+        "type": 301
       },
       {
         "source": "/:path*",
         "destination": "https://thanal.4bh1.com/:path",
-        "type": 302
+        "type": 301
       }
     ]
   }
